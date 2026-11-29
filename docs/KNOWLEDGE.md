@@ -40,6 +40,14 @@ Never write "100% secure" or the like anywhere (a test keeps it out). Voice: sim
 5. The engine is `vendor/game-core/packages/luckydraw` (ranking by SHA-256 of `CB1-LUCKY|game|ref|beacon|ID`; lowest ranks win).
 6. Retention: `erasePersonal` removes players' data 20 hours after the draw (promise: 24); winners' prize records and the team's details stay 365 days (`lifecycle.ts`).
 
+## Draw settings, claim and result (read from `apps/edge/src/draw.ts`, 29 Nov 2026)
+- **Settings** (`checkDrawSettings`): `winners` is a whole number from 1 to 1000 (`MAX_WINNERS`) and not more than the people allowed; `prizes` has at most one entry per winner, each cleaned and cut to 80 characters, and none are kept in a rehearsal; `mode` is `auto` (default) or `manual`.
+- **Entries** come from `entryPids` (read in batches of 5000) and go to the engine with `registerMany`, then `tick` (automatic) or `draw` (manual) with the beacon value.
+- **Automatic timing:** `runDraw` called by the scheduled job refuses until the draw time plus 3 seconds, and refuses while the game is paused. `drawTick` handles up to 10 games per run.
+- **One request does the work:** `runDraw` first claims the draw by setting `closing_ms`; a second request gets 409 "being made" (a claim older than 120 seconds can be taken again). If the beacon does not answer (503) or anything fails, the claim is released and nothing changes. The beacon round is exactly the target round, never an older one.
+- **Result:** written once (`drawn_ms IS NULL` guard; a repeat answers "already drawn"), together with the `drawpend/<game>` marker; the tail (end of game, winner and prize rows, e-mails) is then finished and, if it stops, finished by the next request or scheduled run.
+- Not exercised here: the live beacon, the lateness of the scheduled job and mail delivery.
+
 ## Payment chain (deployed dark)
 game -> console -> Moneypenny -> IT Services -> Razorpay. The game never shows a payment page. The console sends a SIGNED notice (Ed25519, 60 seconds, one use) to `/api/console/paid`. The bridge (`apps/edge/src/console-bridge/`) is copied from the console repo and must NOT be edited here.
 - `payInfo(env,{eid,sub})` read-only: `{owner,item,paid}`.
