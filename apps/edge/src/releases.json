@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.5.4",
+    "date": "2026-12-01",
+    "commit": "this release",
+    "title": "Free path from the console in code: console sign-in and hand-off can be switched on without payment (not deployed)",
+    "changes": [
+      "New declared state: CONSOLE_PUBKEYS set and PAY_VIA_CONSOLE written as 0. The health check accepts it (go_live.free_only), nothing is redirected and no payment is switched. Keys with PAY_VIA_CONSOLE left out are still reported as a half switch",
+      "Console bridge copied again, byte for byte, from the console repo (adds /api/console/payable and the 30 second mark lease)",
+      "Arriving from the console for a free game: with DEMO_GAME on, the demo draw for 10 is now made (before, the page tried to press a button that was not on the screen); with it off, the six steps open with 10 people already set",
+      "The console is told a published game for up to 10 people is free, not paid",
+      "Nothing is deployed by this release and no setting was changed; without CONSOLE_PUBKEYS the console routes still answer 404"
+    ]
+  },
+  {
     "version": "1.5.3",
     "date": "2026-11-22",
     "commit": "this release",

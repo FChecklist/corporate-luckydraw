@@ -3,6 +3,14 @@
 The newest release is first. The version is kept in four places that must agree (a test checks it): `version.json`, this file, `docs/KNOWLEDGE.md`, and the footer of every page (it is read from `apps/edge/src/releases.json`, which also feeds the owner's version page).
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
+## 1.5.4 - 1 Dec 2026 (not deployed)
+
+- New declared state: CONSOLE_PUBKEYS set and PAY_VIA_CONSOLE written as 0. The health check accepts it (go_live.free_only), nothing is redirected and no payment is switched. Keys with PAY_VIA_CONSOLE left out are still reported as a half switch.
+- Console bridge copied again, byte for byte, from the console repo (adds /api/console/payable and the 30 second mark lease).
+- Arriving from the console for a free game: with DEMO_GAME on, the demo draw for 10 is now made (before, the page tried to press a button that was not on the screen); with it off, the six steps open with 10 people already set.
+- The console is told a published game for up to 10 people is free, not paid.
+- Nothing is deployed by this release and no setting was changed; without CONSOLE_PUBKEYS the console routes still answer 404.
+
 ## Unreleased (29 Nov 2026, docs only)
 Documentation only; the version stays 1.5.3. `docs/KNOWLEDGE.md` gains a section "Draw settings, claim and result", read from `apps/edge/src/draw.ts`. No code, page or footer changed (every page footer already shows "Version 1.5.3, released 22 Nov 2026"). Not deployed.
 

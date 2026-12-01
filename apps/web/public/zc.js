@@ -198,9 +198,7 @@
     $app.innerHTML = view();
     const $ = (id) => document.getElementById(id), on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
     on("new", () => { S.f = formFromSum({}); S.step = 1; S.note = ""; S.err = ""; paint(); });
-    on("demo", async () => {
-      try { S.busy = true; const id = rid(), t = Date.now() + 3600000; await api("POST", "/api/z", { id, demo: true, startRound: roundOf(t), callSeconds: 12, cap: 10, name: "Free demo draw", verify: "id", idKind: "emp", whoCanJoin: "list" }); await api("POST", `/api/z/${id}/drawset`, { winners: 1, prizes: [], mode: "manual" }); location.href = "/zc.html?e=" + id; } catch (e) { fail(e); }
-    });
+    on("demo", startDemo);
     document.querySelectorAll("[data-clone]").forEach((b) => (b.onclick = () => cloneGame(b.dataset.clone)));
     on("cloneme", () => cloneGame(eid));
     document.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { readStep(); S.step = Number(b.dataset.step); S.err = ""; paint(); }));
@@ -249,6 +247,9 @@
     on("resume", () => control("resume"));
     on("rehearse", async () => { try { const r = await api("POST", `/api/z/${eid}/rehearsal`, {}); S.rehLink = r.guestUrl || ""; S.note = r.message || "Rehearsal ready."; } catch (e) { S.err = e.message; } paint(); });
   }
+  async function startDemo() {
+    try { S.busy = true; const id = rid(), t = Date.now() + 3600000; await api("POST", "/api/z", { id, demo: true, startRound: roundOf(t), callSeconds: 12, cap: 10, name: "Free demo draw", verify: "id", idKind: "emp", whoCanJoin: "list" }); await api("POST", `/api/z/${id}/drawset`, { winners: 1, prizes: [], mode: "manual" }); location.href = "/zc.html?e=" + id; } catch (e) { fail(e); }
+  }
   async function control(action) {
     S.err = ""; S.ctlErr = "";
     try {
@@ -285,9 +286,9 @@
     try { S.who = await api("GET", "/api/whoami"); }
     catch (e) { if (e.status === 401 || e.status === 403) { secret = ""; ss.set("cbz-org", ""); } else S.err = e.message; return paint(); }
     try { S.demoOn = !!(await api("GET", "/api/game-manifest")).demo; } catch (e) { S.demoOn = false; }
-    if (q.get("demo") === "1" && !S.demoOn) S.note = "The free demo is not switched on yet.";
-    try { if (!eid) { S.list = (await api("GET", "/api/history")).engagements || []; if (q.get("new") === "1" || q.get("demo") === "1") { S.f = formFromSum({}); } } else await load(); } catch (e) { S.err = e.message; }
-    if (q.get("demo") === "1" && !eid && S.demoOn) { document.getElementById("demo") && document.getElementById("demo").click(); }
+    if (q.get("demo") === "1" && !S.demoOn) S.note = "The free demo is not switched on yet." + (eid ? "" : " You can still make a draw for up to 10 people free.");
+    try { if (!eid) { S.list = (await api("GET", "/api/history")).engagements || []; if (q.get("new") === "1" || q.get("demo") === "1") { S.f = formFromSum({}); if (q.get("demo") === "1") S.f.cap = 10; } } else await load(); } catch (e) { S.err = e.message; }
+    if (q.get("demo") === "1" && !eid && S.demoOn && !S.err) await startDemo(); // asked for a free game: it is made here (the demo button is only on the list screen, which this address does not show)
     paint();
     setInterval(async () => { if (eid && S.sum && S.sum.status !== "draft" && !document.hidden && !S.busy) { try { await load(); paint(); } catch (e) { /* next time */ } } }, 15000);
   }
