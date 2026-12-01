@@ -3,6 +3,14 @@
 The newest release is first. The version is kept in four places that must agree (a test checks it): `version.json`, this file, `docs/KNOWLEDGE.md`, and the footer of every page (it is read from `apps/edge/src/releases.json`, which also feeds the owner's version page).
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
+## 1.5.5 - 2 Dec 2026
+
+- The short-lived key used by the one-tap publish approval is now limited to publishing the game it was made for.
+- Opening the game from the console is now accepted only with a sign-in that the console itself made.
+- While payment through the console is switched off (PAY_VIA_CONSOLE written and not 1), no game is reported as payable and a paid notice is not taken.
+- A tab opened from the console keeps that sign-in in the tab only; the sign-in saved on the device is no longer replaced or removed by it.
+- Sign-in at the game's own pages, the free path from the console and prices are as before.
+
 ## 1.5.4 - 1 Dec 2026 (not deployed)
 
 Settings with this release: `CONSOLE_PUBKEYS` (the console's public key, from its `/auth/pubkey`) and `PAY_VIA_CONSOLE=0` in `pages/wrangler.toml`, so the console can open free draws. Payment through the console stays off. `DEMO_GAME` is not set.
