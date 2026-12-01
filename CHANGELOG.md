@@ -11,7 +11,7 @@ Settings with this release: `CONSOLE_PUBKEYS` (the console's public key, from it
 - Console bridge copied again, byte for byte, from the console repo (adds /api/console/payable and the 30 second mark lease).
 - Arriving from the console for a free game: with DEMO_GAME on, the demo draw for 10 is now made (before, the page tried to press a button that was not on the screen); with it off, the six steps open with 10 people already set.
 - The console is told a published game for up to 10 people is free, not paid.
-- Nothing is deployed by this release and no setting was changed; without CONSOLE_PUBKEYS the console routes still answer 404.
+- With this release pages/wrangler.toml sets CONSOLE_PUBKEYS and PAY_VIA_CONSOLE=0, so the console routes answer and nothing is redirected; paid orders through the console still depend on the console not sending a paid notice, and its payment switch is off.
 
 ## Unreleased (29 Nov 2026, docs only)
 Documentation only; the version stays 1.5.3. `docs/KNOWLEDGE.md` gains a section "Draw settings, claim and result", read from `apps/edge/src/draw.ts`. No code, page or footer changed (every page footer already shows "Version 1.5.3, released 22 Nov 2026"). Not deployed.
