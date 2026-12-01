@@ -6,7 +6,9 @@ Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 ## Unreleased (29 Nov 2026, docs only)
 Documentation only; the version stays 1.5.3. `docs/KNOWLEDGE.md` gains a section "Draw settings, claim and result", read from `apps/edge/src/draw.ts`. No code, page or footer changed (every page footer already shows "Version 1.5.3, released 22 Nov 2026"). Not deployed.
 
-## 1.5.3 - 22 Nov 2026 (branch `p1/owner-rules-v1-1`, PR #3, not deployed)
+## 1.5.3 - 22 Nov 2026 (branch `p1/owner-rules-v1-1`, PR #3, live)
+
+Status added 1 Dec 2026: this version is live. The site's /version.json reported 1.5.3, commit 6bd8faeb6ed2, built 28 Nov 2026, 15:33 IST. Wording below that says it is not deployed was written before release.
 
 Plain words: **we merged the live code of 5 Nov into the v1.1 branch.** The live site runs commit `d040396f69f0` (5 Nov 2026). This branch had grown away from it: it was 32 changes ahead and 49 behind, so deploying it would have silently dropped live fixes. Now it holds both.
 
