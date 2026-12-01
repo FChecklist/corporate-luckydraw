@@ -3,7 +3,7 @@
 The newest release is first. The version is kept in four places that must agree (a test checks it): `version.json`, this file, `docs/KNOWLEDGE.md`, and the footer of every page (it is read from `apps/edge/src/releases.json`, which also feeds the owner's version page).
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
-## 1.5.4 - 1 Dec 2026 (not deployed)
+## 1.5.4 - 1 Dec 2026 (not deployed)
 
 Settings with this release: `CONSOLE_PUBKEYS` (the console's public key, from its `/auth/pubkey`) and `PAY_VIA_CONSOLE=0` in `pages/wrangler.toml`, so the console can open free draws. Payment through the console stays off. `DEMO_GAME` is not set.
 
