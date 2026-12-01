@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.5.4",
-  "date": "2026-12-01",
-  "title": "Free path from the console in code: console sign-in and hand-off can be switched on without payment (not deployed)",
+  "version": "1.5.5",
+  "date": "2026-12-02",
+  "title": "Tighter limits on helper and console keys; a console tab keeps its sign-in to itself",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

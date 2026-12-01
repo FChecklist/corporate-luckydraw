@@ -21,7 +21,7 @@
           const r = await fetch("/api/console/handoff/redeem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t }) });
           const j = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(j.message || j.error || "This link has run out. Please open the game again from your console.");
-          try { CTK.set("cbz-org", j.key); } catch {}
+          try { sessionStorage.setItem("cbz-org", j.key); sessionStorage.removeItem("cbz-alt"); sessionStorage.setItem("cbz-tab", "1"); } catch {} // this tab only: a short-lived console key must never replace the sign-in kept on the device (keep.js reads cbz-tab)
           location.replace(j.eid === "_new_" ? "/zc.html?new=1" + (consoleFree ? "&demo=1" : "") : "/zc.html?e=" + encodeURIComponent(j.eid));
           return;
         }

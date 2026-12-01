@@ -34,17 +34,21 @@ async function statusOf(env: Env, e: any, now: number): Promise<{ status: string
 const nameOf = (e: any): string => { try { const j = e.config ? JSON.parse(e.config) : {}; return String(j.name || e.id).slice(0, 80); } catch { return String(e.id).slice(0, 80); } };
 
 
+/** Payment through the console is switched off when PAY_VIA_CONSOLE is written and is not "1" (the live setting is "0"): then nothing is payable and no paid notice is taken. */
+const payOff = (env: Env): boolean => { const f = (env as any).PAY_VIA_CONSOLE; return f !== undefined && f !== "1"; };
+
 /** Who owns the game and what size it is, read only. `owner` is true only when the game exists and belongs to the account `sub` names; to anybody else the answer is the same as for a game that does not exist. */
 export async function payInfo(env: Env, o: { eid: string; sub: string }): Promise<{ owner: boolean; item: string | null; paid: boolean }> {
   const e = await env.DB.prepare("SELECT id, org, cap, pack FROM engagement WHERE id=?").bind(o.eid).first<any>();
   const who = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
   if (!e || !who || who.org !== e.org) return { owner: false, item: null, paid: false };
   const size = sizeOf(e.cap);
-  return { owner: true, item: size === null ? null : String(size), paid: (e.pack ?? 0) > 0 };
+  return { owner: true, item: size === null || payOff(env) ? null : String(size), paid: (e.pack ?? 0) > 0 };
 }
 
 /** The paid notice (see the adapter). Exported so the tests can call it with a database that fails on purpose. */
 export async function markPaid(env: Env, o: { eid: string; sub: string; item: string; orderRef: string; nowMs: number }): Promise<void> {
+  if (payOff(env)) throw refuse("Payment through the console is not switched on. Nothing was changed.");
   const e = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(o.eid).first<any>();
   const who = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
   if (!e || !who || who.org !== e.org) throw refuse("This game does not belong to the person who paid.");
@@ -101,8 +105,11 @@ export function consoleAdapter(now: number): Adapter<Env> & { payInfo: typeof pa
     revokeKeys: async (env, by) => { await env.DB.prepare("UPDATE organizer_key SET revoked=1 WHERE created_by=?").bind(by).run(); },
     authOfKey: async (env, key, nowMs): Promise<KeyAuth | null> => {
       if ((env as any).ORGANIZER_SECRET && key === (env as any).ORGANIZER_SECRET) return { org: null, kind: "platform", eid: null }; // the owner's platform key never opens a console route
-      const r = await env.DB.prepare("SELECT org, kind, eid, created_by FROM organizer_key WHERE hash=? AND revoked=0 AND (expires_ms IS NULL OR expires_ms>?)").bind(await sha("key|" + key), nowMs).first<any>();
-      return r ? { org: r.org, kind: r.kind, eid: r.eid ?? null, createdBy: r.created_by ?? null } : null;
+      const r = await env.DB.prepare("SELECT org, kind, eid, created_by, label FROM organizer_key WHERE hash=? AND revoked=0 AND (expires_ms IS NULL OR expires_ms>?)").bind(await sha("key|" + key), nowMs).first<any>();
+      // only a key the console itself made counts here: label "console" AND a creator of "c:<person>" or "r:<role>" (labels can be typed by people, so the label alone proves nothing; "c:<account>" is not a person)
+      const by = String(r?.created_by ?? "");
+      if (!r || r.label !== "console" || !/^[cr]:./.test(by) || by === "c:" + r.org) return null;
+      return { org: r.org, kind: r.kind, eid: r.eid ?? null, createdBy: by };
     },
     engagement: async (env, eid) => {
       const e = await env.DB.prepare("SELECT id, org, config, cancelled_ms, unplayed_ms FROM engagement WHERE id=?").bind(eid).first<any>();

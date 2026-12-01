@@ -1,6 +1,6 @@
 # Knowledge: Corporate Lucky Draw
 
-**Version 1.5.4** (1 Dec 2026, not deployed; the live site reported 1.5.3 on 1 Dec). The version lives in four places that must agree (a test checks it): `version.json`, `CHANGELOG.md`, this file, and the footer of every page (read from `apps/edge/src/releases.json`).
+**Version 1.5.5** (2 Dec 2026; tighter limits on helper and console keys, see `CHANGELOG.md`). The version lives in four places that must agree (a test checks it): `version.json`, `CHANGELOG.md`, this file, and the footer of every page (read from `apps/edge/src/releases.json`).
 Read this first. Then `docs/STATE.md` (what the P1 work did and what the owner must decide), `docs/CONTRACT_V1.md` and `docs/PAY_STEP.md` (the console), `KNOWLEDGE-MAP.md` (all repositories).
 
 ## The live code is merged in (1.5.3)

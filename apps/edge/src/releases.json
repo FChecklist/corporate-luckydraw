@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.5.5",
+    "date": "2026-12-02",
+    "commit": "this release",
+    "title": "Tighter limits on helper and console keys; a console tab keeps its sign-in to itself",
+    "changes": [
+      "The short-lived key used by the one-tap publish approval is now limited to publishing the game it was made for",
+      "Opening the game from the console is now accepted only with a sign-in that the console itself made",
+      "While payment through the console is switched off (PAY_VIA_CONSOLE written and not 1), no game is reported as payable and a paid notice is not taken",
+      "A tab opened from the console keeps that sign-in in the tab only; the sign-in saved on the device is no longer replaced or removed by it",
+      "Sign-in at the game's own pages, the free path from the console and prices are as before"
+    ]
+  },
+  {
     "version": "1.5.4",
     "date": "2026-12-01",
     "commit": "this release",
