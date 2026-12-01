@@ -116,7 +116,7 @@ export function consoleAdapter(now: number): Adapter<Env> & { payInfo: typeof pa
       for (const e of rows.slice(0, a.limit) as any[]) {
         const s = await statusOf(env, e, now), size = sizeOf(e.cap);
         const joined = (await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(e.id).first<{ c: number }>())?.c ?? 0;
-        games.push({ game: "luckydraw", eid: e.id, role: "organizer", status: s.status, startMs: roundMs(e.start_round), cap: e.cap, pack: e.pack ?? 0, name: nameOf(e), payment: { state: s.paid ? "paid" : size === null ? "free" : s.published ? "waiting" : "none", ...(s.paid && size ? { amountMinor: Math.round(price(size, "INR").total * 100), currency: "INR" } : {}) }, invitedBy: null, liveNow: s.status === "playing", nextAction: s.status === "draft" ? "publish" : s.status === "waiting_payment" ? "pay" : s.status === "ready" ? "share" : s.status === "playing" ? "run" : "none", joined, createdMs: e.created_ms });
+        games.push({ game: "luckydraw", eid: e.id, role: "organizer", status: s.status, startMs: roundMs(e.start_round), cap: e.cap, pack: e.pack ?? 0, name: nameOf(e), payment: { state: size === null ? "free" : s.paid ? "paid" : s.published ? "waiting" : "none", ...(s.paid && size ? { amountMinor: Math.round(price(size, "INR").total * 100), currency: "INR" } : {}) }, invitedBy: null, liveNow: s.status === "playing", nextAction: s.status === "draft" ? "publish" : s.status === "waiting_payment" ? "pay" : s.status === "ready" ? "share" : s.status === "playing" ? "run" : "none", joined, createdMs: e.created_ms });
       }
       return { games, next: rows.length > a.limit ? String(off + a.limit) : null };
     },

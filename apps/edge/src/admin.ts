@@ -205,7 +205,7 @@ export async function adminRoute(req: Request, env: AdminEnv, now: number, owner
     try { overdue = await overduePurge(env.DB, now); } catch { dbOk = false; }
     // ok turns false when a game is past its 23-hour deletion and its players' data is still stored: the scheduler's uptime check fails on it (the 24-hour promise has an alarm)
     const live = goLiveState(env as any); // audit M2: the two go-live settings are one step; a half switch is a failed health check (booleans only, no secret is shown)
-    return jsonRes({ ok: dbOk && overdue.count === 0 && live.problems.length === 0, go_live: { pay_via_console: live.flag, console_keys: live.keys, ready: live.ready, dark: live.dark, problems: live.problems }, errors_last_hour: errors, threshold: ERROR_ALERT_THRESHOLD, overdue_purge: overdue.count, overdue_hours: overdue.oldestHours, maintenance: await siteIsOff(env.DB, now), at: new Date(now).toISOString() });
+    return jsonRes({ ok: dbOk && overdue.count === 0 && live.problems.length === 0, go_live: { pay_via_console: live.flag, console_keys: live.keys, ready: live.ready, dark: live.dark, free_only: live.freeOnly, problems: live.problems }, errors_last_hour: errors, threshold: ERROR_ALERT_THRESHOLD, overdue_purge: overdue.count, overdue_hours: overdue.oldestHours, maintenance: await siteIsOff(env.DB, now), at: new Date(now).toISOString() });
   }
   if (p === "/api/mail/events") return mailEventsWebhook(req, env, now, spend);
   const m = p.match(/^\/api\/owner\/(site|organizer|data-requests|mail-events|errors)$/);

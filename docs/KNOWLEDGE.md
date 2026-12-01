@@ -1,6 +1,6 @@
 # Knowledge: Corporate Lucky Draw
 
-**Version 1.5.3** (22 Nov 2026). The version lives in four places that must agree (a test checks it): `version.json`, `CHANGELOG.md`, this file, and the footer of every page (read from `apps/edge/src/releases.json`).
+**Version 1.5.4** (1 Dec 2026, not deployed; the live site reported 1.5.3 on 1 Dec). The version lives in four places that must agree (a test checks it): `version.json`, `CHANGELOG.md`, this file, and the footer of every page (read from `apps/edge/src/releases.json`).
 Read this first. Then `docs/STATE.md` (what the P1 work did and what the owner must decide), `docs/CONTRACT_V1.md` and `docs/PAY_STEP.md` (the console), `KNOWLEDGE-MAP.md` (all repositories).
 
 ## The live code is merged in (1.5.3)
@@ -57,6 +57,9 @@ game -> console -> Moneypenny -> IT Services -> Razorpay. The game never shows a
 
 ## Go-live (one step)
 Set `CONSOLE_PUBKEYS` (the console's public keys) AND `PAY_VIA_CONSOLE=1` together. The redirects switch on only when both are set; `/api/status/health` shows `go_live.problems` and fails on a half switch. Then set `EMP_LEGACY_BEFORE_MS` in `people.ts` to the deploy instant. Never set `TEST_OPEN_JOIN`.
+
+### Free path only (1.5.4, not deployed)
+Set `CONSOLE_PUBKEYS` and `PAY_VIA_CONSOLE=0` together. The console can then sign a person in, start a new game and open it here; a draw for up to 10 people is published without money. Nothing is redirected, this game's own pages keep working, and the health check shows `go_live.free_only: true` with no problems. `DEMO_GAME=1` is separate and optional: with it, arriving for a free game makes the demo draw at once; without it the six steps open with 10 people set. Payment from the console is not part of this state: do not rely on it for games over 10 people.
 
 ## Tests
 - `bun run typecheck`
