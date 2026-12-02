@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.6",
+    "date": "2026-12-02",
+    "commit": "this release",
+    "title": "The games strip at the top of every page sends Bingo and Tambola through the console; Lucky Draw is no longer 'coming soon'",
+    "changes": [
+      "In the Corporate Games strip at the top of every public page, Corporate Bingo and Corporate Tambola now open the console (with a free try of that game) instead of their own sites",
+      "Corporate Lucky Draw in the strip is now a normal link and shows where you are on this site; it no longer says 'Coming soon'",
+      "Tic Tac Toe, Snakes and Ladders and Luck by Chance keep their own links. Payment is not changed"
+    ]
+  },
+  {
     "version": "1.5.5",
     "date": "2026-12-02",
     "commit": "this release",

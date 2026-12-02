@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "date": "2026-12-02",
-  "title": "Tighter limits on helper and console keys; a console tab keeps its sign-in to itself",
+  "title": "The games strip at the top of every page sends Bingo and Tambola through the console; Lucky Draw is no longer 'coming soon'",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
