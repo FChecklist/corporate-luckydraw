@@ -53,7 +53,7 @@ export async function markPaid(env: Env, o: { eid: string; sub: string; item: st
   const who = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
   if (!e || !who || who.org !== e.org) throw refuse("This game does not belong to the person who paid.");
   const size = sizeOf(e.cap);
-  if (size === null) throw refuse("This game is free: nothing needs to be paid.");
+  if (size === null) throw refuse("This game needs no payment.");
   if (String(size) !== o.item) throw refuse("The size paid for is not the size of this game.");
   const note = async () => { // the two notes; each is written only if it is not there yet, so repeating changes nothing
     await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${e.id}`, String(o.nowMs)).run(); // paying also publishes, as with every other way of paying

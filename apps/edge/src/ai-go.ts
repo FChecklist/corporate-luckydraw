@@ -117,11 +117,11 @@ export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Pr
         if (r.status !== 200) return { say: `I could not save it: ${r.json?.error ?? "something went wrong"}. ${r.json?.next ?? ""}`.trim(), choices: choices([["Open the organizer's console", `${ctx.origin}/zc.html`]]), ifWrong: WRONG };
         if (!r.json.existed) { made = r.json; break; }
       }
-      if (!made) return { say: "I could not find a free game code. Please open the console.", choices: choices([["Open the organizer's console", `${ctx.origin}/zc.html`]]) };
+      if (!made) return { say: "I could not find an unused game code. Please open the console.", choices: choices([["Open the organizer's console", `${ctx.origin}/zc.html`]]) };
       const v = Number(q.get("v")) || 0;
       if (v) await ctx.api("PATCH", `z/${id}/settings`, { invites: { on: true, per: v, cats: ["family", "colleagues"] } });
       const ds = await ctx.api("POST", `z/${id}/drawset`, { winners: w, prizes: [], mode });
-      return { done: true, say: [`Your draft is saved. Its code is ${id}. Nobody else can see it yet.`, "What is left, and who does it:", `1. Name the prizes, one for each place (you, or tell me what each place wins and I will save the list). ${w} winner${w === 1 ? "" : "s"} are saved${ds.status === 200 ? "" : ` (not yet: ${ds.json?.error ?? "something went wrong"})`}.`, "2. Add your brand name, colour or a short message for people who wait, if you want (I can help).", "3. You press Publish (free) on the page below: one tap.", `4. You pay before the start time (${dayLabel(q.get("d")!)}, ${timeLabel(q.get("t")!)} ${zoneLabel(q)}). I never pay.`, "5. You share the participant link, which arrives by e-mail after publishing."].join("\n"),
+      return { done: true, say: [`Your draft is saved. Its code is ${id}. Nobody else can see it yet.`, "What is left, and who does it:", `1. Name the prizes, one for each place (you, or tell me what each place wins and I will save the list). ${w} winner${w === 1 ? "" : "s"} are saved${ds.status === 200 ? "" : ` (not yet: ${ds.json?.error ?? "something went wrong"})`}.`, "2. Add your brand name, colour or a short message for people who wait, if you want (I can help).", "3. You press Publish on the page below: one tap.", `4. You pay before the start time (${dayLabel(q.get("d")!)}, ${timeLabel(q.get("t")!)} ${zoneLabel(q)}). I never pay.`, "5. You share the participant link, which arrives by e-mail after publishing."].join("\n"),
         choices: choices([["Open the draft in the console (watch it)", made.openUrl ?? consoleOf(ctx, id), true], ["Publish: the organizer taps once", consoleOf(ctx, id, "publish")], ["Read the game back", `${ctx.base}/go/game?id=${id}`], ["See the links", `${ctx.base}/go/links?id=${id}`]]), ifWrong: WRONG };
     }
     case "games": {
@@ -162,7 +162,7 @@ async function gameStep(ctx: GoCtx, step: string, q: URLSearchParams): Promise<S
   // the game menu
   const rows: [string, string, boolean?][] = [["Change the day or time", `${ctx.base}/go/gtime?id=${id}`], ["Show the links", `${ctx.base}/go/links?id=${id}`], ["How many have joined", `${ctx.base}/go/who?id=${id}`], ["Create a Host link", `${ctx.base}/go/helper?id=${id}`]];
   if (published) rows.splice(2, 0, ["Send a message to every participant", `${ctx.base}/go/say?id=${id}`]);
-  if (draft) rows.unshift(["Publish (free): the organizer taps once", consoleOf(ctx, id, "publish"), true]);
+  if (draft) rows.unshift(["Publish: the organizer taps once", consoleOf(ctx, id, "publish"), true]);
   rows.push(["Delete all participant data now: the organizer confirms", consoleOf(ctx, id, "erase")], ["Pause or stop: the organizer taps once", consoleOf(ctx, id, "pause")]);
   return { say: [`Game ${id}: ${s.status}. Starts ${s.startsAtIST}. Up to ${s.limit} people, ${s.participants} registered${s.draw ? `, ${s.draw.winners} winner${s.draw.winners === 1 ? "" : "s"}, ${s.draw.mode === "manual" ? "manual draw" : "automatic draw"}` : ""}.`, ...(unpaid && s.payBefore ? [`Payment is due before ${s.payBefore} (the organizer pays; I never do).`] : []), "What would you like to do?"].join("\n"), choices: choices(rows), ifWrong: WRONG };
 }

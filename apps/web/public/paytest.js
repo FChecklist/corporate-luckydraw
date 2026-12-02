@@ -40,7 +40,7 @@
   function view() {
     if (S.done) return doneHtml();
     return PK.layout({
-      title: "Test our payment", step: 1, formFirst: true, aside: asideHtml(), col: formHtml(),
+      title: "Test a payment", step: 1, formFirst: true, aside: asideHtml(), col: formHtml(),
       lead: `Pay <b>${esc(cur() ? TB.money(1, cur()) : "₹ 1 or US$ 1")}</b> (₹ 1 in India, US$ 1 in any other country) to see how paying works. Nothing is bought, and you get a receipt.`,
     });
   }

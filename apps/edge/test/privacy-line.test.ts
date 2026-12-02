@@ -1,4 +1,4 @@
-// AUDIT H3 (owner rule): the privacy line must be TRUE for winners too. Player details are deleted within 24 hours of the draw; the organizer's, hosts' and winners' details are kept
+// AUDIT H3 (owner rule): the privacy line must be TRUE for winners too. Participant details are deleted within 24 hours of the draw; the organizer's, hosts' and winners' details are kept
 // 365 days; invoices as the law requires. One wording, everywhere a person reads it: the screens, the mails, the report, the consent boxes (K4, K6: IDs, not names and numbers).
 // FALSIFIED BY: putting the old sentence back in draw.ts, z.js or the report layout (each made a test below fail), and K6 back to "names and numbers".
 import { describe, expect, test } from "bun:test";
@@ -7,7 +7,7 @@ import { NO_PERSONAL_LINE } from "../src/draw";
 import { CONSENT_TEXT } from "../src/consent";
 
 const read = (p: string) => readFileSync(new URL("../../../" + p, import.meta.url), "utf8");
-const LINE = "Player details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.";
+const LINE = "Participant details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.";
 const OLD = /All participant information is deleted|No personal details needed\. All/;
 
 describe("one true privacy line", () => {
@@ -27,12 +27,12 @@ describe("one true privacy line", () => {
   test("the report and the report mail say that deletion is for PLAYER details and that winner, organizer and host details stay 365 days", () => {
     const rep = read("apps/edge/src/report-layout.ts"), life = read("apps/edge/src/lifecycle.ts");
     expect(rep).not.toMatch(/All of it is deleted/);
-    expect(rep).toMatch(/Player details \(every ID, seat, join record and invite record\) are permanently auto-deleted/);
+    expect(rep).toMatch(/Participant details \(every ID, seat, join record and invite record\) are permanently auto-deleted/);
     expect(rep).toMatch(/the winners record[^"]*and the name \(and mobile number, if given\) each winner confirmed/);
     expect(rep).toMatch(/Invoices are kept for as long as the law requires/);
-    expect(life).toMatch(/within 24 hours of the draw\) every player's ID/);
+    expect(life).toMatch(/within 24 hours of the draw\) every participant's ID/);
     expect(life).toMatch(/For 365 days only this is kept: the organizer, host and co-host details/);
-    expect(read("apps/web/public/reportgen.js")).toContain("Player details (every ID, seat, join record and invite record)"); // the built report script follows the source
+    expect(read("apps/web/public/reportgen.js")).toContain("Participant details (every ID, seat, join record and invite record)"); // the built report script follows the source
   });
 });
 

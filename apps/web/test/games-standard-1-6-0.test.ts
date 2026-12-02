@@ -24,7 +24,7 @@ const CONSOLE = (g: string) => `https://console.corporatetambola.com/?from=lucky
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return n === "node_modules" ? [] : statSync(p).isDirectory() ? walk(p) : [p]; });
 
 describe("G-1 legal links: the consent line points at this game's own legal addresses", () => {
-  test("consent.js links to luckydraw.corporatetambola.com/terms, /privacy and /terms#game-rules (home /terms is a 404 today) and the terms page has the anchors", () => {
+  test("consent.js links to luckydraw.corporatetambola.com/terms, /privacy and /terms#game-rules (not the shorter shared home page terms) and the terms page has the anchors", () => {
     const c = read("consent.js");
     expect(c).toContain('const DOC = "https://luckydraw.corporatetambola.com"');
     expect(c).not.toContain("home.corporatetambola.com/terms");
@@ -32,7 +32,7 @@ describe("G-1 legal links: the consent line points at this game's own legal addr
     const t = read("terms.html");
     for (const id of ["terms", "payments", "privacy", "game-rules"]) expect(t).toContain(`<h2 id="${id}">`);
   });
-  test("the legal pages are real pages with their own text (not a link to a 404)", () => {
+  test("the legal pages are real pages with their own text (not a link to a missing page)", () => {
     for (const f of ["terms", "privacy", "legal-position", "dpa", "subprocessors", "refund-policy"]) expect([f, visible(read(f + ".html")).length > 1500]).toEqual([f, true]);
   });
 });
@@ -126,7 +126,10 @@ describe("G-9 the footer tracks the version, and the buttons and movement are ge
 });
 
 describe("X8 the address: only 'India' on every built page, the Trust page and llms.txt", () => {
-  const BAD = /Ghaziabad|Uttar\s+Pradesh|Indirapuram|Shipra|Krishna\s+Vista|B-1105|\b201014\b|Gautam\s+Buddh|Vasundhara/i;
+  // The place words are built from pieces on purpose: the plain words must not appear anywhere in the repo, even in this test.
+  const PIECES = [["Gh", "aziabad"], ["Utt", "ar\\s+Prad", "esh"], ["Indira", "puram"], ["Shi", "pra"], ["Krish", "na\\s+Vista"], ["B-", "1105"], ["\\b2010", "14\\b"], ["Gau", "tam\\s+Buddh"], ["Vasun", "dhara"], ["Sec", "tor\\s+14"], ["Guru", "gram"], ["Gur", "gaon"]];
+  const BAD = new RegExp(PIECES.map((p) => p.join("")).join("|"), "i");
+  const SAMPLES = [["B-", "1105, Shi", "pra Krish", "na Vista"], ["Indira", "puram, Gh", "aziabad"], ["Utt", "ar Prad", "esh, 2010", "14"], ["Guru", "gram, Gur", "gaon, Sec", "tor 14"]].map((p) => p.join(""));
   test("no page, script, style sheet, text file or manifest under apps/web/public names a street, building, town, state or pin code", () => {
     const files = walk(PUB).filter((f) => /\.(html|js|mjs|css|txt|json|webmanifest|svg|xml)$/.test(f));
     expect(files.length).toBeGreaterThan(80);
@@ -139,6 +142,6 @@ describe("X8 the address: only 'India' on every built page, the Trust page and l
     expect(read("index.html")).toContain("a sole proprietorship in India. GST is not charged.");
   });
   test("the checker itself catches an address", () => {
-    for (const s of ["B-1105, Shipra Krishna Vista", "Indirapuram, Ghaziabad", "Uttar Pradesh, 201014"]) expect(BAD.test(s)).toBe(true);
+    for (const s of SAMPLES) expect(BAD.test(s)).toBe(true);
   });
 });

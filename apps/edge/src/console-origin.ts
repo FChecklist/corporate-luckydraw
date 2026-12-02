@@ -20,7 +20,7 @@ export function goLiveState(env: { PAY_VIA_CONSOLE?: string; CONSOLE_PUBKEYS?: s
   const freeOnly = keys && env?.PAY_VIA_CONSOLE === "0";
   const problems: string[] = [];
   if (flag && !keys) problems.push("PAY_VIA_CONSOLE is on but CONSOLE_PUBKEYS is not set: the console cannot tell this game that a payment was made. Set CONSOLE_PUBKEYS, or switch PAY_VIA_CONSOLE off.");
-  if (!flag && keys && !freeOnly) problems.push("CONSOLE_PUBKEYS is set but PAY_VIA_CONSOLE is not 1: this game still shows its own pay and sign-in pages. Set PAY_VIA_CONSOLE=1 (both settings in one step), or PAY_VIA_CONSOLE=0 to open only the free path.");
+  if (!flag && keys && !freeOnly) problems.push("CONSOLE_PUBKEYS is set but PAY_VIA_CONSOLE is not 1: this game still shows its own pay and sign-in pages. Set PAY_VIA_CONSOLE=1 (both settings in one step), or PAY_VIA_CONSOLE=0 to open only games for up to 10 people.");
   if (env?.TEST_OPEN_JOIN) problems.push("TEST_OPEN_JOIN is set. It switches off the invitation-only, ID-only rule and is for old tests only. Remove it."); // audit L-1: one dashboard variable must not undo the owner's rule quietly
   return { flag, keys, ready: flag && keys, dark: !flag && !keys, freeOnly, problems };
 }

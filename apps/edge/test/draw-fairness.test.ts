@@ -195,6 +195,6 @@ describe("what the screens say is what the code does", () => {
     expect(DRAW_FAIRNESS.startsWith("No one knows the result before the draw.")).toBe(true);
     expect(DRAW_FAIRNESS).toMatch(/list of entries closes at the draw time/);
     expect(DRAW_FAIRNESS).not.toMatch(/100%|guarantee|unhackable|tamper-?proof/i);
-    expect(NO_PERSONAL_LINE).toBe("Player details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.");
+    expect(NO_PERSONAL_LINE).toBe("Participant details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.");
   });
 });

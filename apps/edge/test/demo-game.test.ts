@@ -18,7 +18,7 @@ const j = async (r: Response) => (await r.json()) as any;
 const make = (demo = true) => { const d = makeD1(); raw = d.raw; env = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "https://luckydraw.test", OWNER_EMAIL: "owner@platform.test", ...(demo ? { DEMO_GAME: "1" } : {}) } as PayEnv; };
 const organizer = async (email: string) => (await j(await call("POST", "/api/start", { email }, undefined, `8.8.8.${++ipN}`))).token as string;
 const demo = (key: string, id: string, o: Record<string, unknown> = {}, ip = "9.9.9.9", now = T) =>
-  call("POST", "/api/z", { id, demo: true, startRound: roundAt(T + 3 * H), callSeconds: 12, cap: 10, name: "Free demo draw", verify: "id", idKind: "emp", whoCanJoin: "list", ...o }, key, ip, now);
+  call("POST", "/api/z", { id, demo: true, startRound: roundAt(T + 3 * H), callSeconds: 12, cap: 10, name: "Lucky Draw", verify: "id", idKind: "emp", whoCanJoin: "list", ...o }, key, ip, now);
 const count = (sql: string, ...a: any[]) => (raw.prepare(sql).get(...a) as any).c as number;
 afterEach(() => { globalThis.fetch = realFetch; });
 
@@ -30,10 +30,10 @@ describe("free demo game", () => {
     const e = raw.prepare("SELECT cap, pack FROM engagement WHERE id='DEMO-1'").get() as any;
     expect(e.cap).toBe(10); expect(e.pack).toBe(10);
     const cfg = JSON.parse((raw.prepare("SELECT config FROM engagement WHERE id='DEMO-1'").get() as any).config);
-    expect(cfg.demo).toBe(true); expect(cfg.name).toBe("Demo: Free demo draw");
+    expect(cfg.demo).toBe(true); expect(cfg.name).toBe("Demo: Lucky Draw");
     expect(count("SELECT COUNT(*) c FROM payment")).toBe(0); expect(count("SELECT COUNT(*) c FROM entitlement")).toBe(0);
     const info = await j(await call("GET", "/api/z/DEMO-1/info"));
-    expect(info.demo).toBe(true); expect(info.draft).not.toBe(true); expect(info.name).toBe("Demo: Free demo draw");
+    expect(info.demo).toBe(true); expect(info.draft).not.toBe(true); expect(info.name).toBe("Demo: Lucky Draw");
   });
   test("a bought pack is never used up by a demo", async () => {
     const key = await organizer("boss@acme.com");

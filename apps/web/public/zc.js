@@ -7,7 +7,7 @@
   const BASE = (q.get("api") || "").replace(/\/$/, "");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ss = { get: (k) => (window.CTK ? window.CTK.get(k) : (() => { try { return sessionStorage.getItem(k); } catch (e) { return null; } })()), set: (k, v) => { if (window.CTK) window.CTK.set(k, v); else try { sessionStorage.setItem(k, v); } catch (e) { /* kept for this page only */ } } };
-  const PRIVACY = "Player details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.";
+  const PRIVACY = "Participant details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.";
   /* OWNER RULES v1.1 (20 Nov 2026): login is only at home, payment is only in the console. The old own-payment block stays in the file behind this flag (nothing is deleted). */
   const HOME = "https://home.corporatetambola.com", CONSOLE = "https://console.corporatetambola.com", OWN_PAY = false;
   window.ZFLOW_GAME = Object.assign(window.ZFLOW_GAME || {}, { game: "luckydraw", payGame: "luckydraw", consoleOrigin: CONSOLE }); // the descriptor the console's shared pay step reads: which game this is and where the console lives
@@ -48,13 +48,13 @@
   /* ---------------- sign in ---------------- */
   function signinView() {
     if (!S.su) { S.su = 1; if (window.CBFunnel) CBFunnel.report("signup_started"); }
-    return frame(`<div class="zc-block"><h3>Sign in to make a Lucky Draw</h3><p>You sign in once, at home. Then you open your console and choose this game. It is free to build and free to publish. The game starts only after you have paid in your console.</p><a class="zc-btn" id="si" href="${HOME}/" style="min-height:48px">Go to sign-in</a><p class="zc-small zc-muted" id="toConsole">Organizers can also sign in on the <a href="https://console.corporatetambola.com/">console</a>, where all their games sit together.</p></div>`);
+    return frame(`<div class="zc-block"><h3>Sign in to make a Lucky Draw</h3><p>You sign in once, at home. Then you open your console and choose this game. You build and publish first. The game starts only after you have paid in your console.</p><a class="zc-btn" id="si" href="${HOME}/" style="min-height:48px">Go to sign-in</a><p class="zc-small zc-muted" id="toConsole">Organizers can also sign in on the <a href="https://console.corporatetambola.com/">console</a>, where all their games sit together.</p></div>`);
   }
 
   /* ---------------- home: your draws ---------------- */
   function homeView() {
     const rows = (S.list || []).map((g) => `<div class="zc-block"><h3>${esc(g.id)}</h3><p class="zc-small">${g.draft ? "Draft" : "Published"} · ${esc(g.startsAtIST || "")} · ${esc(g.participants)} registered</p><div class="zc-chips"><a class="zc-btn zc-btn-s" href="/zc.html?e=${encodeURIComponent(g.id)}" style="min-height:44px">Open</a><button class="zc-btn zc-btn-s zc-btn-alt" data-clone="${esc(g.id)}" style="min-height:44px">New draw like this one</button></div></div>`).join("");
-    return frame(`<div class="zc-block"><h3>Your Lucky Draws</h3><div class="zc-chips"><button class="zc-btn" id="new" style="min-height:48px">Make a new draw</button>${S.demoOn ? `<button class="zc-btn zc-btn-alt" id="demo" style="min-height:48px">Free demo draw (10 people)</button>` : ""}</div></div>${rows || `<p class="zc-small">No draws yet.</p>`}${isOrg() ? `<div class="zc-block"><h3>Your account</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="closeacct" style="min-height:44px">Close your account</button><p class="zc-small">Deletes your sign-in and your details. Please let a running draw finish first.</p></div>` : ""}`);
+    return frame(`<div class="zc-block"><h3>Your Lucky Draws</h3><div class="zc-chips"><button class="zc-btn" id="new" style="min-height:48px">Make a new draw</button>${S.demoOn ? `<button class="zc-btn zc-btn-alt" id="demo" style="min-height:48px">Free up to 10 people</button>` : ""}</div></div>${rows || `<p class="zc-small">No draws yet.</p>`}${isOrg() ? `<div class="zc-block"><h3>Your account</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="closeacct" style="min-height:44px">Close your account</button><p class="zc-small">Deletes your sign-in and your details. Please let a running draw finish first.</p></div>` : ""}`);
   }
 
   /* ---------------- the six steps ---------------- */
@@ -75,14 +75,14 @@
   function stepBody() {
     const f = S.f;
     if (S.step === 1) return `<h3>1 Game</h3>${field("f-name", "Name of the draw", f.name, 'maxlength="60" placeholder="Annual day lucky draw"')}<p class="zc-small">${f.idKind === "email" ? "People register with their Email ID. Winners are told by e-mail." : "People register with just an ID: employee ID, associate ID, vendor ID or customer ID, whichever you use. No names or personal details are needed."} Each person gets one entry. Winners see the result on the page.</p>`;
-    if (S.step === 2) return `<h3>2 People</h3><span class="zc-lbl">How many people can register? (up to 100,000)</span><div class="zc-chips">${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div>${field("f-cap", "Or type a number", f.cap, 'inputmode="numeric" maxlength="6"')}<span class="zc-lbl">Who can register?</span><p class="zc-small"><b>Only the people on your ID list.</b> This game is by invitation. Each person registers once with just an ID. The list of entries closes at the time the game starts. Try it first: up to 10 people, no prizes.</p>${linkBlock()}${inviteBlock()}${hostsBlock()}`;
+    if (S.step === 2) return `<h3>2 People</h3><span class="zc-lbl">How many people can register?</span><div class="zc-chips">${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div>${field("f-cap", "Or type a number", f.cap, 'inputmode="numeric" maxlength="6"')}<span class="zc-lbl">Who can register?</span><p class="zc-small"><b>Only the people on your ID list.</b> This game is by invitation. Each person registers once with just an ID. The list of entries closes at the time the game starts. Try it first: up to 10 people, no prizes.</p>${linkBlock()}${inviteBlock()}${hostsBlock()}`;
     if (S.step === 3) return `<h3>3 Time</h3><div class="zc-row">${field("f-day", "Date", f.day, 'type="date"')}${field("f-time", "Time (" + esc(tz.replace(/_/g, " ")) + ")", f.time, 'type="time"')}</div><span class="zc-lbl">How does the game start?</span><div class="zc-chips">${chip(f.mode === "auto", 'data-dmode="auto"', "The game starts by itself")}${chip(f.mode === "manual", 'data-dmode="manual"', "You start the game")}</div><p class="zc-small">${f.mode === "auto" ? "The game begins at the time you set. You do nothing. It can begin a few minutes after that time." : "The game waits for you. Press Start when you are ready. Registration closes then."} Pause and Resume stay with you and your Host.</p>`;
     if (S.step === 4) return `<h3>4 Prizes</h3>${field("f-winners", "Number of winners", f.winners, 'inputmode="numeric" maxlength="4"')}<label class="zc-lbl" for="f-prizes">Prize for each place, one per line (1st, 2nd, 3rd...)</label><textarea class="zc-in" id="f-prizes" rows="5" maxlength="4000" placeholder="Smart watch&#10;Gift voucher&#10;Coffee mug">${esc(f.prizes)}</textarea><p class="zc-small">One entry cannot win twice. If there are fewer entries than winners, every entry wins.</p>`;
     if (S.step === 5) return `<h3>5 Brand and Breaks</h3>${field("f-bn", "Company or brand name (optional)", f.brandName, 'maxlength="40"')}<span class="zc-lbl">Brand colour</span><div class="zc-chips">${COLORS.map((c) => `<button type="button" class="zc-chip${f.brandColor === c ? " on" : ""}" data-color="${c}" aria-label="Colour ${c}" style="min-height:44px;min-width:44px"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${c}"></span></button>`).join("")}</div>${field("f-msg", "A short message while people wait (optional)", f.message, 'maxlength="80"')}<p class="zc-small">There are no breaks in a Lucky Draw: people register, wait, and see the result.</p>`;
     const sm = S.sum || {}, ps = f.prizes.split("\n").map((x) => x.trim()).filter(Boolean);
     return `<h3>6 Check and publish</h3><div class="zc-block"><p><b>${esc(f.name || sm.id)}</b></p><p class="zc-small">${esc(f.idKind === "email" ? "Email ID" : "Employee ID")} · up to ${Number(f.cap).toLocaleString("en-IN")} people · ${esc(f.winners)} winner${f.winners == 1 ? "" : "s"}${ps.length ? " · " + esc(ps.join(", ")) : ""} · ${f.mode === "auto" ? "the game starts by itself" : "you start the game"}${f.who === "list" ? " · only the people on your ID list" : ""}</p><p class="zc-small">Draw time: ${esc(fmt(new Date(`${f.day}T${f.time}`).getTime()))}${f.mode === "auto" ? " (the game can begin a few minutes later)" : ""}</p></div>
       ${field("f-email", "Your e-mail (the result is sent here)", f.email, 'type="email" autocomplete="email"')}${field("f-phone", "Your mobile number", f.phone, 'type="tel" inputmode="tel" autocomplete="tel"')}<div id="k1"></div>
-      <button class="zc-btn" id="pub" data-needs="K1" style="min-height:48px;margin-top:10px">Publish</button><p class="zc-small">Publishing is free. The game starts only after you have paid in your console.</p>`;
+      <button class="zc-btn" id="pub" data-needs="K1" style="min-height:48px;margin-top:10px">Publish</button><p class="zc-small">The game starts only after you have paid in your console.</p>`;
   }
   function hostsBlock() {
     if (!isOrg()) return "";
@@ -248,7 +248,7 @@
     on("rehearse", async () => { try { const r = await api("POST", `/api/z/${eid}/rehearsal`, {}); S.rehLink = r.guestUrl || ""; S.note = r.message || "Rehearsal ready."; } catch (e) { S.err = e.message; } paint(); });
   }
   async function startDemo() {
-    try { S.busy = true; const id = rid(), t = Date.now() + 3600000; await api("POST", "/api/z", { id, demo: true, startRound: roundOf(t), callSeconds: 12, cap: 10, name: "Free demo draw", verify: "id", idKind: "emp", whoCanJoin: "list" }); await api("POST", `/api/z/${id}/drawset`, { winners: 1, prizes: [], mode: "manual" }); location.href = "/zc.html?e=" + id; } catch (e) { fail(e); }
+    try { S.busy = true; const id = rid(), t = Date.now() + 3600000; await api("POST", "/api/z", { id, demo: true, startRound: roundOf(t), callSeconds: 12, cap: 10, name: "Lucky Draw", verify: "id", idKind: "emp", whoCanJoin: "list" }); await api("POST", `/api/z/${id}/drawset`, { winners: 1, prizes: [], mode: "manual" }); location.href = "/zc.html?e=" + id; } catch (e) { fail(e); }
   }
   async function control(action) {
     S.err = ""; S.ctlErr = "";
@@ -286,7 +286,7 @@
     try { S.who = await api("GET", "/api/whoami"); }
     catch (e) { if (e.status === 401 || e.status === 403) { secret = ""; ss.set("cbz-org", ""); } else S.err = e.message; return paint(); }
     try { S.demoOn = !!(await api("GET", "/api/game-manifest")).demo; } catch (e) { S.demoOn = false; }
-    if (q.get("demo") === "1" && !S.demoOn) S.note = "The free demo is not switched on yet." + (eid ? "" : " You can still make a draw for up to 10 people free.");
+    if (q.get("demo") === "1" && !S.demoOn) S.note = "The demo is not switched on yet." + (eid ? "" : " You can still make a draw for up to 10 people.");
     try { if (!eid) { S.list = (await api("GET", "/api/history")).engagements || []; if (q.get("new") === "1" || q.get("demo") === "1") { S.f = formFromSum({}); if (q.get("demo") === "1") S.f.cap = 10; } } else await load(); } catch (e) { S.err = e.message; }
     if (q.get("demo") === "1" && !eid && S.demoOn && !S.err) await startDemo(); // asked for a free game: it is made here (the demo button is only on the list screen, which this address does not show)
     paint();
