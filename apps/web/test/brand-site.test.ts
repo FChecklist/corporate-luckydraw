@@ -39,7 +39,7 @@ describe("the shared Corporate Games brand kit", () => {
     expect(f).not.toMatch(/https?:\/\//); // no font is loaded from another site
   });
   test("the games bar is identical to the canonical copy", () => {
-    expect(sha("gamesbar.js")).toBe("232311c5d94dc80427836fe7bea017ddda912c5ecdd1e088d268a8a0ef5a4bb1");
+    expect(sha("gamesbar.js")).toBe("c5326a2161902c53658599f397769cae3f9d9ee01f10316000041b4d0615b7c5");
     expect(sha("gamesbar.css")).toBe("d65bc37004de56b0bc1511b21116ccadf36bff27e0fcdb4f0301623d66976355");
   });
   test("every site page links the kit styles, the fonts and the games bar, with a version number, and the build ships them all", () => {

@@ -3,6 +3,14 @@
 The newest release is first. The version is kept in four places that must agree (a test checks it): `version.json`, this file, `docs/KNOWLEDGE.md`, and the footer of every page (it is read from `apps/edge/src/releases.json`, which also feeds the owner's version page).
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
+## 1.5.6 - 2 Dec 2026
+
+Owner order 1 Dec 2026 (P6): Bingo, Housie and Lucky Draw are reached only through the console. Games strip only; no payment, console or server change. Branch `p6-bar-console`.
+
+- `apps/web/public/gamesbar.js` is now the shared Corporate Games bar version 5: Corporate Bingo and Corporate Tambola open `https://console.corporatetambola.com/?from=luckydraw&visit=first&demo=<bingo|tambola>`; Corporate Lucky Draw (this site) is a normal "you are here" link, no longer "Coming soon". Tic Tac Toe, Snakes and Ladders and Luck by Chance are unchanged.
+- Tests: the pinned checksum of `gamesbar.js` in `brand-site.test.ts` is the new one (the CSS is unchanged); `gamesbar.test.ts` has a new test that pins the exact link list.
+- Not verified: the bar on the live site (not deployed).
+
 ## 1.5.5 - 2 Dec 2026
 
 - The short-lived key used by the one-tap publish approval is now limited to publishing the game it was made for.
