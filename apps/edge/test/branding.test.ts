@@ -118,10 +118,11 @@ describe("the one legal document (terms.html) carries the approved text, the old
 
 describe("claims register: customer-facing text never says what the build does not do", () => {
   const FILES = ["apps/web/public/trust.html", "apps/web/public/llms.txt", "apps/web/public/demo.js", "apps/web/public/preview.js", "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-go.ts", "apps/web/public/index.html", "apps/web/public/legal.html", "apps/web/public/partner.html", "apps/web/public/z.js", "apps/web/public/zc.js", "apps/web/public/pay.js", "apps/web/public/site.js", "apps/web/public/partner.js", "apps/web/public/ai-link.js", "apps/edge/src/worker.ts", "apps/edge/src/lifecycle.ts", "apps/edge/src/report-layout.ts", "apps/edge/src/mails.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/pay.ts"];
-  test("structured data prices equal the real packs", () => {
-    const h = read("apps/web/public/index.html"); const { PACKS } = require("../../../packages/shared/src/pricing") as typeof import("../../../packages/shared/src/pricing");
-    expect(h).toContain(`"lowPrice":"${Math.min(...PACKS.map((p) => p[1]))}"`); expect(h).toContain(`"highPrice":"${Math.max(...PACKS.map((p) => p[1]))}"`); expect(h).toContain(`"offerCount":"${PACKS.length}"`);
-    const site = read("apps/web/public/site.js"); expect(site).toContain("Festive offer: 50% off"); expect(site).toContain("Regular price after the festive offer"); expect(h).toContain("Festive offer: 50% off"); // owner decision: keep the offer, worded as a festive offer
-    expect(`${h}${site}`).not.toMatch(/Most popular|2nd most popular/); // the offer price is what is charged, and equals the structured-data price (lowPrice above)
+  test("structured data prices equal the owner's three cups", () => {
+    // 1.6.0 (G-10, owner order of 2 Dec 2026): the pages show Small 2,872 / Medium 4,872 / Large 7,882 and no festive banner. The checkout (site.js, packages/shared PACKS) is payment code and is not changed; payment is off.
+    const h = read("apps/web/public/index.html");
+    expect(h).toContain('"lowPrice":"2872"'); expect(h).toContain('"highPrice":"7882"'); expect(h).toContain('"offerCount":"3"'); expect(h).not.toContain("Festive offer: 50% off");
+    const site = read("apps/web/public/site.js"); expect(site).toContain("Festive offer: 50% off"); // the unchanged checkout script keeps its own price card
+    expect(`${h}${site}`).not.toMatch(/Most popular|2nd most popular/);
   });
 });

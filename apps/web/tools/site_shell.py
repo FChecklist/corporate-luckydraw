@@ -128,7 +128,7 @@ def version_line():
 def footer():
     return ('<footer class="ck-foot"><div class="ck-wrap"><div class="ck-foot-grid">\n'
             '<div><p class="ck-brandline">Corporate Lucky Draw</p><p>Online games for company events, for the people you invite.</p><p>A product of IT Services by Rajat Agarwal.</p>'
-            '<p><a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a><br><a href="tel:+919650397480">(+91) 96503 97480</a></p>'
+            '<p><a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a><br><a href="https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20corporate%20games" target="_blank" rel="noopener" aria-label="WhatsApp (+91) 96503 97480 (opens WhatsApp)">(+91) 96503 97480</a></p>'
             '<p><button class="ck-mode" type="button" data-ck-mode>Dark</button></p></div>\n'
             '<div><h2>The games</h2><ul><li><a href="https://console.corporatetambola.com/?from=luckydraw&amp;visit=first&amp;demo=tambola">Corporate Housie (Tambola)</a></li>'
             '<li><a href="https://console.corporatetambola.com/?from=luckydraw&amp;visit=first&amp;demo=bingo">Corporate Bingo</a></li>'
@@ -163,7 +163,8 @@ def trust_block():
     # The shared kit text is edited here, not in the kit (the kit is another team's file): Corporate Games wording rulings, 2 Dec 2026
     for a, b in (("Designed for the engagement of company employees and their extended families.", "Designed for corporate teams: employees, their families, customers and vendors."),
                  ("Close group online engagement and fun.", "Close group online games and fun."),
-                 ("A free Tambola or Bingo demo for 10 people.", "Free up to 10 people.")):
+                 ("A free Tambola or Bingo demo for 10 people.", "Free up to 10 people."),
+                 ("Designed to follow the EU GDPR, US privacy laws and India’s DPDP Act.", "Games are designed to follow US privacy laws, the EU GDPR and India’s DPDP.")):
         assert a in t, a
         t = t.replace(a, b)
     return t
@@ -172,7 +173,7 @@ def trust_block():
 def gameday_block(demo="/zc.html?demo=1"):
     t = read(KIT + "/snippets/gameday.html").rstrip("\n")
     # the shared kit text is edited here, not in the kit (Corporate Games wording rulings, 2 Dec 2026)
-    for a, b in (("Try a free game with 10 people", "Free up to 10 people"),):
+    for a, b in (("Try a free game with 10 people", "Free up to 10 people"), ("You get a report by e-mail.", "You get an e-mail with a link to your report."), ("the organiser shares", "the organizer shares")):
         assert a in t, a
         t = t.replace(a, b)
     return t.replace('href="/zc?demo=1"', f'href="{demo}"')

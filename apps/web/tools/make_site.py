@@ -32,7 +32,7 @@ def landing():
         '<h1>This week, which teams will you invite to a <span class="ck-hl">close group online Lucky Draw?</span></h1>\n'
         '<p class="ck-lead">Everyone enters once with their Employee ID. At the draw time the software picks the winners from the public beacon, and everyone sees the result.</p>\n'
         f'<div class="ck-btn-row"><a class="ck-btn main" href="{DEMO}">Free up to 10 people</a><a class="ck-btn" href="/how-it-works">See how it works</a></div>\n'
-        '<p class="ck-hero-contact">Talk to a person: <a href="tel:+919650397480">(+91) 96503 97480</a> or <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a></p>\n'
+        '<p class="ck-hero-contact">Talk to a person: <a href="https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20corporate%20games" target="_blank" rel="noopener" aria-label="WhatsApp (+91) 96503 97480 (opens WhatsApp)">(+91) 96503 97480</a> or <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a></p>\n'
         '</div>\n'
         '<div class="ck-panel"><svg class="ck-badge" aria-hidden="true" focusable="false"><use href="#i-draw"/></svg><p class="ck-name"><i>Corporate</i><b>Lucky Draw</b></p>'
         '<ul><li>One entry per person</li><li>No app to install</li><li>The software picks every winner</li></ul></div>\n'
@@ -113,7 +113,7 @@ def how():
 # ---------------------------------------------------------------- guide (the organizer guide) and the old address
 GUIDE_SECTIONS = [
     ("invite", "Invite your close group", ["Invite people you know: colleagues, families, customers, partners.", "Please do not ask for a fee, a purchase or a donation to take part.", "Please keep taking part voluntary."]),
-    ("law", "Check the law", ["Some countries and states restrict games with prizes. Please check the rules where you live.", "In the United States, prize promotions above a certain value may need registration. Please check your state.", "In India, prizes above ₹10,000 may carry tax deducted at source. Please check with your tax adviser.", "You are responsible for tax on the prizes you give."]),
+    ("law", "Check the law", ["Some countries and states restrict games with prizes. Please check the rules of your country or state first.", "In the United States, prize promotions above a certain value may need registration. Please check your state.", "In India, prizes above ₹10,000 may carry tax deducted at source. Please check with your tax adviser.", "You are responsible for tax on the prizes you give."]),
     ("run", "Running the draw", ["Share one link in Slack, Teams, Zoom chat, e-mail or WhatsApp.", "Choose an automatic draw at a set time, or press Draw yourself.", "Entry closes at the draw time. Each person enters once."]),
     ("prizes", "Prizes", ["You provide the prizes and hand them over.", "Corporate Lucky Draw is software only. Prize money is never held or paid out by Corporate Lucky Draw.", "Winners confirm their details on their own phone. Tick “Prize given” in your console."]),
     ("data", "Your players’ data", ["Please tell your players what you do with their details.", "Entries are deleted within 24 hours after the game. Your report link works for 19 hours, so open it before then.", "To delete earlier, use your console."]),

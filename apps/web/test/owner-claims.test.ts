@@ -108,9 +108,9 @@ describe("4: prices use the rupee sign", () => {
   test("no page, script, e-mail, report, trust, AI or invoice text writes Rs, INR or 'rupees' in front of a number", () => {
     expect(hits(everything(), RUPEE_WORDS, /^apps\/edge\/src\/(ledger|pdf)\.ts$/)).toEqual([]);
   });
-  test("the price list shows the rupee sign for every pack, and the sign is in its page description too", () => {
+  test("the price list shows the rupee sign for every cup, and the sign is in its page description too", () => {
     const raw = read(join(PUB, "pricing.html")), p = plain(raw);
-    expect(raw).toContain("(₹2,399)"); expect(p).toContain("₹2,399"); expect(p).toContain("₹29,499");
+    expect(raw).toContain("&#8377;2,872"); expect(p).toContain("₹2,872"); expect(p).toContain("₹4,872"); expect(p).toContain("₹7,882"); // 1.6.0 (G-10): the three cups replace the old pack list
     for (const d of raw.match(/<meta[^>]+description[^>]+>/g) ?? []) expect(d).not.toMatch(/\bRs\b/);
   });
 });
