@@ -12,11 +12,16 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from site_shell import ORIGIN, PUB, V, footer, gameday_block, head, header, page, read, sprite, trust_block, write, esc, css  # noqa: E402
+from site_shell import CONSOLE_DEMO, MARK_DIV, MARK_STYLE, with_mark, ORIGIN, PUB, V, footer, gameday_block, head, header, page, read, sprite, trust_block, write, esc, css  # noqa: E402
 
-DEMO = "/zc.html?demo=1"
+DEMO = CONSOLE_DEMO  # the free try opens in the console (G-3, B-F2)
+# G-10: the owner's three cups (ops-register BOSS-PROMPT section 12). Rupees; a buyer outside India is billed in US dollars, shown before paying.
+CUPS_TABLE = ('<table class="price"><thead><tr><th>Size</th><th>Players</th><th>Price in India (INR)</th></tr></thead><tbody>'
+              '<tr><td>Small</td><td>Up to 100</td><td>&#8377;2,872</td></tr>'
+              '<tr><td>Medium <b>(Most chosen)</b></td><td>Up to 500</td><td>&#8377;4,872</td></tr>'
+              '<tr><td>Large</td><td>Up to 1,000</td><td>&#8377;7,882</td></tr></tbody></table>')
 TITLE_HOME = "Corporate Lucky Draw | Online games for company events"
-DESC_HOME = "Corporate Lucky Draw: a fair prize draw for the people you invite. Players never pay, nothing to install. Free demo draw for 10 people."
+DESC_HOME = "Corporate Lucky Draw: a fair prize draw for the people you invite. Players never pay, nothing to install. Free up to 10 people."
 
 
 # ---------------------------------------------------------------- landing
@@ -24,9 +29,9 @@ def landing():
     hero = (
         '<section class="ck-hero g-draw"><div class="ck-wrap ck-hero-in"><div>\n'
         '<span class="ck-kicker">For HR teams and managers</span>\n'
-        '<h1>This week, which teams will you engage with <span class="ck-hl">Corporate Lucky Draw?</span></h1>\n'
+        '<h1>This week, which teams will you invite to a <span class="ck-hl">close group online Lucky Draw?</span></h1>\n'
         '<p class="ck-lead">Everyone enters once with their Employee ID. At the draw time the software picks the winners from the public beacon, and everyone sees the result.</p>\n'
-        f'<div class="ck-btn-row"><a class="ck-btn main" href="{DEMO}">Try a free draw with 10 people</a><a class="ck-btn" href="/how-it-works">See how it works</a></div>\n'
+        f'<div class="ck-btn-row"><a class="ck-btn main" href="{DEMO}">Free up to 10 people</a><a class="ck-btn" href="/how-it-works">See how it works</a></div>\n'
         '<p class="ck-hero-contact">Talk to a person: <a href="tel:+919650397480">(+91) 96503 97480</a> or <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a></p>\n'
         '</div>\n'
         '<div class="ck-panel"><svg class="ck-badge" aria-hidden="true" focusable="false"><use href="#i-draw"/></svg><p class="ck-name"><i>Corporate</i><b>Lucky Draw</b></p>'
@@ -36,12 +41,12 @@ def landing():
         '<section class="ck-sec" id="pricing" aria-labelledby="ph"><div class="ck-wrap">\n'
         '<div class="ck-sec-head"><span class="ck-kicker">Price</span><h2 id="ph">You pay per game. Players never pay.</h2>'
         '<p class="ck-lead">Building and publishing are free. You pay once, before the game starts. No yearly plan.</p>'
-        '<p class="ck-small offer"><b>Festive offer: 50% off</b> on every pack</p>'
         '<span class="cur" role="group" aria-label="Currency" data-cur></span></div>\n'
         # site.js still looks for the size list and the buy button: they stay in the page, out of sight, so the one price card below is the only choice
         '<div class="buy" hidden><div class="buyrow"><div class="selwrap"><select id="pack" aria-label="Number of players"></select></div>'
         '<button class="btn" id="payBtn" type="button"><span class="bt">Create your Corporate Lucky Draw</span></button></div></div>\n'
-        '<div class="packs" id="packs" aria-live="polite"></div>\n'
+        '<div class="packs" id="packs" aria-live="polite" hidden></div>\n'
+        '<div class="cups">' + CUPS_TABLE + '</div>\n'
         '<p class="pricenote" id="priceNote"></p>\n'
         '<p class="ck-small">See the <a href="/pricing">full price list</a>. If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365.</p>\n'
         '</div></section>')
@@ -65,7 +70,7 @@ def landing():
         {"@context": "https://schema.org", "@type": "WebSite", "name": "Corporate Lucky Draw", "url": ORIGIN + "/"},
         {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Corporate Lucky Draw", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
          "description": DESC_HOME, "url": ORIGIN + "/", "publisher": {"@type": "Organization", "name": "IT Services by Rajat Agarwal"},
-         "offers": {"@type": "AggregateOffer", "priceCurrency": "INR", "lowPrice": "2399", "highPrice": "29499", "offerCount": "8"}},
+         "offers": {"@type": "AggregateOffer", "priceCurrency": "INR", "lowPrice": "2872", "highPrice": "7882", "offerCount": "3"}},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq_items]},
     ], ensure_ascii=False, separators=(",", ":"))
     scripts = '<script src="/consent.js"></script><script src="/common.js"></script><script src="/google.js"></script><script src="/site.js"></script>'
@@ -77,9 +82,9 @@ def slim_hero(kicker, h1, lead, buttons=""):
     return (f'<section class="ck-hero ck-hero-slim g-draw"><div class="ck-wrap"><span class="ck-kicker">{kicker}</span>\n<h1>{h1}</h1>\n<p class="ck-lead">{lead}</p>\n{buttons}</div></section>')
 
 
-def cta_band(text="Try a free draw with 10 people. It costs nothing."):
+def cta_band(text="Free up to 10 people."):
     return (f'<section class="ck-sec ck-cta"><div class="ck-wrap"><h2>{text}</h2>'
-            f'<div class="ck-btn-row"><a class="ck-btn main" href="{DEMO}">Free demo game</a><a class="ck-btn" href="https://console.corporatetambola.com/">Log in</a></div></div></section>')
+            f'<div class="ck-btn-row"><a class="ck-btn main" href="{DEMO}">Free up to 10 people</a><a class="ck-btn" href="https://console.corporatetambola.com/">Log in</a></div></div></section>')
 
 
 # ---------------------------------------------------------------- how it works
@@ -93,7 +98,7 @@ def how():
     ]
     cards = "".join(f"<li><h3>{esc(a)}</h3><p>{esc(b)}</p></li>" for a, b in steps)
     body = (slim_hero("How it works", "From setup to winners in five steps.", "One organizer sets it up in a few minutes. Players need only a phone and a link.",
-                      f'<div class="ck-btn-row"><a class="ck-btn main" href="{DEMO}">Try a free draw with 10 people</a></div>')
+                      f'<div class="ck-btn-row"><a class="ck-btn main" href="{DEMO}">Free up to 10 people</a></div>')
             + f'<section class="ck-sec"><div class="ck-wrap"><ol class="ck-moments ck-steps5">{cards}</ol></div></section>'
             + '<section class="ck-sec ck-wash-teal" aria-labelledby="fp"><div class="ck-wrap"><div class="ck-sec-head"><span class="ck-kicker">Fair play</span><h2 id="fp">Nobody can pick the winners.</h2></div>'
               '<ul class="ck-plain"><li>The draw uses a public random number (the beacon). Nobody can choose or predict it, not even the seller.</li>'
@@ -107,7 +112,7 @@ def how():
 
 # ---------------------------------------------------------------- guide (the organizer guide) and the old address
 GUIDE_SECTIONS = [
-    ("invite", "Invite your close group", ["Invite people you know: colleagues, families, customers, partners.", "Please do not ask for a fee, a purchase or a donation to take part.", "Please keep taking part voluntary.", "Players are 18 or older."]),
+    ("invite", "Invite your close group", ["Invite people you know: colleagues, families, customers, partners.", "Please do not ask for a fee, a purchase or a donation to take part.", "Please keep taking part voluntary."]),
     ("law", "Check the law", ["Some countries and states restrict games with prizes. Please check the rules where you live.", "In the United States, prize promotions above a certain value may need registration. Please check your state.", "In India, prizes above ₹10,000 may carry tax deducted at source. Please check with your tax adviser.", "You are responsible for tax on the prizes you give."]),
     ("run", "Running the draw", ["Share one link in Slack, Teams, Zoom chat, e-mail or WhatsApp.", "Choose an automatic draw at a set time, or press Draw yourself.", "Entry closes at the draw time. Each person enters once."]),
     ("prizes", "Prizes", ["You provide the prizes and hand them over.", "Corporate Lucky Draw is software only. Prize money is never held or paid out by Corporate Lucky Draw.", "Winners confirm their details on their own phone. Tick “Prize given” in your console."]),
@@ -147,7 +152,7 @@ def brochure():
     ]
     cards = "".join(f'<li class="ck-card"><h3>{esc(a)}</h3><p>{esc(b)}</p></li>' for a, b in pts)
     body = (slim_hero("Brochure", "Corporate Lucky Draw on one page.", "Print it, send it to your team, or keep it for your next event.",
-                      '<div class="ck-btn-row"><a class="ck-btn main" href="/brochure.pdf" download>Download the brochure (PDF)</a>' f'<a class="ck-btn" href="{DEMO}">Free demo draw</a></div>')
+                      '<div class="ck-btn-row"><a class="ck-btn main" href="/brochure.pdf" download>Download the brochure (PDF)</a>' f'<a class="ck-btn" href="{DEMO}">Free up to 10 people</a></div>')
             + f'<section class="ck-sec"><div class="ck-wrap"><ul class="ck-cards ck-list">{cards}</ul></div></section>'
             + cta_band())
     return page("Brochure | Corporate Lucky Draw", "The one-page Corporate Lucky Draw brochure: why organizers choose it, how it works, what it costs. Download the PDF.",
@@ -184,13 +189,15 @@ def reskin(fn):
     desc = re.search(r'<meta name="description" content="([^"]*)"', src)
     m = re.search(r"<main\b([^>]*)>(.*?)</main>", src, flags=re.S)
     attrs = re.sub(r'\s(id|tabindex)="[^"]*"', "", m.group(1))
-    inner = m.group(2)
+    inner = m.group(2).strip(chr(10))  # no blank lines pile up when this runs twice
+    # the older legal pages are short pointers (a meta refresh to the one document, noindex+follow, canonical to it): keep exactly that
+    rob = re.search(r'<meta name="robots" content="([^"]*)"', src); refresh = re.search(r'<meta http-equiv="refresh"[^>]*>', src); canon = re.search(r'<link rel="canonical" href="([^"]*)"', src)
     robots_noindex = bool(re.search(r'name="robots" content="[^"]*noindex', src))
     # scripts that came after the footer or inside the old head page (consent, language) are kept
     tail = re.findall(r'<script src="/(consent\.js|rights\.js|common\.js|google\.js)"[^>]*></script>', src.split("</main>", 1)[1])
     tails = "".join(f'<script src="/{s}"></script>' for s in tail)
     from html import unescape
-    out = head(unescape(title), unescape(desc.group(1)) if desc else unescape(title), path, index=not robots_noindex, legacy=legacy, extra_css=extra)
+    out = head(unescape(title), unescape(desc.group(1)) if desc else unescape(title), path, index=not robots_noindex, legacy=legacy, extra_css=extra, robots_override=rob.group(1) if rob and robots_noindex else None, canonical_url=canon.group(1) if canon else None, extra_meta=refresh.group(0) if refresh else "")
     out += "\n" + "\n".join(['<body class="ck g-draw">', sprite(), header(cur), f'<main{attrs} id="main" tabindex="-1">', inner, '</main>', footer(),
                              f'<script src="/brandkit.js?v={V["brandkit.js"]}" defer></script>', tails, '</body></html>']) + "\n"
     return out
@@ -264,6 +271,17 @@ def bump_icons():
                 write(f"{PUB}/{fn}", u)
 
 
+def mark_every_page():
+    """Every page under public/ (also the ones this file does not write, and sub-folders) carries the mark once. Safe to run twice."""
+    for root, _dirs, files in os.walk(PUB):
+        for fn in sorted(files):
+            if fn.endswith(".html"):
+                p = os.path.join(root, fn).replace(chr(92), "/")
+                t = read(p); u = with_mark(t)
+                if u != t:
+                    write(p, u)
+
+
 def main():
     outs = {"index.html": landing(), "how-it-works.html": how(), "guide.html": guide(), "organizer-guide.html": organizer_guide_pointer(), "brochure.html": brochure(),
             "404.html": not_found(), "offline.html": offline()}
@@ -274,14 +292,16 @@ def main():
     for fn, frame in CONSOLE_PAGES.items():
         outs[fn] = reskin_console(fn, frame)
     for fn, text in outs.items():
-        write(f"{PUB}/{fn}", text)
+        write(f"{PUB}/{fn}", with_mark(text))
         print("wrote", fn, len(text))
     bump_icons()
+    mark_every_page()
     # the Trust page is made by the edge code from the ten facts (apps/edge/src/trust-page.ts): it takes its frame from this file so it matches every other page
     sheets = "".join(css(c) for c in ("fonts.css", "tokens.css", "components.css", "draw-site.css"))
     ts = ("// GENERATED by apps/web/tools/make_site.py (python -I apps/web/tools/make_site.py). Do not edit by hand.\n"
           "// The frame (styles, header, footer) of the public Corporate Lucky Draw pages, for the pages the edge code makes itself (the Trust page).\n"
-          f"export const SHELL_CSS = `{sheets}`;\n"
+          f"export const SHELL_CSS = `{sheets}{MARK_STYLE}`;\n"
+          f"export const SHELL_MARK = `{MARK_DIV}`;\n"
           f"export const SHELL_HEADER = `{header('', img_badge=True)}`;\n"
           f"export const SHELL_FOOTER = `{footer()}`;\n")
     write(os.path.join(os.path.dirname(PUB), "..", "edge", "src", "site-shell.gen.ts"), ts)

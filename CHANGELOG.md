@@ -3,6 +3,19 @@
 The newest release is first. The version is kept in four places that must agree (a test checks it): `version.json`, this file, `docs/KNOWLEDGE.md`, and the footer of every page (it is read from `apps/edge/src/releases.json`, which also feeds the owner's version page).
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
+## 1.6.0 - 2 Dec 2026
+
+Corporate Games standard (ops-register G-1, G-2, G-3, G-4, G-8, G-9, G-10, B-F2; BOSS-PROMPT section 12 rulings). Branch `feat/games-standard-1-6-0-2026-12-02`. Not deployed.
+
+- G-1: the agreement line (`consent.js`) links to this game's own `/terms#terms`, `/privacy#privacy` and `/terms#game-rules` (it pointed at `home.corporatetambola.com/terms`, a 404); `terms.html` got anchors for those sections.
+- G-3 and B-F2: one free button, **Free up to 10 people**, in the menu, hero, cta bands, brochure and footer; it opens the console (`https://console.corporatetambola.com/?from=luckydraw&visit=first&demo=luckydraw`). The footer "The games" list names Corporate Housie (Tambola), Corporate Bingo and Corporate Lucky Draw through the console. The shared games bar is the canonical v6 (same bytes as Housie and Bingo), loaded with `?v=6`.
+- G-4: "up to 100,000 people" is gone from the Terms and from the Trust page and AI facts.
+- G-8: no we, our, us, engagement or "Players are 18 or older" on the pages; "not allowed" in the Terms became "outside these terms".
+- G-10: the home page, pricing page and `llms` show the owner's three cups (Small 2,872, Medium 4,872 Most chosen, Large 7,882); the festive banner text is gone. Payment code and the checkout price list are not touched (the pay screen still shows the old packs; payment stays off).
+- G-9: buttons at least 44 px; `prefers-reduced-motion` guard; the footer version follows `releases.json` (kept by `version-standard.test.ts`).
+- Mark 139 (owner order of 25 Nov 2026): markup, CSS and the guard test are taken over from the open PR 6 (`p1/mark-139-2026-11-25`), which this release makes redundant. Every page under `apps/web/public` and every page the worker builds carries the mark once.
+- Not done: words inside the organizer and player screens drawn by script, the PDFs and e-mails; the old sections of the shared Terms that describe other games; the live site was not checked.
+
 ## 1.5.6 - 2 Dec 2026
 
 Owner order 1 Dec 2026 (P6): Bingo, Housie and Lucky Draw are reached only through the console. Games strip only; no payment, console or server change. Branch `p6-bar-console`.
