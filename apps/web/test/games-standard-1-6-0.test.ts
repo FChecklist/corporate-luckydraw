@@ -17,7 +17,7 @@ const visible = (html: string) => {
   const body = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ");
   return (body + " " + attrs).replace(/&rsquo;|&#8217;/g, "’").replace(/&amp;/g, "&").replace(/&#8377;/g, "₹").replace(/\s+/g, " ");
 };
-const APPROVED = "We keep billing data for audit and tax reasons."; // one of the three sentences the owner approved in first person (ruling X1)
+const APPROVED = "Billing data is kept for audit and tax reasons."; // one of the three sentences the owner approved in first person (ruling X1)
 const all = PAGES.map((f) => [f, visible(read(f)).split(APPROVED).join("")] as const);
 const hits = (re: RegExp) => all.filter(([, t]) => re.test(t)).map(([f]) => f);
 const CONSOLE = (g: string) => `https://console.corporatetambola.com/?from=luckydraw&amp;visit=first&amp;demo=${g}`;

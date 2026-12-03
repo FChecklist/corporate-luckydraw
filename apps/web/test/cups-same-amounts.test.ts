@@ -1,7 +1,7 @@
 // Owner ruling, 3 Dec 2026: the existing price table (packages/shared/src/pricing.ts) is the ONLY price source. The pricing page and the home page show three cups (100, 250, 500 people,
 // 250 "Most chosen") and a "See all sizes" list of every other size; the pay screen (common.js TB.PACKS, read by pay.js and cups.js) and the server charge from the same table.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 
@@ -43,13 +43,13 @@ describe("cups, size list, pay screen and server show identical table amounts", 
     // run it against a fake page for a visitor outside India and one in India
     for (const [tz, want] of [["Asia/Dubai", "usd"], ["Asia/Kolkata", "inr"]] as const) {
       const cells: Record<number, { textContent: string }> = {}; const rows = [...TABLE.map((r) => r[0]!)].map((n) => { const c = { textContent: "" }; cells[n] = c; return { getAttribute: () => String(n), querySelector: () => c }; });
-      const heads = [{ textContent: "Price in India (INR)" }];
+      const heads = [{ textContent: "Price in India (₹)" }];
       const doc = { querySelectorAll: (q: string) => (q.includes("tr[data-pack]") ? rows : heads) };
       const TB = { PACKS: payPacks(), guessCurrency: () => (tz === "Asia/Kolkata" ? "INR" : "USD") };
       new Function("window", "document", js)({ TB }, doc);
       for (const [n, inr, usd] of TABLE) expect(nums(cells[n!]!.textContent)).toBe(want === "usd" ? usd! : inr!);
       expect(cells[100]!.textContent).toBe(want === "usd" ? "US$34" : "₹" + (2399).toLocaleString("en-IN"));
-      expect(heads[0]!.textContent).toBe(want === "usd" ? "Price (US dollars)" : "Price in India (INR)");
+      expect(heads[0]!.textContent).toBe(want === "usd" ? "Price (US dollars)" : "Price in India (₹)");
     }
     expect(read("apps/web/public/pricing.html")).toMatch(/common\.js[\s\S]*cups\.js/); expect(read("apps/web/public/index.html")).toContain("/cups.js");
   });
@@ -80,5 +80,18 @@ describe("the console offers no size above 10,000", () => {
     const line = /const BIGGER = "([^"]+)"/.exec(zc)![1]!;
     expect(line).toMatch(/more than 10,000 people/); expect(line).toMatch(/get in touch/i); expect(line).not.toMatch(/\b(we|our|ours|us)\b/i);
     expect(zc).toContain("${BIGGER}");
+  });
+});
+
+// Owner word rule: "INR" is written only inside PDFs. No shown page may print it (scripts, comments and attribute values are not shown text; the cups header says "Price in India (₹)").
+describe("no shown page prints INR", () => {
+  test("every public .html page, once scripts, styles and comments are removed, has no INR", () => {
+    const dir = join(ROOT, "apps/web/public");
+    const hits: string[] = [];
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".html"))) {
+      const shown = readFileSync(join(dir, f), "utf8").replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ");
+      if (/\bINR\b/.test(shown)) hits.push(f);
+    }
+    expect(hits).toEqual([]);
   });
 });

@@ -60,7 +60,7 @@ export function stringsOf(src: string): { line: number; text: string }[] {
   return out;
 }
 
-const APPROVED = "We keep billing data for audit and tax reasons."; // the one first-person sentence the owner approved (ruling X1)
+const APPROVED = "Billing data is kept for audit and tax reasons."; // the one first-person sentence the owner approved (ruling X1)
 const FREE_OK = "Free up to 10 people";                              // the only free wording
 const HOUSIE = "Corporate Housie (Tambola)";                         // the only way Housie is named
 

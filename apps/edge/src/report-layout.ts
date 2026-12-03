@@ -64,7 +64,7 @@ export function layoutReport(d: ReportData): Uint8Array {
   pdf.box("What is kept, and what is deleted", [
     `You have been given ALL the participant data held about this game. Within 24 hours of the draw, and no later than ${istFull(d.personalDeleteAtMs, d.tz)}, every participant's ID, join record, seat and invite record is permanently auto-deleted from the Corporate Lucky Draw systems. After that nobody at Corporate Lucky Draw, and nothing in the software or database, holds them. The details of the organizer, the hosts and the winners are kept for 365 days, as listed below.`,
     "Kept for 365 days, only: (1) the details of the organizer, host and co-hosts (name, e-mail, mobile number); (2) the winners record: which prize, which round, at what time, and the card seat number; and (3) the name (and mobile number, if given) each winner confirmed for the prize hand-over, with the date it was given. The winners record itself holds no names or numbers.",
-    `Everything about this game, including those two records, is permanently deleted at 00:00 hours (IST) on ${istDate(d.fullDeleteAtMs)}, which is the end of the 365th day. We keep billing data for audit and tax reasons.`,
+    `Everything about this game, including those two records, is permanently deleted at 00:00 hours (IST) on ${istDate(d.fullDeleteAtMs)}, which is the end of the 365th day. Billing data is kept for audit and tax reasons.`,
     "For your next game you can reuse the people list until it is deleted (the reuse button in your console), or upload your own list again afterwards from this report.",
   ]);
 

@@ -24,7 +24,7 @@
         ${PK.errBox()}${PK.busyBox("Confirming your payment with Razorpay. Please keep this page open.")}
         <button class="pk-btn" id="go" type="button" ${cur() ? 'aria-disabled="false"' : 'disabled aria-disabled="true"'}>${label()}</button>
         ${CBConsent.html("K3")}
-        <p class="pk-note">Secure payment by Razorpay to ${esc(PK.BRAND.payee)}. We keep billing data for audit and tax reasons. A test payment is only for trying the payment, and stays as that record.</p></section>${PK.live()}`;
+        <p class="pk-note">Secure payment by Razorpay to ${esc(PK.BRAND.payee)}. Billing data is kept for audit and tax reasons. A test payment is only for trying the payment, and stays as that record.</p></section>${PK.live()}`;
   }
   function doneHtml() {
     const d = S.done, gid = (S.gameId || "").trim();

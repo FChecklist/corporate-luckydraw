@@ -1,7 +1,7 @@
 // Owner copy rules (2026-11-20), pinned so they cannot come back. Everything a visitor or an organizer reads is scanned: every served page and script,
 // the e-mail, report, trust and AI-facts sources, the price list and the invoice text.
 //   1. no boasts about security or popularity ("100% secure", "most secure gateway", "played by major companies")
-//   2. billing data retention has ONE sentence:  We keep billing data for audit and tax reasons.
+//   2. billing data retention has ONE sentence:  Billing data is kept for audit and tax reasons.
 //   3. privacy laws have ONE claim:  designed to follow US privacy laws, the EU GDPR and India's DPDP
 //   4. prices use the rupee sign (U+20B9) in front of the figure, never Rs / INR / "rupees" in front of a number
 //   5. nobody is promised that participant details or a report are e-mailed as a PDF (one e-mail has a link; the PDF is made on the organizer's own device)
@@ -52,13 +52,13 @@ describe("1: no 'most secure' or 'played by major companies' boasts", () => {
 });
 
 // ---- 2 ----------------------------------------------------------------------------------------------------------------------------------
-const BILLING_LINE = "We keep billing data for audit and tax reasons.";
+const BILLING_LINE = "Billing data is kept for audit and tax reasons.";
 // The consent wording is approved word for word by the owner (consent-text.json, its copy in consent.js and the table on the Terms page): it keeps its own sentence.
 const BILLING_OLD_ALLOWED = /^(apps\/edge\/src\/consent-text\.json|apps\/web\/public\/consent\.js|apps\/web\/public\/terms\.html)$/;
 
 describe("2: billing data has one sentence", () => {
-  test("the old 'is kept' form is gone everywhere except the owner-approved consent wording", () => {
-    expect(hits(everything(), /billing data (?:is|are) kept/i, BILLING_OLD_ALLOWED)).toEqual([]);
+  test("the first-person 'We keep billing data' form is gone everywhere (owner ruling round 5: Billing data is kept for audit and tax reasons.)", () => {
+    expect(hits(everything(), /\bwe keep billing data/i, /^$/)).toEqual([]);
   });
   test("every place that says how long billing data is kept uses exactly the one sentence", () => {
     const bad: string[] = [];
