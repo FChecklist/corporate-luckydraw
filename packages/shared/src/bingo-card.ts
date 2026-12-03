@@ -100,7 +100,7 @@ export interface PatternRule { sets: readonly (readonly number[])[]; need: numbe
 export const PATTERN_RULES = Object.fromEntries(HOUSE_IDS.map((h) => [h, { sets: HOUSES[h].sets, need: HOUSES[h].need }])) as unknown as Record<PatternId, PatternRule>;
 
 export const PATTERNS: Record<PatternId, { name: string; desc: string }> = {
-  line: { name: "Line", desc: "Any one row, column or diagonal. FREE counts." },
+  line: { name: "Line", desc: "Any one row, column or diagonal. The middle square counts." },
   twolines: { name: "Two Lines", desc: "Any two different lines." },
   corners: { name: "Four Corners", desc: "The four corner squares." },
   plus: { name: "Plus", desc: "The middle row and the middle column." },

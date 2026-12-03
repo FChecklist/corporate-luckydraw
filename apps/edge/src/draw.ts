@@ -22,7 +22,7 @@ export const DRAW_FREEZE_SCHEMA: string[] = [
 ];
 export const MAX_WINNERS = 1000;
 /** The one privacy line (owner wording, 20 Nov 2026). It says only what the code does: players' details go within 24 hours of the draw; the team's and winners' details stay 365 days; invoices as the law requires. */
-export const NO_PERSONAL_LINE = "Player details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.";
+export const NO_PERSONAL_LINE = "Participant details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.";
 /** What is true in code, and no more. The entry list closes at the draw time (or at your press) and cannot change after that. The beacon value is public and nobody can choose it. */
 export const DRAW_FAIRNESS = "No one knows the result before the draw. The list of entries closes at the draw time and cannot change after that. The winners come from a public beacon value (drand) that nobody can choose or predict: the same entries and the same value always give the same winners.";
 

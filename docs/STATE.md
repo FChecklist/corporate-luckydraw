@@ -37,7 +37,7 @@ Commit: see "Exact commit" at the end of this file (filled in at the last commit
 Done by a second pass over all pages, scripts, mails and manuals.
 Result of the second pass (a test, `apps/web/test/owner-claims.test.ts`, now keeps it so):
 - **Banned claims:** "100% secure", "most secure gateway", "played by major companies" were not in the repo. The nearest claims were removed ("Safe and secure payment", "trusted by businesses across the world" on the payment-page brand block). The test fails if any of the three phrases or a close variant appears in a page, script or customer text.
-- **Billing line:** one wording everywhere, "We keep billing data for audit and tax reasons." (9 places, including the report text and invoice terms). The consent table keeps its own owner-approved sentence.
+- **Billing line:** one wording everywhere, "Billing data is kept for audit and tax reasons." (9 places, including the report text and invoice terms). The consent table keeps its own owner-approved sentence.
 - **Privacy line:** "designed to follow US privacy laws, the EU GDPR and India's DPDP" in about 15 places (also replaced "designed to comply" in Terms 11.6 and "handled as required by..." on the payment-page brand block, and the report text in `lifecycle.ts`).
 - **Rupee sign:** about 17 places (pricing text, guide, `site.js`, `paytest.js`, credit and cancel mails, AI price lists). The invoice PDF writer (`pdf.ts`) still prints "Rs" because its font cannot draw the rupee sign.
 - **PDF by e-mail:** 8 places fixed. The only true statement is kept: the organizer gets one e-mail with a link and the PDF is made on their own device.

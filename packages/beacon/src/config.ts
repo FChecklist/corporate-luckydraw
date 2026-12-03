@@ -14,7 +14,7 @@ export interface RewardLine { pattern: HouseId; scope: Scope; ordinal: number; t
  */
 export interface PrizeHouse { id: PatternKey; label: string; how: string; max: number; kind: "set" | "lines"; dflt?: true; squares: string }
 export const PRIZE_HOUSES: readonly PrizeHouse[] = [
-  { id: "line", label: "Line", how: "Mark any one row, column or diagonal. FREE counts.", max: 3, kind: "set", dflt: true, squares: "5" },
+  { id: "line", label: "Line", how: "Mark any one row, column or diagonal. The middle square counts.", max: 3, kind: "set", dflt: true, squares: "5" },
   { id: "twolines", label: "Two Lines", how: "Mark any two different lines.", max: 2, kind: "lines", squares: "9-10" },
   { id: "corners", label: "Four Corners", how: "Mark the four corner squares.", max: 3, kind: "set", dflt: true, squares: "4" },
   { id: "plus", label: "Plus", how: "Mark the whole middle row and the whole middle column.", max: 2, kind: "set", squares: "9" },
@@ -23,7 +23,7 @@ export const PRIZE_HOUSES: readonly PrizeHouse[] = [
   { id: "stamp", label: "Postage Stamp", how: "Mark a 2 x 2 block in any corner.", max: 3, kind: "set", squares: "4" },
   { id: "letterL", label: "Letter L", how: "Mark the whole B column and the bottom row.", max: 2, kind: "set", squares: "9" },
   { id: "letterT", label: "Letter T", how: "Mark the whole top row and the whole N column.", max: 2, kind: "set", squares: "9" },
-  { id: "blackout", label: "Blackout", how: "Mark every square on your card. FREE counts.", max: 2, kind: "set", dflt: true, squares: "24 + FREE" },
+  { id: "blackout", label: "Blackout", how: "Mark every square on your card. The middle square counts.", max: 2, kind: "set", dflt: true, squares: "24 + FREE" },
 ];
 /** One plain line naming every house and its maximum winners, for the AI manual and the choices list. */
 export const HOUSES_LINE: string = PRIZE_HOUSES.map((h) => `${h.id} = ${h.label} (${h.max === 1 ? "1 winner" : `up to ${h.max} winners`})`).join(", ");

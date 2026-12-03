@@ -58,7 +58,7 @@ const PAGES = {
       "If you break these terms, we may stop your game.",
     ]],
     ["payment", "Payment and credit", [
-      "Building and publishing are free. A game does not begin until it is paid for.",
+      "A game does not begin until it is paid for.",
       "You can pay at any time until the guest data is erased. A late payment starts the game 2 minutes after it is confirmed.",
       "We do not give refunds. If you cancel a paid game before it starts, your payment stays as credit for your next game for 365 days. Unused credit lapses at the end of day 365.",
       "The credit belongs to your organizer account. We show the exact amount and date before you confirm.",
@@ -97,7 +97,7 @@ const PAGES = {
     ["roles", "Roles", ["You are in charge of the players&rsquo; details (the controller, or business, or data fiduciary in India). We process them for you (the processor).", "We act only on your instructions: run your game and send you the report."]],
     ["data", "What we process", ["Names of players, mobile numbers only if you choose to ask for them, and, if you switch invitations on, who invited whom and what kind of guest.", "Winners&rsquo; prize hand-over details (name, and a mobile number if the winner gives one), which winners confirm on their own phone."]],
     ["security", "Security", ["Names and numbers are sealed (AES-256) in our database and are also encrypted in transit and at rest.", "Players never see each other&rsquo;s data.", "Access to your game is limited to you, your co-hosts and your AI assistant, as you choose."]],
-    ["delete", "Deletion", ["All player data is deleted within 24 hours after the game ends.", "A game that did not start (nobody paid) is treated the same way: its player data is deleted 23 hours after it was meant to end.", "Its people lists, waiting requests and personal links go too. Its settings stay for 30 days so you can reuse them.", "Winners&rsquo; prize details and the winners record stay 365 days, then are deleted automatically.", "At the end of day 365 everything else about the game is deleted.", "We keep billing data for audit and tax reasons.","You can delete a game&rsquo;s player data any time from your console."]],
+    ["delete", "Deletion", ["All player data is deleted within 24 hours after the game ends.", "A game that did not start (nobody paid) is treated the same way: its player data is deleted 23 hours after it was meant to end.", "Its people lists, waiting requests and personal links go too. Its settings stay for 30 days so you can reuse them.", "Winners&rsquo; prize details and the winners record stay 365 days, then are deleted automatically.", "At the end of day 365 everything else about the game is deleted.", "Billing data is kept for audit and tax reasons.","You can delete a game&rsquo;s player data any time from your console."]],
     ["help", "Helping you", ["We help you answer a player&rsquo;s request to see or delete their data. Use your console, or write to us.", "If we learn of a breach that affects your game, we tell you without undue delay."]],
     ["subs", "Sub-processors", ["We use the <a href=\"/subprocessors.html\">sub-processors</a> on our list. Changes are shown there.", "Data may be processed in other countries by these providers, under their own safeguards."]],
     ["end", "When it ends", ["When your account or the game ends, the deletion rules above apply.", "On request we give you the information that shows we follow these terms."]],
@@ -166,7 +166,7 @@ const PAGES = {
       "Names and numbers are deleted within 24 hours after the game. Your report link works for 19 hours, so open it before then.",
       "To delete earlier, use your console.",
     ]],
-    ["pay", "Payment", ["Build and publish for free. The game does not begin until it is paid for.", "You can pay at any time until the guest data is erased. A late payment starts the game 2 minutes after it is confirmed.", "To cancel, tap Cancel this game in your console.", "We do not give refunds. If you cancel a paid game before it starts, your payment stays as credit for your next game for 365 days. Unused credit lapses at the end of day 365.", "Once the start time has passed, a paid game cannot be cancelled.", "Want another game like this one? Tap Create a new game like this one. Your credit is offered first on the Pay step."]],
+    ["pay", "Payment", ["Build and publish first. The game does not begin until it is paid for.", "You can pay at any time until the guest data is erased. A late payment starts the game 2 minutes after it is confirmed.", "To cancel, tap Cancel this game in your console.", "We do not give refunds. If you cancel a paid game before it starts, your payment stays as credit for your next game for 365 days. Unused credit lapses at the end of day 365.", "Once the start time has passed, a paid game cannot be cancelled.", "Want another game like this one? Tap Create a new game like this one. Your credit is offered first on the Pay step."]],
   ] },
 };
 

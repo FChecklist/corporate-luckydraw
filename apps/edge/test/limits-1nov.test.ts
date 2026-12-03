@@ -17,13 +17,13 @@ const call = (method: string, path: string, body?: unknown, key?: string) =>
 const j = async (r: Response) => (await r.json()) as any;
 
 describe("people limit is 100,000", () => {
-  test("100,000 is accepted when creating a game; 100,001 is refused with a friendly sentence naming 100,000", async () => {
+  test("100,000 is accepted when creating a game; 100,001 is refused with a friendly sentence about the size limit (no figure named)", async () => {
     const key = (await j(await call("POST", "/api/start", { email: "boss@acme.com" }))).token as string;
     const mk = (id: string, cap: number) => call("POST", "/api/z", { id, startRound: roundAt(T + 3 * H), callSeconds: 12, cap, name: "Big", verify: "id", idKind: "emp", whoCanJoin: "list" }, key);
     expect((await mk("BIG-OK", 100000)).status).toBe(200);
     const r = await mk("BIG-NO", 100001); expect(r.status).toBe(400);
-    const e = (await j(r)).error as string; expect(e).toContain("100,000"); expect(e.toLowerCase()).not.toContain("must");
-    const s = await call("PATCH", "/api/z/BIG-OK/settings", { cap: 100001 }, key); expect(s.status).toBe(400); expect((await j(s)).error).toContain("100,000");
+    const e = (await j(r)).error as string; expect(e).toContain("size limit"); expect(e).not.toContain("100,000"); expect(e.toLowerCase()).not.toContain("must");
+    const s = await call("PATCH", "/api/z/BIG-OK/settings", { cap: 100001 }, key); expect(s.status).toBe(400); expect((await j(s)).error).toContain("size limit");
   });
 });
 

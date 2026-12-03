@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-12-02",
+    "commit": "this release",
+    "title": "Corporate Games standard: one free button, the three prices, own legal links, the games lists through the console, plain wording, the 139 mark",
+    "changes": [
+      "The agreement line now links to this game's own Terms, Privacy and Game rules addresses (the old link went to the shared home page's shorter terms, not this game's own text)",
+      "One free button everywhere: Free up to 10 people. It leads to the console. The old wordings (Try a free draw, Free demo game, Free Lucky Draw demo for 10 people) are gone",
+      "The games lists in the footer now name Corporate Housie (Tambola), Corporate Bingo and Corporate Lucky Draw, each through the console. The old game sites are gone",
+      "Prices show the owner's three cups: Small 2,872, Medium 4,872 (Most chosen) and Large 7,882. The pay screen and the server price list show the same three amounts as the page; the festive banner is gone. Payment stays off",
+      "The 100,000 people line is gone from the Terms and the Trust page. Page text no longer says we, our or us, or the word engagement",
+      "Buttons are at least 44 px high and movement stops for people who ask for less motion; the footer version is kept right by a test",
+      "The small mark १३९ (Devanagari, never Latin) sits at the top centre of every page (owner order of 25 Nov 2026, 6 px bold); a test checks every built page. This replaces the open mark-139 change",
+      "Owner ruling X8: no page, script, style sheet, Trust page, AI file or mail text shows a street, building, town, state or pin code; the footer, terms, privacy and the not-found page say only India. A test reads every built page and fails if one comes back; the place words are written in the tests in pieces, so they are not spelled out anywhere in the repository",
+      "Audit round 2: the payment, rights, console and help pages and the edge messages, e-mails, report text and AI facts follow the same word rules as the pages (you, the game, deleted, participants); the only free wording is Free up to 10 people; Housie is named Corporate Housie (Tambola) in the Terms; no 100,000. A new test reads the strings of every page script and edge file",
+      "Known: pages show 3 cups in rupees while checkout still has the old packs; payment is OFF"
+    ]
+  },
+  {
     "version": "1.5.6",
     "date": "2026-12-02",
     "commit": "this release",

@@ -94,6 +94,8 @@ describe("pricing and breaks", () => {
       expect(price(n, "INR").total).toBe(inr);
     });
     expect(PACKS.map((p) => p[1])).toEqual([2399, 3499, 4699, 5899, 7099, 11799, 17699, 29499]);
+    expect(PACKS.map((p) => p[0])).toEqual([100, 250, 500, 750, 1000, 2500, 5000, 10000]);
+    expect(PACKS.map((p) => p[2])).toEqual([34, 51, 67, 84, 101, 169, 253, 421]); // owner ruling 3 Dec 2026: the table is the only price source
   });
   test("break positions are near-equal and capped at 3", () => {
     expect(proposeBreakPositions(3)).toEqual([19, 38, 56]);

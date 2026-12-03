@@ -7,7 +7,7 @@ test("the console asks for a demo game and hides the button unless the server sw
   const z = src("zc.js");
   expect(z).toMatch(/"\/api\/z", \{ id, demo: true,/);
   expect(z).toMatch(/S\.demoOn \? `<button[^`]*id="demo"/);
-  expect(z).toContain("The free demo is not switched on yet.");
+  expect(z).toContain("The demo is not switched on yet.");
   expect(z).toContain("<b>Demo.</b> Up to 10 people. No payment.");
 });
 test("the participant page shows the Demo tag", () => {

@@ -60,15 +60,15 @@ describe("v.js on the home page", () => {
   });
   test("choosing a size in the price card (#pack2) and in the home drop-down (#pack) each tell the size and the price shown", async () => {
     const s = await site(); await s.flush();
-    const pack2 = s.p.$("#pack2"); pack2.value = "2500"; pack2.dispatchEvent(new s.p.win.Event("change", { bubbles: true }));
+    const pack2 = s.p.$("#pack2"); pack2.value = "1000"; pack2.dispatchEvent(new s.p.win.Event("change", { bubbles: true }));
     await new Promise((r) => setTimeout(r, 10));
-    const pack = s.p.$("#pack"); pack.value = "250"; pack.dispatchEvent(new s.p.win.Event("change", { bubbles: true }));
+    const pack = s.p.$("#pack"); pack.value = "500"; pack.dispatchEvent(new s.p.win.Event("change", { bubbles: true }));
     await new Promise((r) => setTimeout(r, 10));
     await s.flush();
     const acts = s.sent.flatMap((x) => x.body.e).filter((e: any) => e.k === "act");
-    expect(acts.map((a: any) => [a.n, a.z])).toEqual([["pack", 2500], ["pack", 250]]);
+    expect(acts.map((a: any) => [a.n, a.z])).toEqual([["pack", 1000], ["pack", 500]]);
     expect(acts[0].v).toMatch(/^(INR|USD) \d+(\.\d+)?$/); expect(acts[1].v).toMatch(/^(INR|USD) \d+/);
-    expect(s.rows("SELECT n, val FROM visit_event WHERE name='pack' ORDER BY id").map((r) => r.n)).toEqual([2500, 250]);
+    expect(s.rows("SELECT n, val FROM visit_event WHERE name='pack' ORDER BY id").map((r) => r.n)).toEqual([1000, 500]);
     expect(s.rows("SELECT stage FROM visit_session")[0]!.stage).toBe(2);
   });
   test("pressing Create sends at once, with the size and the price; switching currency and opening Log in are actions too", async () => {

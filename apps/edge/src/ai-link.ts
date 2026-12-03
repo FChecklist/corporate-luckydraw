@@ -28,12 +28,12 @@ const ORG_ENDPOINTS: Endpoint[] = [
   { m: "GET", path: "facts", what: "The 10 facts to answer questions about safety, privacy, law, cost and what the software does." },
   { m: "GET", path: "whoami", what: "Check that the link works and which role it has -> {kind}" },
   { m: "GET", path: "z/schedule?at=2026-10-20T16:00:00%2B05:30&tz=Asia/Kolkata", what: "Turn a date and time (with time zone) into startRound -> {ok, startRound, startsInMinutes, startsAtIST}. Only reads. Must be in the future. At most 30 days ahead for a game that is not paid for yet (else code \"too-far\"); for a paid game add &e={id} and any day within 365 days of the payment is accepted." },
-  { m: "GET", path: "history", what: "The organizer's engagements and head-counts" },
-  { m: "POST", path: "z", what: "Create an engagement. It is a free draft nobody else can see. -> {ok, draft, openUrl}", body: "{id (4-40 letters, digits, - or _), startRound, callSeconds: 12 (a fixed technical value the software needs; always send 12), cap (up to 100000), closed?, name?, brand?, opening?}" },
+  { m: "GET", path: "history", what: "The organizer's games and head-counts" },
+  { m: "POST", path: "z", what: "Create a game. It is a draft nobody else can see. -> {ok, draft, openUrl}", body: "{id (4-40 letters, digits, - or _), startRound, callSeconds: 12 (a fixed technical value the software needs; always send 12), cap (a whole number of people, within the size limit for one game), closed?, name?, brand?, opening?}" },
   { m: "GET", path: "z/{id}/summary", what: "Read back everything saved (draw time, people limit, winners, prizes, draw mode, brand, invitations, head-count, status, consoleUrl). Use it to confirm details with the owner after every change." },
-  { m: "PATCH", path: "z/{id}/settings", what: "Change the engagement before it starts", body: SETTINGS_BODY, note: SETTINGS_NOTE },
+  { m: "PATCH", path: "z/{id}/settings", what: "Change the game before it starts", body: SETTINGS_BODY, note: SETTINGS_NOTE },
   { m: "POST", path: "z/{id}/roster", what: "NOT for you. Names and mobile numbers never pass through the AI: it answers 403. The owner pastes the list in the Participants card of their console. You can set the limit (cap) and refer to people by entry number.", body: "(owner, in the console)" },
-  { m: "POST", path: "z/{id}/reuse", what: "Copy the people of an earlier engagement of the same organizer (while that list still exists)", body: "{from: <earlier engagement id>}" },
+  { m: "POST", path: "z/{id}/reuse", what: "Copy the people of an earlier game of the same organizer (while that list still exists)", body: "{from: <earlier game id>}" },
   { m: "GET", path: "z/{id}/participants?limit=200&offset=0", what: "Who registered: entry numbers, role flags and invitation data. No names, no Employee IDs, no numbers." },
   { m: "GET", path: "z/{id}/info", what: "Public settings, start time, draft/unpaid flags" },
   { m: "GET", path: "z/{id}/results", what: "Winners as picked by the software (counts per place)" },
@@ -56,7 +56,7 @@ const ORG_ENDPOINTS: Endpoint[] = [
 ];
 const HOST_ENDPOINTS: Endpoint[] = [
   { m: "GET", path: "whoami", what: "Check that the link works and which role it has -> {kind: host}" },
-  { m: "GET", path: "z/{id}/summary", what: "Everything saved about the engagement, and its status" },
+  { m: "GET", path: "z/{id}/summary", what: "Everything saved about the game, and its status" },
   { m: "GET", path: "z/{id}/info", what: "Public settings and start time" },
   { m: "GET", path: "z/{id}/participants?limit=200&offset=0", what: "Who registered (entry numbers only, no names, Employee IDs or numbers)" },
   { m: "GET", path: "z/{id}/results", what: "Winners as picked by the software" },
@@ -81,7 +81,7 @@ const examples = (base: string, startRound: number) => {
   const q = (o: unknown) => encodeURIComponent(JSON.stringify(o));
   return [
     `Read what is saved:        GET ${base}/z/DIWALI-2026/summary`,
-    `Create (header-free mode): GET ${base}/z?_method=POST&_body=${q({ id: "DIWALI-2026", startRound, callSeconds: 12, cap: 250 })}`,
+    `Create (no-header mode): GET ${base}/z?_method=POST&_body=${q({ id: "DIWALI-2026", startRound, callSeconds: 12, cap: 250 })}`,
     `Change settings:           GET ${base}/z/DIWALI-2026/settings?_method=PATCH&_body=${q({ closed: true, brand: { name: "Acme", color: "#0B3D91" } })}`,
     `Winners and prizes:        GET ${base}/z/DIWALI-2026/drawset?_method=POST&_body=${q({ winners: 3, prizes: ["Smart watch", "Gift voucher", "Coffee mug"], mode: "auto" })}`,
     `Mark entry 3 as host:    GET ${base}/z/DIWALI-2026/mark?_method=POST&_body=${q({ seat: 3, role: "host" })}`,
@@ -124,8 +124,8 @@ export function manualText(origin: string, key: string, role: LinkRole, now: num
   if (role === "ai") {
     push(
       "1. SIZES AND CHOICES",
-      "Sizes (INR, no GST is added / USD): " + PACKS.map(([n]) => `up to ${n}: ₹${price(n, "INR").total} / USD ${price(n, "USD").total}`).join("; ") + ". Building and publishing are free; the game does not begin until it is paid for (any time until the guest data is auto-deleted).",
-      "How the draw works: each participant registers ONCE with an ID (an employee ID by default, or an e-mail address when idKind is email). Up to 100,000 people. Registration closes at draw time. The Organizer sets the number of winners and a plain list of prizes (section 3). The draw runs by itself at about the published time (auto) or when the Organizer or a Host presses Start (manual). The software picks the winners from the entries and a public random beacon (drand); the same entries and the same public beacon give the same winners. One entry cannot win twice; with fewer entries than winners, every entry wins. The result is shown to everyone, winners are e-mailed and see a You won button. A rehearsal is up to 10 people with no prizes. Brand and breaks: a name, one of 8 colours (" + BRAND_COLORS.join(" ") + ") and an optional short message while people wait; no breaks. Every participant screen shows: Player details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.",
+      "Sizes (INR, no GST is added / USD): " + PACKS.map(([n]) => `up to ${n}: ₹${price(n, "INR").total} / USD ${price(n, "USD").total}`).join("; ") + ". The game does not begin until it is paid for (any time until the guest data is auto-deleted).",
+      "How the draw works: each participant registers ONCE with an ID (an employee ID by default, or an e-mail address when idKind is email). The size is set by the organizer. Registration closes at draw time. The Organizer sets the number of winners and a plain list of prizes (section 3). The draw runs by itself at about the published time (auto) or when the Organizer or a Host presses Start (manual). The software picks the winners from the entries and a public random beacon (drand); the same entries and the same public beacon give the same winners. One entry cannot win twice; with fewer entries than winners, every entry wins. The result is shown to everyone, winners are e-mailed and see a You won button. A rehearsal is up to 10 people with no prizes. Brand and breaks: a name, one of 8 colours (" + BRAND_COLORS.join(" ") + ") and an optional short message while people wait; no breaks. Every participant screen shows: Participant details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.",
       "Invitations (optional, before the draw): each participant may invite 1 to 4 more people (you and up to 4 family members). Kinds of people (ids for `cats`): " + INVITE_CATEGORIES.map((c) => c.id).join(", ") + ". If `cats` is left out the server uses family and colleagues; the summary shows the invitation policy.",
       "Entry flags (mark): organizer = the owner taking part; host = the person hosting the event on the day; co-host = a helper. Flagged entries are shown in the report and may invite without a limit. You name an entry by its number; you never see or send a name or a mobile number.",
       "",
@@ -133,7 +133,7 @@ export function manualText(origin: string, key: string, role: LinkRole, now: num
       "A. Greet the owner in one friendly sentence. GET " + base + "/whoami confirms the link works; GET " + base + "/history shows what already exists.",
       ...CONVERSATION.map(api),
       "",
-      "3. ADDRESSES (replace {id} with the engagement id; you choose it when you create the engagement; an engagement is one Lucky Draw)",
+      "3. ADDRESSES (replace {id} with the game id; you choose it when you create the game; a game is one Lucky Draw)",
       ...eps.map((e) => line(base, e)),
       "Notes: a draft cannot send announcements (nobody can see a draft): the welcome message waits until the owner has published. Pause status (GET z/{id}/control) answers 404 {registered:false} until a game is published and running: normal. The summary shows shareUrl and payUrl only after publishing. Who opened the participant link is not recorded anywhere; the audit trail shows only calls made with AI links.",
       "",
@@ -158,7 +158,7 @@ export function manualText(origin: string, key: string, role: LinkRole, now: num
       "1. WHAT TO DO",
       "Ask the Host what they need. Typical jobs: read the summary and say how the draw is going, send a short welcome or reminder to all participants (once the organizer has published), hand prizes over and tick them as given. A Host may press Start (manual draw) and Pause or Resume in the console, but you cannot do that through this link. Ask before you message the guests; keep it short and kind.",
       "",
-      "2. ADDRESSES (replace {id} with the engagement id the organizer gives you)",
+      "2. ADDRESSES (replace {id} with the game id the organizer gives you)",
       ...eps.map((e) => line(base, e)),
       "",
       "3. EXAMPLES",
@@ -166,7 +166,7 @@ export function manualText(origin: string, key: string, role: LinkRole, now: num
       `Message to guests:    GET ${base}/z/<id>/announce?_method=POST&_body=${encodeURIComponent(JSON.stringify({ text: "Welcome! The draw is in 10 minutes." }))}`,
       "",
       "4. WHAT YOU CANNOT DO",
-      "- Anything that changes the engagement, its settings, prizes, people, payment or data. Tell the Host to ask the Organizer.",
+      "- Anything that changes the game, its settings, prizes, people, payment or data. Tell the Host to ask the Organizer.",
       "- Pause, resume, stop, delete or press Start. Do those in the console, yourself.",
       "- Choose winners. The software picks them from the entries and a public random beacon.",
       "If an address answers 403, say plainly that it is for the organizer, and stop.",
@@ -182,16 +182,16 @@ export function manualText(origin: string, key: string, role: LinkRole, now: num
 /** The numbered conversation both the manual and the header manifest teach. */
 export const CONVERSATION: string[] = [
   "1. The event and the people: what is the occasion (for example a Diwali party, a dealer meet, a town hall) and who takes part (employees, their families, dealers, customers, vendors). This is only context for your suggestions; nothing needs to be saved.",
-  "2. How many people at most (up to 100,000). Recommend a limit a little above the headcount. See the sizes. Building and publishing are free; the game does not begin until it is paid for (any time until the participant data is auto-deleted). A rehearsal, for up to 10 people and with no prizes, is available to try everything first.",
+  "2. How many people at most. Recommend a limit a little above the headcount. See the sizes. The game does not begin until it is paid for (any time until the participant data is auto-deleted). A rehearsal, for up to 10 people and with no prizes, is available to try everything first.",
   "3. Date and time, and their time zone (default Asia/Kolkata). This is the draw time: registration closes then. The date must be at most 30 days ahead (the organizer can move a paid game to any day within 365 days of the payment). Turn it into startRound with GET {api}/z/schedule?at=<ISO time with offset> (this call only reads, so you may use it before the organizer has said yes). It must be in the future. Suggest at least 2 hours ahead so everyone can register.",
   "4. How the draw starts: automatic (the draw runs by itself at about the published time; recommended) or manual (the Organizer or a Host presses Start in the console, and registration closes then). Pause and Resume are for the Organizer or a Host.",
-  "5. What people register with: one ID each, an employee ID (the default) or an e-mail address (idKind email; winners are then told by e-mail). Each person registers once. Say that no personal details are needed: Player details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.",
+  "5. What people register with: one ID each, an employee ID (the default) or an e-mail address (idKind email; winners are then told by e-mail). Each person registers once. Say that no personal details are needed: Participant details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.",
   "6. Winners and prizes: how many winners (1 to 1,000, never more than the people limit) and what each place wins, as a plain list (1st, 2nd, 3rd...). Remind them that the organizer gives the prizes; only the software is provided. One entry cannot win twice; with fewer entries than winners, every entry wins. The software picks the winners; nobody chooses them.",
   "7. Brand and breaks (optional): a company or brand name, one of the 8 colours and a short message shown while people wait. A Lucky Draw has no breaks.",
   "8. Whether participants may invite more people (how many each, which kinds of people). A Lucky Draw is always by invitation: only people on your ID list can register.",
   "9. Participants (optional): the owner loads their list in the Participants card of their own console (names and mobile numbers never pass through you). You can set the limit. Or they simply share the link. If asked for the list, say so kindly and carry on.",
-  "10. Read back a short summary and ask for a clear yes. DO NOT call POST {api}/z or any other write (settings, drawset, roster, announce) until they have said yes. Then create the engagement (POST {api}/z), apply the details (PATCH {api}/z/{id}/settings) and save the winners, prizes and mode (POST {api}/z/{id}/drawset). If they change their mind afterwards, apply the change and read back the new summary with GET {api}/z/{id}/summary. Tell them it is a draft nobody else can see yet, and that they can watch it take shape in their console (the openUrl returned when you create it).",
-  "11. When they say it is ready, call POST {api}/z/{id}/publish and give them the link it returns. Be honest and clear: publishing is free but they must do it themselves in their console (they confirm their e-mail and mobile number); they then share the participant link (shareUrl) with everyone; and the game does not begin until it is PAID FOR (say the exact local draw time; payments go only to IT Services by Rajat Agarwal, through Razorpay). You cannot publish or pay for them. Offer to help with every step, answer questions about payment, and offer to remind them before the draw.",
+  "10. Read back a short summary and ask for a clear yes. DO NOT call POST {api}/z or any other write (settings, drawset, roster, announce) until they have said yes. Then create the game (POST {api}/z), apply the details (PATCH {api}/z/{id}/settings) and save the winners, prizes and mode (POST {api}/z/{id}/drawset). If they change their mind afterwards, apply the change and read back the new summary with GET {api}/z/{id}/summary. Tell them it is a draft nobody else can see yet, and that they can watch it take shape in their console (the openUrl returned when you create it).",
+  "11. When they say it is ready, call POST {api}/z/{id}/publish and give them the link it returns. Be honest and clear: they must publish it themselves in their console (they confirm their e-mail and mobile number); they then share the participant link (shareUrl) with everyone; and the game does not begin until it is PAID FOR (say the exact local draw time; payments go only to IT Services by Rajat Agarwal, through Razorpay). You cannot publish or pay for them. Offer to help with every step, answer questions about payment, and offer to remind them before the draw.",
   "12. Afterwards, if they want: send a welcome or reminder message to the participants (announce), mark organizer/host entries by number, move someone's entry to a new phone (unbind, by entry number), read the results and prizes (by entry number), and tick prizes as given. For a manual draw, the Organizer or a Host presses Start in the console. To pause, resume, stop or delete, ask them to approve in their console.",
 ];
 
@@ -254,7 +254,7 @@ export function nextHint(status: number, error: string, _base: string, origin: s
   if (/https:\/\/|must start with/i.test(error)) return "Ask the organizer for a link that starts with https:// and has no spaces (a YouTube link, or a direct link to a video or audio file).";
   if (/Names and mobile numbers are handled by the owner/i.test(error)) return `Tell the organizer kindly that this one is theirs: they do it in their console: ${consolePage}`;
   if (/may not do this/i.test(error) || status === 403) return `This step is for the organizer. Give them the hand-over link and say what to press: ${consolePage}`;
-  if (/Publish the engagement first/i.test(error)) return `Messages need a published game. Give the organizer the publish hand-over: ${consolePage}&do=publish`;
+  if (/Publish the game first/i.test(error)) return `Messages need a published game. Give the organizer the publish hand-over: ${consolePage}&do=publish`;
   if (/draft|10 games|waiting/i.test(error) && status === 409) return `Ask the organizer to finish or delete one of their waiting games in the console: ${origin}/zc.html`;
   if (status === 404) return "Check the game code with GET history (on your keyed address) or use the guided path: the /go/games step link in your instructions.";
   if (status === 429 || status === 503) return "It is busy: wait a minute and try once more; if it still fails, tell the organizer and offer the console.";

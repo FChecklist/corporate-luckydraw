@@ -1,5 +1,5 @@
 /**
- * Spoken text for the one fixed voice. Same calm pacing as Corporate Tambola: "Next number is <letter>, <digits>, <words>. <letter>, <words>."
+ * Spoken text for the one fixed voice. Same calm pacing as the housie game: "Next number is <letter>, <digits>, <words>. <letter>, <words>."
  *   52 (G) -> "Next number is Gee, five two, fifty-two. Gee, fifty-two."
  *    7 (B) -> "Next number is Bee, seven. Bee, seven."   (single digits are not spelled out digit by digit)
  * The browser's own speech voice is used (no audio files ship with the app).

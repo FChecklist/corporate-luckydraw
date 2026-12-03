@@ -2,6 +2,8 @@
 // Every e-mail the service sends goes through sendMail / sendReportMail (pay.ts), which adds this footer and wraps plain mails in this header, so a mail without the brand cannot go out.
 // The name is always exactly "Corporate Lucky Draw". The palette is the Corporate Games one (studio blue, marigold, warm white), the same as the website.
 
+import { MARK_EMAIL } from "./mark139";
+
 /** The version of the Terms in force (the date at the top of /terms.html). Stored with the organizer when they continue. */
 export const TERMS_VERSION = "2026-11-01";
 
@@ -42,7 +44,7 @@ export function footerHtml(origin?: string): string {
 /** The full HTML page around some rows. */
 export function pageHtml(title: string, rows: string, origin?: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;background:#F3EEE3;font-family:Arial,Helvetica,sans-serif;color:#1c2433;">
+<body style="margin:0;background:#F3EEE3;font-family:Arial,Helvetica,sans-serif;color:#1c2433;">${MARK_EMAIL}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3EEE3;"><tr><td align="center" style="padding:20px 10px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:10px;border:1px solid ${BRAND.line};">
 ${headerHtml(origin)}

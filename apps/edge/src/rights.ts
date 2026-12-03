@@ -65,7 +65,7 @@ async function ownSeat(c: RightsCtx): Promise<Seat | Response> {
   if (!/^[0-9a-z]{3,40}$/.test(pid) || !/^[0-9a-f]{16,64}$/.test(device)) return c.json({ error: `Please open this from the phone that holds your ${NOUN}.`, code: "bad-request" }, 400);
   const dev = (await sha(`dev|${c.eid}|${device}`)).slice(0, 32);
   const s = await c.db.prepare("SELECT seq, pid, ph, dev, src, inv, role, blocked FROM seat WHERE eid=? AND pid=? AND dev=?").bind(c.eid, pid, dev).first<Seat>();
-  if (!s) return c.json({ error: `This is not the phone that holds this ${NOUN}. Nobody can ask for another player.`, code: "not-your-card" }, 403);
+  if (!s) return c.json({ error: `This is not the phone that holds this ${NOUN}. Nobody can ask for another participant.`, code: "not-your-card" }, 403);
   return s;
 }
 
@@ -132,16 +132,16 @@ const KIND_WORDS: Record<RequestKind, string> = { access: "to see what is held a
 async function mailBoth(c: RightsCtx, id: string, kind: RequestKind, seat: Seat, name: string, note: string, due: number, erased: boolean): Promise<void> {
   const subjectEnd = `${c.gameName} (${NOUN} ${seat.seq})`;
   const base = [
-    `A player of "${c.gameName}" has asked ${KIND_WORDS[kind]}.`, "",
+    `A participant of "${c.gameName}" has asked ${KIND_WORDS[kind]}.`, "",
     `Game: ${c.gameName} (${c.eid})`, `${Noun} number: ${seat.seq}`, `Request: ${kind}`, `Received: ${istTime(c.now)}`,
-    `The player was promised an answer ${PROMISE_TEXT}, by ${istDay(due)}.`,
+    `The participant was promised an answer ${PROMISE_TEXT}, by ${istDay(due)}.`,
   ];
-  const orgBody = [...base, ...(name ? [`Name the player gave: ${name}`] : []), ...(note ? [`Note from the player: ${note}`] : []), "",
-    erased ? "The player's name and place were deleted at once, as they asked. Nothing more is needed from you." : kind === "nomination" ? `The player has been asked to write to ${BRAND.support} with the name of the person they nominate. Please answer the player.` : kind === "access" ? "The player has already been shown what is held. Please answer anything more they ask." : "You are the one who holds this name for the game. Please answer the player.",
+  const orgBody = [...base, ...(name ? [`Name the participant gave: ${name}`] : []), ...(note ? [`Note from the participant: ${note}`] : []), "",
+    erased ? "The participant's name and place were deleted at once, as they asked. Nothing more is needed from you." : kind === "nomination" ? `The participant has been asked to write to ${BRAND.support} with the name of the person they nominate. Please answer the participant.` : kind === "access" ? "The participant has already been shown what is held. Please answer anything more they ask." : "You are the one who holds this name for the game. Please answer the participant.",
     `Request number: ${id}`].join("\n");
   const ownerBody = [...base, `Organizer informed: yes`, "", erased ? "Deleted at once." : "Open.", `Request number: ${id}`].join("\n");
-  try { const to = await c.orgEmail(); if (to) await sendMail(c.env, c.db, to, `A player's data request: ${subjectEnd}`, orgBody, c.now); } catch { /* the request is stored; a mail is a nudge */ }
-  try { await sendMail(c.env, c.db, ownerAddress(c.env), `Player data request (${kind}): ${subjectEnd}`, ownerBody, c.now, { owner: true }); } catch { /* the request is stored */ }
+  try { const to = await c.orgEmail(); if (to) await sendMail(c.env, c.db, to, `A participant's data request: ${subjectEnd}`, orgBody, c.now); } catch { /* the request is stored; a mail is a nudge */ }
+  try { await sendMail(c.env, c.db, ownerAddress(c.env), `Participant data request (${kind}): ${subjectEnd}`, ownerBody, c.now, { owner: true }); } catch { /* the request is stored */ }
 }
 
 /** POST /api/z/{id}/datareq  {pid, device, kind: "access"|"correction"|"erasure"|"status", note?} */

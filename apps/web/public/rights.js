@@ -116,7 +116,7 @@
     const who = WHO();
     if (!who) { if (bar) { bar.remove(); bar = null; } return; }
     if (bar) return;
-    bar = document.createElement("nav"); bar.className = "rt-bar"; bar.setAttribute("aria-label", "Your rights as a player");
+    bar = document.createElement("nav"); bar.className = "rt-bar"; bar.setAttribute("aria-label", "Your rights as a participant");
     bar.innerHTML = '<button type="button" class="rt-link" id="rt-hold">What do you hold about me / delete me</button><button type="button" class="rt-link" id="rt-leave">Leave this game</button>';
     document.body.appendChild(bar);
     bar.querySelector("#rt-hold").onclick = requestDialog; bar.querySelector("#rt-leave").onclick = leaveDialog;

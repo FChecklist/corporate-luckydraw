@@ -1,5 +1,5 @@
 // B02 (gap plan 2026-10-29): new games use one speed (12 s) when the live site's setting ONLY_12S is on; an older game keeps the speed it has and can still be edited; a copy of an old game gets 12.
-// Same mechanism as Corporate Tambola (worker.ts only12).
+// Same mechanism as the housie game (worker.ts only12).
 import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { withDevice } from "./device";
 import { ONLY_12S_MSG, only12, type Env } from "../src/worker";

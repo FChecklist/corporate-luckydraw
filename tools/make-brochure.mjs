@@ -1,7 +1,8 @@
 // Makes apps/web/public/brochure.pdf (one A4 page) from apps/web/tools/brochure-print.html (the print page; /brochure on the website is brochure.html) with headless Chrome or Edge.
 // Run after editing the brochure:  node tools/make-brochure.mjs
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 const root = resolve(import.meta.dirname, "..");
@@ -12,5 +13,7 @@ if (!exe) { console.error("No Chrome or Edge found."); process.exit(1); }
 const r = spawnSync(exe, ["--headless=new", "--disable-gpu", "--no-pdf-header-footer", `--print-to-pdf=${pdf}`, pathToFileURL(html).href], { stdio: "ignore" });
 if (!existsSync(pdf)) { console.error("PDF not written", r.status); process.exit(1); }
 const pages = (readFileSync(pdf, "latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+// the test (apps/web/test/customer-text-1-6-0.test.ts) checks that the PDF was made from the print page as it is now
+writeFileSync(join(root, "apps/web/tools/brochure-pdf.sha256"), createHash("sha256").update(readFileSync(html, "utf8").replace(/\r\n/g, "\n")).digest("hex") + "\n");
 console.log("wrote", pdf, readFileSync(pdf).length, "bytes,", pages, "page(s)");
 if (pages !== 1) { console.error("The brochure must be exactly one page."); process.exit(1); }

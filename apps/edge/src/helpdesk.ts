@@ -274,7 +274,7 @@ export async function helpdeskRoute(req: Request, env: PayEnv, now: number, spen
     const sum = await ctx.summary(link.org, eid);
     const hn = await helperName(db, link.partner_code), to = await openText(env as any, link.org_email_sealed);
     const what = sum ? [`Game: ${sum.name || eid}`, sum.startsAtIST ? `Starts: ${sum.startsAtIST}` : "", sum.limit ? `Up to ${sum.limit} people` : "", Array.isArray(sum.rewards) && sum.rewards.length ? `Prizes: ${sum.rewards.length}` : ""].filter(Boolean).join("\n") : `Game: ${eid}`;
-    if (to) await sendMail(env, db, to, `${hn} asks you to publish a game`, `${hn} has prepared a game for you and asks you to publish it.\n\n${what}\n\nLook at it and publish with one tap: ${origin}/helpdesk-approve.html?t=${token}\n\nPublishing is free. Nothing is published or paid until you tap. The link works once, for ${APPROVAL_DAYS} days.`, now, { secret: true });
+    if (to) await sendMail(env, db, to, `${hn} asks you to publish a game`, `${hn} has prepared a game for you and asks you to publish it.\n\n${what}\n\nLook at it and publish with one tap: ${origin}/helpdesk-approve.html?t=${token}\n\nNothing is published or paid until you tap. The link works once, for ${APPROVAL_DAYS} days.`, now, { secret: true });
     return json({ ok: true, sent: true });
   }
 

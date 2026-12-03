@@ -4,7 +4,7 @@
     {
       "id": "player-device",
       "store": "localStorage",
-      "say": "On a player's phone: a random device id, so one card stays on one phone.",
+      "say": "On a participant's phone: a random device id, so one card stays on one phone.",
       "keys": [
         "cbz:device"
       ]
@@ -12,7 +12,7 @@
     {
       "id": "player-game",
       "store": "localStorage",
-      "say": "On a player's phone: the card, the marks, the prizes won and the last game opened, so the game works offline and comes back after a reload.",
+      "say": "On a participant's phone: the card, the marks, the prizes won and the last game opened, so the game works offline and comes back after a reload.",
       "keys": [
         "cb-last-eid",
         "cbz:*:pid",
@@ -22,7 +22,7 @@
     {
       "id": "player-wait",
       "store": "localStorage",
-      "say": "On a player's phone, while a request to join waits for a yes: the ID that was typed, so the page can ask again by itself. It is removed when the answer comes.",
+      "say": "On a participant's phone, while a request to join waits for a yes: the ID that was typed, so the page can ask again by itself. It is removed when the answer comes.",
       "keys": [
         "ld-wait-*"
       ]

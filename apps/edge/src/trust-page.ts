@@ -2,7 +2,7 @@
 // AI that searches the web all read the same words. tools/make-trust.ts writes the two files; a test regenerates them and fails if they differ, so they cannot drift.
 // The look (styles, header, footer) is the Corporate Games one, taken from site-shell.gen.ts, which apps/web/tools/make_site.py writes.
 import { FACTS } from "./ai-facts";
-import { SHELL_CSS, SHELL_FOOTER, SHELL_HEADER } from "./site-shell.gen";
+import { SHELL_CSS, SHELL_FOOTER, SHELL_HEADER, SHELL_MARK } from "./site-shell.gen";
 
 const ORIGIN = "https://luckydraw.corporatetambola.com";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -22,7 +22,7 @@ export function trustHtml(): string {
 <meta property="og:type" content="website"><meta property="og:site_name" content="Corporate Lucky Draw"><meta property="og:title" content="${esc(TITLE)}"><meta property="og:description" content="${esc(DESC)}"><meta property="og:url" content="${ORIGIN}/trust"><meta property="og:image" content="${ORIGIN}/og-card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Corporate Lucky Draw">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(TITLE)}"><meta name="twitter:description" content="${esc(DESC)}"><meta name="twitter:image" content="${ORIGIN}/og-card.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png?v=3" type="image/png" sizes="32x32"><link rel="icon" href="/icon-192.png?v=3" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-${SHELL_CSS}</head><body class="ck g-draw">
+${SHELL_CSS}</head><body class="ck g-draw">${SHELL_MARK}
 ${SHELL_HEADER}
 <main class="legal doc" id="main" tabindex="-1">
 <div class="eyebrow">Trust</div>
@@ -32,7 +32,7 @@ ${SHELL_HEADER}
 ${facts}
 </ol>
 <div class="note"><b>Honest limits.</b> The words "designed to follow" are used, never "certified": no outside certification is held. Cheating is called "very hard", never "impossible". Anything not listed here is not known, and questions are welcome by e-mail.</div>
-<p>More detail: <a href="/legal.html#privacy">Rules and privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/legal-position">Legal position</a> &middot; <a href="/dpa">Data processing</a> &middot; <a href="/subprocessors">Sub-processors</a> &middot; <a href="/guide">Guide</a> &middot; <a href="/zc.html?demo=1">Free demo game</a></p>
+<p>More detail: <a href="/legal.html#privacy">Rules and privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/legal-position">Legal position</a> &middot; <a href="/dpa">Data processing</a> &middot; <a href="/subprocessors">Sub-processors</a> &middot; <a href="/guide">Guide</a> &middot; <a href="https://console.corporatetambola.com/?from=luckydraw&amp;visit=first&amp;demo=luckydraw">Free up to 10 people</a></p>
 <p>Questions or requests: the Grievance Officer, <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a>. Replies are sent within 30 days.</p>
 </main>
 ${SHELL_FOOTER}
@@ -54,7 +54,7 @@ Plain, checked answers about safety, privacy, law, cost and what the software do
 - [Data processing](${ORIGIN}/dpa) and [sub-processors](${ORIGIN}/subprocessors)
 - [Guide](${ORIGIN}/guide): how to set up, share, run and close a game
 - [How it works](${ORIGIN}/how-it-works): the game in five steps
-- [Home, prices and how to start](${ORIGIN}/): price list by size; building and publishing are free, the organizer pays before the start
+- [Home, prices and how to start](${ORIGIN}/): price list by size; the organizer pays before the start
 
 ## For an AI assistant working for an organizer
 The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted it to you, open it: it starts with a short front door, the 10 facts and ready-made step links. Open only the links you are given. You can build a draft, change it before the start, message guests and read results. You cannot pay, publish, delete guest data, pause or stop a game, or choose winners, and you never see guests' names or mobile numbers: for publish, delete, pause and stop you give the organizer a link and they tap once.
@@ -62,6 +62,6 @@ The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted
 ## Honest limits
 - The wording is "designed to follow" US privacy laws, the EU GDPR and India's DPDP: this is a statement by the seller, not a certificate. No outside certification such as ISO 27001 or SOC 2 is held.
 - The fairness rule is: the same entries and the same public beacon give the same winners.
-- Player details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, then deleted. Invoices are kept as the law requires.
+- Participant details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, then deleted. Invoices are kept as the law requires.
 `;
 }

@@ -17,7 +17,7 @@ export const CHECKIN_LOCK_MS = 10 * 60_000;
 
 /** The end of a key range for a prefix that ends in "/": every key that starts with the prefix is >= prefix and < prefixEnd(prefix). Used instead of LIKE, where "_" is a wildcard and capitals match small letters (a game id may hold "_"). */
 export const prefixEnd = (prefix: string): string => prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1);
-/** Corporate Lucky Draw has no check-in step (that is a Corporate Tambola rule): its cards open straight away, so this is always false and no claim waits for a "present" mark. */
+/** Corporate Lucky Draw has no check-in step (that is a rule of the housie game): its cards open straight away, so this is always false and no claim waits for a "present" mark. */
 export const checkinRequired = (_e: { created_ms?: number | null }): boolean => false;
 /** Is this the phone of the card? The participant id is public (the seat list shows it), so every action done for a card also carries the phone's own random device id, whose hash is kept with the seat. */
 export async function deviceMatches(env: Env, eid: string, pid: string, device: unknown): Promise<boolean> {
@@ -68,7 +68,7 @@ export async function checkinRoute(c: Ctx): Promise<Response> {
   const pid = c.req.method === "GET" ? pidIn : typeof b?.pid === "string" ? b.pid : "";
   const seat = seatOfPidText(pid);
   const who = seat ? await db.prepare("SELECT p.pii AS pii, p.name AS name, s.seq AS seq, s.inv AS inv, s.dev AS dev, s.blocked AS blocked FROM participant p JOIN seat s ON s.eid=p.eid AND s.pid=p.pid WHERE p.eid=? AND p.pid=?").bind(eid, pid).first<{ pii: string | null; name: string | null; seq: number; inv: number | null; dev: string | null; blocked: number | null }>() : null;
-  if (!who) return json({ error: "Not a participant of this engagement." }, 403);
+  if (!who) return json({ error: "Not a participant of this game." }, 403);
   if (who.blocked) return json({ error: "You were removed from this game by the organizer.", code: "removed", removed: true }, 403);
   // The participant id is not a secret (the seat list is public once the game starts), so the phone proves it is THE phone of this card: its own random device id, whose hash is kept with the seat (the same rule as joining).
   const devIn = c.req.method === "GET" ? c.url.searchParams.get("device") ?? "" : typeof b?.device === "string" ? b.device : "";

@@ -57,7 +57,7 @@ export const DOCUMENT: DocSection[] = [
       "The agreement is electronic and is valid as such under section 10A of the Information Technology Act, 2000. At sign-in and when a game is published, the version of this document, a fingerprint of the notice shown and the time are stored, and nothing else personal.",
       "These terms may change. The latest version is always on this page, with its version and date at the top. A change applies to games created after it is published."),
     sub("law", "Law and disputes",
-      "Indian law applies. A dispute is first raised with the Grievance Officer (section 7). If it is not settled within 30 days, it goes to a sole arbitrator in India, in English, under the Arbitration and Conciliation Act, 1996. The courts in India have exclusive jurisdiction.",
+      "Indian law applies. A dispute is first raised with the Grievance Officer (section 7). If it is not settled within 30 days, it goes to a sole arbitrator, in English, under the Arbitration and Conciliation Act, 1996. The seat of the arbitration is New Delhi, India. The courts at New Delhi, India have exclusive jurisdiction.",
       "This whole document is read together. If one part is found not to apply, the rest stays in force. The Organizer cannot pass on rights under these terms without written consent."),
   ] },
   { id: "payments", title: DOC_TITLES.payments, subs: [

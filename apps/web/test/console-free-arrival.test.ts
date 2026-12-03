@@ -22,12 +22,12 @@ describe("arriving from the console for a free game", () => {
     const t0 = Date.now(); while (!games(w).length && Date.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 40));
     expect(games(w).length).toBe(1);
     expect(games(w)[0]!.cap).toBe(10);
-    expect(JSON.stringify(games(w)[0])).toContain("Free demo draw");
+    expect(JSON.stringify(games(w)[0])).toContain("Lucky Draw");
   });
   test("demo off: the six steps open with 10 people already set, and nothing is made by itself", async () => {
     const w = await arrive({});
     const t = await w.p.waitFor((x) => /Name of the draw/.test(x));
-    expect(t).toContain("The free demo is not switched on yet. You can still make a draw for up to 10 people free.");
+    expect(t).toContain("The demo is not switched on yet. You can still make a draw for up to 10 people.");
     w.p.click('[data-step="2"]');
     await w.p.waitFor((x) => /How many people can register/.test(x));
     expect([...w.p.win.document.querySelectorAll("input")].map((i: any) => i.value)).toContain("10");
