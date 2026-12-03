@@ -119,9 +119,9 @@ describe("the one legal document (terms.html) carries the approved text, the old
 describe("claims register: customer-facing text never says what the build does not do", () => {
   const FILES = ["apps/web/public/trust.html", "apps/web/public/llms.txt", "apps/web/public/demo.js", "apps/web/public/preview.js", "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-go.ts", "apps/web/public/index.html", "apps/web/public/legal.html", "apps/web/public/partner.html", "apps/web/public/z.js", "apps/web/public/zc.js", "apps/web/public/pay.js", "apps/web/public/site.js", "apps/web/public/partner.js", "apps/web/public/ai-link.js", "apps/edge/src/worker.ts", "apps/edge/src/lifecycle.ts", "apps/edge/src/report-layout.ts", "apps/edge/src/mails.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/pay.ts"];
   test("structured data prices equal the owner's three cups", () => {
-    // 1.6.0 (G-10, owner order of 2 Dec 2026): the pages show Small 2,872 / Medium 4,872 / Large 7,882 and no festive banner. Round 3 (owner ruling 3 Dec 2026): the checkout (site.js card, common.js TB.PACKS, packages/shared PACKS) shows the same three cups; see apps/web/test/cups-same-amounts.test.ts.
+    // 1.6.0 (G-10, owner order of 2 Dec 2026): the pages show Small 2,399 / Medium 3,499 / Large 4,699 (100 / 250 / 500 people) and no festive banner. Round 3 (owner ruling 3 Dec 2026): the checkout (site.js card, common.js TB.PACKS, packages/shared PACKS) shows the same three cups; see apps/web/test/cups-same-amounts.test.ts.
     const h = read("apps/web/public/index.html");
-    expect(h).toContain('"lowPrice":"2872"'); expect(h).toContain('"highPrice":"7882"'); expect(h).toContain('"offerCount":"3"'); expect(h).not.toContain("Festive offer: 50% off");
+    expect(h).toContain('"lowPrice":"2399"'); expect(h).toContain('"highPrice":"4699"'); expect(h).toContain('"offerCount":"3"'); expect(h).not.toContain("Festive offer: 50% off");
     const site = read("apps/web/public/site.js"); expect(site).not.toMatch(/Festive|50% OFF/i); // the checkout price card shows the cup price, with no festive offer
     expect(`${h}${site}`).not.toMatch(/Most popular|2nd most popular/);
   });

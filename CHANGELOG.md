@@ -3,6 +3,14 @@
 The newest release is first. The version is kept in four places that must agree (a test checks it): `version.json`, this file, `docs/KNOWLEDGE.md`, and the footer of every page (it is read from `apps/edge/src/releases.json`, which also feeds the owner's version page).
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
+
+## 1.6.0, audit round 4 (owner rulings of 3 Dec 2026, final)
+
+- **The price table is back, and is the only price source:** 100 = 2,399; 250 = 3,499; 500 = 4,699; 750 = 5,899; 1,000 = 7,099; 2,500 = 11,799; 5,000 = 17,699; 10,000 = 29,499 (US$ 34, 51, 67, 84, 101, 169, 253, 421). The three-price list (2,872 / 4,872 / 7,882) of round 3 is removed everywhere.
+- The pricing and home pages show three cups (100, 250 "Most chosen", 500) and a "See all sizes" list of the other sizes. `cups.js` reads the amounts from the pay screen's table (`TB.PACKS`); visitors outside India see the US dollar column. A game of more than 10,000 people is invited to get in touch.
+- Time-zone choices show zone names with UTC offsets (for example "Gulf time (UTC+4)"), never city names; the console's time label shows an offset.
+- The old name is removed from page scripts and source comments. Test: `apps/web/test/cups-same-amounts.test.ts`, `names-and-zones.test.ts`.
+
 ## 1.6.0 - 2 Dec 2026
 
 Corporate Games standard (ops-register G-1, G-2, G-3, G-4, G-8, G-9, G-10, B-F2; BOSS-PROMPT section 12 rulings). Branch `feat/games-standard-1-6-0-2026-12-02`. Not deployed.

@@ -37,7 +37,8 @@
   const isOrg = () => roleOf() === "organizer";
   const canRun = () => roleOf() !== "cohost";
   const roundOf = (ms) => Math.ceil((ms / 1000 - GEN) / 3) + 1;
-  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { return "UTC"; } })();
+  // The time zone is shown as its offset from UTC (no city names): "UTC+5:30", "UTC-4".
+  const tz = (() => { const m = -new Date().getTimezoneOffset(), a = Math.abs(m); return m === 0 ? "UTC" : "UTC" + (m < 0 ? "-" : "+") + Math.floor(a / 60) + (a % 60 ? ":" + String(a % 60).padStart(2, "0") : ""); })();
   const fmt = (ms) => new Date(ms).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const two = (n) => String(n).padStart(2, "0");
   const rid = () => "LD-" + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");

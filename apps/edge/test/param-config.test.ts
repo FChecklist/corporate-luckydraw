@@ -12,7 +12,7 @@ afterEach(restore);
 
 // ---------------------------------------------------------------------------------------------------------- packs and prices
 describe("packs x price (packages/shared pricing is the single source)", () => {
-  const caps: [number, number][] = [[100, 100], [101, 500], [250, 500], [500, 500], [501, 1000], [1000, 1000]]; // the three cups: Small 100, Medium 500, Large 1,000
+  const caps: [number, number][] = [[100, 100], [101, 250], [250, 250], [251, 500], [500, 500], [501, 750], [750, 750], [751, 1000], [1000, 1000], [1001, 2500], [2500, 2500], [2501, 5000], [5000, 5000], [5001, 10000], [10000, 10000]];
   for (const [cap, pack] of caps) {
     test(`a game of ${cap} players is sold as the ${pack} pack, charged in paise exactly as pricing.ts says`, async () => {
       const o = await organizer(); const id = uid();
@@ -24,8 +24,7 @@ describe("packs x price (packages/shared pricing is the single source)", () => {
       expect(W.orders[0].currency).toBe("INR");
     });
   }
-  test("a game bigger than the Large cup (1,001 people, or 10,000) has no cup price and cannot be checked out", async () => {
-    { const o = await organizer(); const id = uid(); expect((await create(o.key, id, { cap: 1001 })).status).toBe(200); expect((await publish(o.key, id)).status).toBe(200); expect((await checkout(o.key, { eid: id })).status).toBe(400); }
+  test("a game bigger than the biggest pack cannot be checked out", async () => {
     const o = await organizer(); const id = uid();
     expect((await create(o.key, id, { cap: 10001 })).status).toBe(200);
     expect((await publish(o.key, id)).status).toBe(200);

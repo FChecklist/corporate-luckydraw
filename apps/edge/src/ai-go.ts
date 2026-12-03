@@ -17,8 +17,9 @@ export interface GoCtx { base: string; origin: string; now: number; api: (method
 
 /** The time zones the guided path offers (a game's own zone is kept with it). */
 export const ZONES: Record<string, { tz: string; label: string }> = {
-  in: { tz: "Asia/Kolkata", label: "India time" }, et: { tz: "America/New_York", label: "US Eastern time" }, ct: { tz: "America/Chicago", label: "US Central time" },
-  mt: { tz: "America/Denver", label: "US Mountain time" }, pt: { tz: "America/Los_Angeles", label: "US Pacific time" }, uk: { tz: "Europe/London", label: "UK time" }, utc: { tz: "UTC", label: "UTC" },
+  in: { tz: "Asia/Kolkata", label: "India time (UTC+5:30)" }, gulf: { tz: "Asia/Dubai", label: "Gulf time (UTC+4)" }, uk: { tz: "Europe/London", label: "UK time (UTC+0, UTC+1 in summer)" },
+  et: { tz: "America/New_York", label: "US Eastern time (UTC-5, UTC-4 in summer)" }, ct: { tz: "America/Chicago", label: "US Central time (UTC-6, UTC-5 in summer)" },
+  mt: { tz: "America/Denver", label: "US Mountain time (UTC-7, UTC-6 in summer)" }, pt: { tz: "America/Los_Angeles", label: "US Pacific time (UTC-8, UTC-7 in summer)" }, utc: { tz: "UTC", label: "UTC" },
 };
 const zoneKey = (q: URLSearchParams) => (q.get("z") && ZONES[q.get("z")!] ? q.get("z")! : "");
 const zoneOf = (q: URLSearchParams) => (zoneKey(q) ? ZONES[zoneKey(q)]!.tz : DEFAULT_TZ);

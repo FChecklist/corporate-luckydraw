@@ -16,10 +16,7 @@ from site_shell import CONSOLE_DEMO, MARK_DIV, MARK_STYLE, with_mark, ORIGIN, PU
 
 DEMO = CONSOLE_DEMO  # the free try opens in the console (G-3, B-F2)
 # G-10: the owner's three cups (ops-register BOSS-PROMPT section 12). Rupees; a buyer outside India is billed in US dollars, shown before paying.
-CUPS_TABLE = ('<table class="price"><thead><tr><th>Size</th><th>Participants</th><th>Price in India (INR)</th></tr></thead><tbody>'
-              '<tr><td>Small</td><td>Up to 100</td><td>&#8377;2,872</td></tr>'
-              '<tr><td>Medium <b>(Most chosen)</b></td><td>Up to 500</td><td>&#8377;4,872</td></tr>'
-              '<tr><td>Large</td><td>Up to 1,000</td><td>&#8377;7,882</td></tr></tbody></table>')
+CUPS_TABLE = ('<table class="price cups-table" data-cups="1"><thead><tr><th>Size</th><th>Participants</th><th class="amt-h">Price in India (INR)</th></tr></thead><tbody><tr data-pack="100"><td>Small</td><td>Up to 100</td><td class="amt">&#8377;2,399</td></tr><tr data-pack="250"><td>Medium <b>(Most chosen)</b></td><td>Up to 250</td><td class="amt">&#8377;3,499</td></tr><tr data-pack="500"><td>Large</td><td>Up to 500</td><td class="amt">&#8377;4,699</td></tr></tbody></table>')
 TITLE_HOME = "Corporate Lucky Draw | Online games for company events"
 DESC_HOME = "Corporate Lucky Draw: a fair prize draw for the people you invite. Participants never pay, nothing to install. Free up to 10 people."
 
@@ -70,7 +67,7 @@ def landing():
         {"@context": "https://schema.org", "@type": "WebSite", "name": "Corporate Lucky Draw", "url": ORIGIN + "/"},
         {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Corporate Lucky Draw", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
          "description": DESC_HOME, "url": ORIGIN + "/", "publisher": {"@type": "Organization", "name": "IT Services by Rajat Agarwal"},
-         "offers": {"@type": "AggregateOffer", "priceCurrency": "INR", "lowPrice": "2872", "highPrice": "7882", "offerCount": "3"}},
+         "offers": {"@type": "AggregateOffer", "priceCurrency": "INR", "lowPrice": "2399", "highPrice": "4699", "offerCount": "3"}},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq_items]},
     ], ensure_ascii=False, separators=(",", ":"))
     scripts = '<script src="/consent.js"></script><script src="/common.js"></script><script src="/google.js"></script><script src="/site.js"></script>'

@@ -110,7 +110,7 @@ describe("4: prices use the rupee sign", () => {
   });
   test("the price list shows the rupee sign for every cup, and the sign is in its page description too", () => {
     const raw = read(join(PUB, "pricing.html")), p = plain(raw);
-    expect(raw).toContain("&#8377;2,872"); expect(p).toContain("₹2,872"); expect(p).toContain("₹4,872"); expect(p).toContain("₹7,882"); // 1.6.0 (G-10): the three cups replace the old pack list
+    expect(raw).toContain("&#8377;2,399"); expect(p).toContain("₹2,399"); expect(p).toContain("₹3,499"); expect(p).toContain("₹4,699"); // 1.6.0 (G-10): the three cups replace the old pack list
     for (const d of raw.match(/<meta[^>]+description[^>]+>/g) ?? []) expect(d).not.toMatch(/\bRs\b/);
   });
 });
