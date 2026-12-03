@@ -1,10 +1,11 @@
 /**
- * Packs are sold as "Up to N participants" (glossary). [participants, INR price the customer pays, USD price].
- * Owner decision 2026-10-09: the seller is not registered for GST, so NO GST is charged. The INR price is the old GST-inclusive price rounded to the nearest number ending in 99
- * (for example 1999 + 18% = 2358.82 -> 2399). GST_ON is the one switch: when the seller registers, set it to true and GST (18%) is added ON TOP of these prices (review the prices first).
+ * The three cups (owner ruling 3 Dec 2026): Small up to 100 participants, Medium up to 500, Large up to 1,000.
+ * [participants, INR price the customer pays, USD price]. No GST is charged (the seller is not registered); GST_ON is the one switch (add GST on top only after reviewing the prices).
+ * The pricing page, the pay screen (apps/web/public/common.js TB.PACKS) and this table show the same amounts (test: apps/web/test/cups-same-amounts.test.ts).
+ * A game for more than 1,000 participants has no cup price: the pay step asks the organizer to write to the seller.
  */
 export const PACKS: ReadonlyArray<readonly [number, number, number]> = [
-  [100, 2399, 34], [250, 3499, 51], [500, 4699, 67], [750, 5899, 84], [1000, 7099, 101], [2500, 11799, 169], [5000, 17699, 253], [10000, 29499, 421],
+  [100, 2872, 34], [500, 4872, 67], [1000, 7882, 101],
 ];
 export const GST_ON = false;
 export const GST = 0.18;

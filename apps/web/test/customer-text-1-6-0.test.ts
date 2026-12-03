@@ -5,13 +5,16 @@
 //   participants, not players   no "100,000"   the only free wording is "Free up to 10 people"   Housie is named "Corporate Housie (Tambola)"
 // Plant checks (each was made, shown to fail, then restored; see CHANGELOG 1.6.0): "We could not" in pay.js, "erased" in rights.js, "up to 100,000" in zc.js.
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { trustHtml, llmsTxt } from "../../edge/src/trust-page";
 
 const ROOT = join(import.meta.dir, "../../..");
 const PUB = join(ROOT, "apps/web/public");
 const EDGE = join(ROOT, "apps/edge/src");
+// Round 3 (audit gaps): the shared packages that draw text for people (beacon: game and console messages, shared: upload messages, billing: invoice text) are read too.
+const PKG_DIRS = ["packages/beacon/src", "packages/shared/src", "packages/billing/src"].map((d) => join(ROOT, d));
 
 /** Every string a file contains, outside comments. A template literal gives its own text parts; code inside ${...} is read as code, so a string inside it is found too. */
 export function stringsOf(src: string): { line: number; text: string }[] {
@@ -81,26 +84,34 @@ export function badWords(text: string): string[] {
   return found;
 }
 
+const SQL_START = /^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|PRAGMA|WITH|REPLACE)\b/i;
+/** A string a person could read: two words. A single word that is itself a ruled-out word ("Players") is read too (see scriptHits). SQL is not read as a sentence, but the quoted text values inside an INSERT or UPDATE are. */
 const isSentence = (s: string) => /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(s) && !/^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|PRAGMA|WITH|REPLACE)\b/i.test(s) && !/\b(FROM|JOIN|INTO)\s+\w+\b[^"]*\b(WHERE|ORDER BY|SET|VALUES|ON)\b/.test(s);
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 /** Built bundles (their source is checked where it lives) and the consent boxes (the owner's approved, version-stamped legal sentences, stored by hash). */
 const SKIP = /(^|[\\/])(control|reactions|funnel|reportgen|consent)\.js$/;
 const rel = (f: string) => f.slice(ROOT.length + 1).replace(/\\/g, "/");
 
+/** The one internal catalogue note that is kept as it is: it is a row of the owner's payment ledger (apps/edge/src/ledger.ts and the applied migration 0020, which a test keeps equal), never shown to a customer. OWNER may change both together with a new migration. */
+const INTERNAL_NOTE = "Rs 1 / US$ 1 test payment that buys nothing";
+const ONE_WORD = /^\s*[A-Z][A-Za-z']*\s*:?\s*\d*\s*$/;
 export function scriptHits(files: string[]): string[] {
   const out: string[] = [];
   for (const f of files) {
     for (const s of stringsOf(readFileSync(f, "utf8"))) {
-      if (!isSentence(s.text)) continue;
-      for (const w of badWords(s.text)) out.push(`${rel(f)}:${s.line}: ${w}`);
+      const texts = SQL_START.test(s.text) ? [...s.text.matchAll(/'([^']{3,})'/g)].map((m) => m[1]!).filter((t) => t !== INTERNAL_NOTE).filter((t) => /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(t)) : isSentence(s.text) ? [s.text] : [];
+      for (const t of texts) for (const w of badWords(t)) out.push(`${rel(f)}:${s.line}: ${w}`);
+      // a single word shown as a label ("Players", "Players: 5"): erase and free are also API and value names, so they are not read as one-word labels
+      if (!texts.length && ONE_WORD.test(s.text)) for (const w of badWords(s.text)) if (!/^(erase|free)/.test(w)) out.push(`${rel(f)}:${s.line}: ${w}`);
     }
   }
   return out;
 }
 
-/** What a visitor can read on a page: the page without script, style and comments, plus the text of meta tags and labels. */
+/** What a visitor can read on a page: the page without script, style and comments, plus the value of every attribute that is not a link, a class or an id (content, alt, aria-label, title, placeholder, data-tip, ...). */
+const NOT_TEXT = /^(href|src|srcset|class|id|rel|style|action|for|name|d|viewbox|type|target|charset|lang|role|tabindex|data-href|data-t|data-c)$/i;
 const visible = (html: string) => {
-  const attrs = [...html.matchAll(/(?:content|alt|aria-label|title|placeholder)="([^"]*)"/g)].map((m) => m[1]).join(" ");
+  const attrs = [...html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/gi, " ").matchAll(/\s([A-Za-z][\w:-]*)="([^"]*)"/g)].filter((m) => !NOT_TEXT.test(m[1]!)).map((m) => m[2]).join(" ");
   const body = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ");
   return (body + " " + attrs).replace(/&rsquo;|&#8217;/g, "’").replace(/&amp;/g, "&").replace(/&#8377;/g, "₹").replace(/\s+/g, " ");
 };
@@ -108,6 +119,16 @@ const jsonLdText = (html: string) => [...html.matchAll(/<script type="applicatio
 
 const PAGE_SCRIPTS = () => readdirSync(PUB).filter((f) => f.endsWith(".js") && !SKIP.test(f)).map((f) => join(PUB, f));
 const EDGE_SOURCES = () => walk(EDGE).filter((f) => f.endsWith(".ts"));
+const PKG_SOURCES = () => PKG_DIRS.flatMap((d) => walk(d)).filter((f) => f.endsWith(".ts"));
+/** Text values (not keys) of a JSON file, as one string each. */
+const jsonTexts = (f: string): string[] => { const out: string[] = []; const go = (v: unknown) => { if (typeof v === "string") out.push(v); else if (Array.isArray(v)) v.forEach(go); else if (v && typeof v === "object") Object.values(v).forEach(go); }; go(JSON.parse(readFileSync(f, "utf8"))); return out; };
+/** The code of the inline scripts of a page (not the structured data). */
+const inlineScripts = (html: string) => [...html.matchAll(/<script(?![^>]*\b(?:src=|type="application\/ld\+json"))[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]!).join("\n");
+/** Same as scriptHits, for code held in a string instead of a file. */
+function scriptHitsOfText(code: string): string[] {
+  const tmp = join(import.meta.dir, "__tmp_inline.ts");
+  try { writeFileSync(tmp, code); return scriptHits([tmp]); } finally { try { unlinkSync(tmp); } catch {} }
+}
 
 describe("the checker finds what it must (so an empty result means something)", () => {
   test("each ruled-out word is found in a string, and the allowed sentences are not", () => {
@@ -137,6 +158,39 @@ describe("edge source: no ruled-out word in a message, an e-mail body, the repor
   });
   test("the e-mail, payment, rights, lifecycle, report and AI files, named one by one", () => {
     for (const f of ["mails.ts", "pay.ts", "rights.ts", "lifecycle.ts", "report-layout.ts", "ai-facts.ts", "ai-link.ts", "ai-functions.ts", "ai-go.ts", "helpdesk.ts", "trust-page.ts"]) expect([f, scriptHits([join(EDGE, f)])]).toEqual([f, []]);
+  });
+});
+
+describe("round 3: packages, one-word labels, SQL text, JSON, inline scripts and the brochure", () => {
+  test("every sentence in packages/beacon, packages/shared and packages/billing (messages, labels, invoice text)", () => {
+    const files = PKG_SOURCES(); expect(files.length).toBeGreaterThan(15);
+    expect(scriptHits(files)).toEqual([]);
+  });
+  test("the checker sees a one-word label, SQL text values, a data- attribute and an inline script", () => {
+    const hits = scriptHitsOfText('const a = "Players";\nconst b = "Players: 5";\nconst c = "INSERT INTO t(a) VALUES(\'We keep it for you\')";\nconst d = ["erase", "free"];\nconst e = "Participants";\n').map((h) => h.replace(/^.*?:(\d+): ([a-z/]+).*$/, "$1 $2"));
+    expect(hits).toEqual(["1 players", "2 players", "3 we/our/us"]);
+    expect(badWords(visible('<p data-tip="Players free">x</p>')).length).toBeGreaterThan(0);
+    expect(scriptHitsOfText(inlineScripts('<script>var m = "We start soon";</script>'))).not.toEqual([]);
+    expect(inlineScripts('<script type="application/ld+json">{"a":"we"}</script><script src="/x.js"></script>')).toBe("");
+  });
+  test("manifest, storage registry and other JSON in public: no ruled-out word in any text value", () => {
+    const files = [...readdirSync(PUB).filter((f) => /\.(json|webmanifest)$/.test(f)).map((f) => join(PUB, f)), join(ROOT, "apps/web/storage-registry.json")];
+    expect(files.length).toBeGreaterThan(1);
+    const out: string[] = []; for (const f of files) for (const t of jsonTexts(f).filter((v) => v.includes(" "))) for (const w of badWords(t)) out.push(`${rel(f)}: ${w}`);
+    expect(out).toEqual([]);
+  });
+  test("inline scripts of every page: no ruled-out word in a string", () => {
+    const out: string[] = [];
+    for (const f of readdirSync(PUB).filter((f) => f.endsWith(".html"))) for (const h of scriptHitsOfText(inlineScripts(readFileSync(join(PUB, f), "utf8")))) out.push(f + " " + h);
+    expect(out).toEqual([]);
+  });
+  test("the brochure source (apps/web/tools/brochure-print.html) is clean and has the mark first, and brochure.pdf was made from exactly that file", () => {
+    const src = readFileSync(join(ROOT, "apps/web/tools/brochure-print.html"), "utf8");
+    expect(badWords(visible(src))).toEqual([]);
+    expect(src).toContain("<span>१३९</span>"); expect(src.indexOf("१३९")).toBeLessThan(src.indexOf("<h1>"));
+    expect(/\b139\b/.test(visible(src))).toBe(false);
+    const sha = createHash("sha256").update(src.replace(/\r\n/g, "\n")).digest("hex");
+    expect(readFileSync(join(ROOT, "apps/web/tools/brochure-pdf.sha256"), "utf8").trim()).toBe(sha); // node tools/make-brochure.mjs writes this next to the PDF
   });
 });
 

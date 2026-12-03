@@ -16,8 +16,10 @@
   const FAMILY = 4;
   const STEPS = ["Game", "People", "Time", "Prizes", "Brand and Breaks", "Check and publish"];
   const COLORS = ["#0B3D91", "#1B7F5C", "#B3261E", "#6A1B9A", "#C26A00", "#00798C", "#37474F", "#AD1457"];
-  const LIMITS = [10, 50, 100, 500, 1000, 5000, 10000, 100000];
+  const LIMITS = [10, 50, 100, 500, 1000, 5000, 10000]; // the largest size offered is 10,000; a bigger group is invited to get in touch (see MAX_SIZE and the line under the chips)
   const GEN = 1692803367;
+  const MAX_SIZE = 10000; // owner ruling 3 Dec 2026: no size above 10,000 is offered; a larger group is invited to get in touch
+  const BIGGER = "Planning a group of more than 10,000 people? Please get in touch at hello@corporatetambola.com and a size can be arranged for you.";
   let secret = ss.get("cbz-org") || "";
   { const m = location.hash.match(/^#(?:host|cohost)=(cb[hc]_[0-9a-f]{48})$/); if (m) { secret = m[1]; ss.set("cbz-org", secret); history.replaceState(null, "", location.pathname + location.search); } }
   { const k = q.get("k"); if (k && /^cb[hca]_[0-9a-f]{48}$/.test(k)) { secret = k; ss.set("cbz-org", secret); q.delete("k"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q.toString() : "")); } }
@@ -75,7 +77,7 @@
   function stepBody() {
     const f = S.f;
     if (S.step === 1) return `<h3>1 Game</h3>${field("f-name", "Name of the draw", f.name, 'maxlength="60" placeholder="Annual day lucky draw"')}<p class="zc-small">${f.idKind === "email" ? "People register with their Email ID. Winners are told by e-mail." : "People register with just an ID: employee ID, associate ID, vendor ID or customer ID, whichever you use. No names or personal details are needed."} Each person gets one entry. Winners see the result on the page.</p>`;
-    if (S.step === 2) return `<h3>2 People</h3><span class="zc-lbl">How many people can register?</span><div class="zc-chips">${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div>${field("f-cap", "Or type a number", f.cap, 'inputmode="numeric" maxlength="6"')}<span class="zc-lbl">Who can register?</span><p class="zc-small"><b>Only the people on your ID list.</b> This game is by invitation. Each person registers once with just an ID. The list of entries closes at the time the game starts. Try it first: up to 10 people, no prizes.</p>${linkBlock()}${inviteBlock()}${hostsBlock()}`;
+    if (S.step === 2) return `<h3>2 People</h3><span class="zc-lbl">How many people can register?</span><div class="zc-chips">${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div>${field("f-cap", "Or type a number", f.cap, 'inputmode="numeric" maxlength="5"')}<p class="zc-small">${BIGGER}</p><span class="zc-lbl">Who can register?</span><p class="zc-small"><b>Only the people on your ID list.</b> This game is by invitation. Each person registers once with just an ID. The list of entries closes at the time the game starts. Try it first: up to 10 people, no prizes.</p>${linkBlock()}${inviteBlock()}${hostsBlock()}`;
     if (S.step === 3) return `<h3>3 Time</h3><div class="zc-row">${field("f-day", "Date", f.day, 'type="date"')}${field("f-time", "Time (" + esc(tz.replace(/_/g, " ")) + ")", f.time, 'type="time"')}</div><span class="zc-lbl">How does the game start?</span><div class="zc-chips">${chip(f.mode === "auto", 'data-dmode="auto"', "The game starts by itself")}${chip(f.mode === "manual", 'data-dmode="manual"', "You start the game")}</div><p class="zc-small">${f.mode === "auto" ? "The game begins at the time you set. You do nothing. It can begin a few minutes after that time." : "The game waits for you. Press Start when you are ready. Registration closes then."} Pause and Resume stay with you and your Host.</p>`;
     if (S.step === 4) return `<h3>4 Prizes</h3>${field("f-winners", "Number of winners", f.winners, 'inputmode="numeric" maxlength="4"')}<label class="zc-lbl" for="f-prizes">Prize for each place, one per line (1st, 2nd, 3rd...)</label><textarea class="zc-in" id="f-prizes" rows="5" maxlength="4000" placeholder="Smart watch&#10;Gift voucher&#10;Coffee mug">${esc(f.prizes)}</textarea><p class="zc-small">One entry cannot win twice. If there are fewer entries than winners, every entry wins.</p>`;
     if (S.step === 5) return `<h3>5 Brand and Breaks</h3>${field("f-bn", "Company or brand name (optional)", f.brandName, 'maxlength="40"')}<span class="zc-lbl">Brand colour</span><div class="zc-chips">${COLORS.map((c) => `<button type="button" class="zc-chip${f.brandColor === c ? " on" : ""}" data-color="${c}" aria-label="Colour ${c}" style="min-height:44px;min-width:44px"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${c}"></span></button>`).join("")}</div>${field("f-msg", "A short message while people wait (optional)", f.message, 'maxlength="80"')}<p class="zc-small">There are no breaks in a Lucky Draw: people register, wait, and see the result.</p>`;
@@ -135,7 +137,7 @@
   function readStep() {
     const f = S.f, v = (id) => { const el = document.getElementById(id); return el ? el.value : null; };
     if (S.step === 1 && v("f-name") !== null) f.name = v("f-name").trim();
-    if (S.step === 2 && v("f-cap") !== null) f.cap = Math.floor(Number(v("f-cap"))) || f.cap;
+    if (S.step === 2 && v("f-cap") !== null) f.cap = Math.min(MAX_SIZE, Math.floor(Number(v("f-cap"))) || f.cap);
     if (S.step === 2 && v("f-ids") !== null) S.ids = v("f-ids");
     if (S.step === 3 && v("f-day") !== null) { f.day = v("f-day"); f.time = v("f-time"); }
     if (S.step === 4 && v("f-winners") !== null) { f.winners = Math.floor(Number(v("f-winners"))) || 1; f.prizes = v("f-prizes") || ""; }
@@ -148,10 +150,10 @@
     if (!eid) {
       eid = rid();
       if (window.CBFunnel) CBFunnel.report("game_created", { size: Number(f.cap) || undefined });
-      await api("POST", "/api/z", { id: eid, startRound: roundOf(Math.max(startMs, Date.now() + 120000)), callSeconds: 12, cap: Math.max(1, Math.min(100000, f.cap)), name: f.name || undefined, verify: "id", idKind: f.idKind, whoCanJoin: f.who });
+      await api("POST", "/api/z", { id: eid, startRound: roundOf(Math.max(startMs, Date.now() + 120000)), callSeconds: 12, cap: Math.max(1, Math.min(MAX_SIZE, f.cap)), name: f.name || undefined, verify: "id", idKind: f.idKind, whoCanJoin: f.who });
       history.replaceState(null, "", "/zc.html?e=" + eid);
     } else {
-      await api("PATCH", `/api/z/${eid}/settings`, { startRound: roundOf(startMs), callSeconds: 12, cap: Math.max(1, Math.min(100000, f.cap)), name: f.name || "", verify: "id", idKind: f.idKind, whoCanJoin: f.who, invites: { on: f.who === "list" && !!f.family, per: FAMILY, cats: ["family"] }, brand: f.brandName ? { name: f.brandName, color: f.brandColor } : null, opening: f.message ? [{ kind: "speech", title: f.message }] : [] });
+      await api("PATCH", `/api/z/${eid}/settings`, { startRound: roundOf(startMs), callSeconds: 12, cap: Math.max(1, Math.min(MAX_SIZE, f.cap)), name: f.name || "", verify: "id", idKind: f.idKind, whoCanJoin: f.who, invites: { on: f.who === "list" && !!f.family, per: FAMILY, cats: ["family"] }, brand: f.brandName ? { name: f.brandName, color: f.brandColor } : null, opening: f.message ? [{ kind: "speech", title: f.message }] : [] });
     }
     const prizes = f.prizes.split("\n").map((x) => x.trim()).filter(Boolean);
     await api("POST", `/api/z/${eid}/drawset`, { winners: f.winners, prizes, mode: f.mode });

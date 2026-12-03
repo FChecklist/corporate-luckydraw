@@ -92,7 +92,7 @@ export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Pr
       return { say: `${dayLabel(q.get("d")!)}. At what time should it start? (People can register before; this is the draw time and registration closes then.)`, choices: choices(timeRows(ctx, q, "occ")), ifWrong: WRONG };
     case "occ": if (!validDay(q.get("d")) || !validTime(q.get("t"))) return goScreen(ctx, "new", q);
       return { say: "What is the occasion?", choices: choices(Object.entries(OCCASIONS).map(([k, v]) => [v.label, L("size", { o: k })] as [string, string])), ifWrong: WRONG };
-    case "size": return { say: "How many people at most? Choose a little above your headcount (people invited by your guests count too). The price follows the size and is paid only when you are ready, before the start.", choices: choices(PACKS.map(([n]) => [`Up to ${n} people: ${money(n, zoneKey(q) === "in" || !zoneKey(q))}`, L("play", { c: String(n) }), n === 250] as [string, string, boolean?])), ifWrong: WRONG };
+    case "size": return { say: "How many people at most? Choose a little above your headcount (people invited by your guests count too). The price follows the size and is paid only when you are ready, before the start.", choices: choices(PACKS.map(([n]) => [`Up to ${n} people: ${money(n, zoneKey(q) === "in" || !zoneKey(q))}`, L("play", { c: String(n) }), n === 500] as [string, string, boolean?])), ifWrong: WRONG };
     case "play": {
       const v = Number(q.get("v")) || 0;
       const lines = `Here is how it will work: each person registers once, with an ID. By invitation only: your ID list decides who can join. ${v ? `Participants may invite up to ${v} more people each.` : "Participants may not invite others."}`;

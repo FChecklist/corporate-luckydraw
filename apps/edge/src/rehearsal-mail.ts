@@ -1,10 +1,18 @@
 // The words of a rehearsal that travel in e-mails, share texts and pages (owner wording, 2026-10-28). No imports of the game code: mail code may use this file freely.
 import type { D1 } from "./worker";
+import { MARK_EMAIL } from "./mark139";
 
 /** The block that opens every rehearsal page, share text and e-mail. */
 export const rehearsalBlock = (gameId: string, n: number) =>
   `Game ID: ${gameId}\nREHEARSAL GAME ${n}\nThis link and this game are for rehearsal only. The real game has a different link and a different game.`;
 export const rehearsalSubject = (n: number, subject: string) => `REHEARSAL GAME ${n} (practice only): ${subject}`;
+
+/** The Devanagari mark stays the very first thing in the mail: the rehearsal box goes right after it (inside the body of a full page), never before it. */
+export function markFirst(html: string, box: string): string {
+  const at = html.indexOf(MARK_EMAIL);
+  if (at >= 0) return html.slice(0, at + MARK_EMAIL.length) + box + html.slice(at + MARK_EMAIL.length);
+  return MARK_EMAIL + box + html; // a mail that had no mark gets one, first
+}
 
 const ID_RE = /([A-Za-z0-9_-]{4,34}-R([123]))(?![A-Za-z0-9_-])/;
 /**
@@ -19,6 +27,6 @@ export async function rehearsalMailWrap(db: D1, subject: string, text: string, h
     const n = Number(row.run_no) || Number(m[2]);
     const block = rehearsalBlock(m[1]!, n);
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    return { subject: rehearsalSubject(n, subject), text: block + "\n\n" + text, ...(html ? { html: `<div style="border:2px solid #b3261e;padding:10px;margin-bottom:12px;font-weight:700">${esc(block).replace(/\n/g, "<br>")}</div>` + html } : {}) };
+    return { subject: rehearsalSubject(n, subject), text: block + "\n\n" + text, ...(html ? { html: markFirst(html, `<div style="border:2px solid #b3261e;padding:10px;margin-bottom:12px;font-weight:700">${esc(block).replace(/\n/g, "<br>")}</div>`) } : {}) };
   } catch { return { subject, text, html }; }
 }

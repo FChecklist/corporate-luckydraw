@@ -499,7 +499,7 @@ describe("F. exceptions: what can go wrong", () => {
 describe("G. the organizer's AI", () => {
   test("UC-60 the manifest teaches the AI the conversation, the packs, the draw settings (winners and prizes), and the payment rules", async () => {
     const m = await j(await call("GET", "/api/z/ai-manifest"));
-    expect(m.conversation.length).toBe(12); expect(m.packs.length).toBeGreaterThan(5);
+    expect(m.conversation.length).toBe(12); expect(m.packs.length).toBe(3);
     const text = JSON.stringify(m);
     expect(text).toMatch(/drawset/); expect(text).toMatch(/winners, prizes: \[text/); expect(text).toMatch(/same entries and the same public beacon give the same winners/); expect(text).toMatch(/GET \/api\/z\/\{id\}\/summary/);
     expect(m.payment_faq.join(" ")).toMatch(/late/i); expect(m.payment_faq.join(" ")).toMatch(/nothing is owed|no penalty/i); expect(m.payment_faq.join(" ")).toMatch(/limit does not have to match/i);
