@@ -69,3 +69,130 @@ describe("question marks in the organizer steps", () => {
     expect(p.$('[data-qm="time"]')).toBeNull();
   });
 });
+
+// Audit A round 1 (5 Dec 2026): a wrong or incomplete entry never saves silently and never shows a false Completed. Each probe failed on 53da43b.
+const mark = (p: Page, k: string) => { const m = p.$(`[data-qm="${k}"]`); return m ? (m.className.includes("zc-qm-bad") ? "bad" : "ok") : "none"; };
+const dayPlus = (days: number) => { const d = new Date(T + days * 86400000 + 5.5 * 3600000); return d.toISOString().slice(0, 10); };
+async function toStep(p: Page, n: number, words: RegExp) { p.click(`[data-step="${n}"]`); await p.waitFor((t) => words.test(t)); }
+async function saveAndWait(p: Page, cond: () => boolean) { p.click("#next"); await until(cond); }
+
+describe("audit A round 1: no false Completed, no silent change", () => {
+  test("1: a brand colour with no company name is never Completed; picking one asks for the name", async () => {
+    const o = await organizer(); await draft(o, "QA-1");
+    const p = await consolePage(o, "/zc.html?e=QA-1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    await toStep(p, 5, /Brand colour/);
+    expect(mark(p, "brandColor")).toBe("none"); // nothing was saved for the colour: no Completed
+    p.click('[data-color="#B3261E"]');
+    await saveAndWait(p, () => !!p.$("#qbad-brandColor"));
+    expect(mark(p, "brandColor")).toBe("bad");
+    expect(p.$("#qbad-brandColor").textContent).toBe("Add the company name to use this colour.");
+  });
+
+  test("2: a size of -5, abc, 0 or empty is marked Please recheck on the size question", async () => {
+    const o = await organizer(); await draft(o, "QA-2");
+    const p = await consolePage(o, "/zc.html?e=QA-2"); await p.waitFor((t) => /Name of the draw/.test(t));
+    for (const v of ["-5", "abc", "0", ""]) {
+      await toStep(p, 2, /How many people can register/);
+      type(p, "#f-cap", v);
+      await saveAndWait(p, () => !!p.$("#qbad-cap"));
+      expect([v, mark(p, "cap")]).toEqual([v, "bad"]);
+      expect(p.$("#qbad-cap").textContent).toContain("whole number, 1 or more");
+      expect(p.$("#f-cap").value).toBe(v.trim()); // their own entry stays
+      expect(p.$("#f-cap").getAttribute("aria-invalid")).toBe("true");
+      expect(p.$("#f-cap").getAttribute("aria-describedby")).toBe("qbad-cap");
+    }
+  });
+
+  test("3: a new draw whose first Save is refused keeps the typed answers and marks the right one; brand and message typed before the first Save are saved", async () => {
+    const o = await organizer();
+    const p = await consolePage(o, "/zc.html?new=1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 4, /Number of winners/);
+    type(p, "#f-winners", "200"); type(p, "#f-prizes", "Watch");
+    await saveAndWait(p, () => !!p.$("#qbad-winners"));
+    expect(p.$("#f-winners").value).toBe("200");
+    expect(p.$("#f-prizes").value).toBe("Watch");
+    expect(mark(p, "winners")).toBe("bad");
+    type(p, "#f-winners", "1");
+    await toStep(p, 5, /Brand colour/);
+    type(p, "#f-bn", "Acme"); type(p, "#f-msg", "Welcome all");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    await toStep(p, 5, /Brand colour/);
+    expect(p.$("#f-bn").value).toBe("Acme"); expect(p.$("#f-msg").value).toBe("Welcome all");
+    expect(mark(p, "brandName")).toBe("ok"); expect(mark(p, "message")).toBe("ok");
+  });
+
+  test("4: a date more than 30 days ahead is marked on the date question; a new draw does not stay on Loading", async () => {
+    const o = await organizer(); await draft(o, "QA-4");
+    const p = await consolePage(o, "/zc.html?e=QA-4"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 3, /How does the game start/);
+    type(p, "#f-day", dayPlus(45)); type(p, "#f-time", "18:00");
+    await toStep(p, 4, /Number of winners/);
+    await saveAndWait(p, () => !!p.$("#qbad-day"));
+    expect(p.text()).toContain("How does the game start");
+    expect(p.$("#qbad-day").textContent).toContain("at most 30 days ahead");
+    const q = await consolePage(o, "/zc.html?new=1"); await q.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(q, 3, /How does the game start/);
+    type(q, "#f-day", dayPlus(45)); type(q, "#f-time", "18:00");
+    q.click("#next"); await until(() => !!q.$("#qbad-day"));
+    expect(q.text()).not.toContain("Loading");
+    expect(mark(q, "day")).toBe("bad");
+  });
+
+  test("5: a brand name of only signs and a one-letter message are marked on their questions", async () => {
+    const o = await organizer(); await draft(o, "QA-5");
+    const p = await consolePage(o, "/zc.html?e=QA-5"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    type(p, "#f-bn", "&&&");
+    await saveAndWait(p, () => !!p.$("#qbad-brandName"));
+    expect(mark(p, "brandName")).toBe("bad");
+    type(p, "#f-bn", "Acme"); type(p, "#f-msg", "A");
+    await saveAndWait(p, () => !!p.$("#qbad-message"));
+    expect(mark(p, "message")).toBe("bad");
+    expect(mark(p, "brandName")).toBe("none"); // not marked wrong any more
+  });
+
+  test("6: winners empty, 0 or abc is marked Please recheck, never saved as 1", async () => {
+    const o = await organizer(); await draft(o, "QA-6");
+    const p = await consolePage(o, "/zc.html?e=QA-6"); await p.waitFor((t) => /Name of the draw/.test(t));
+    for (const v of ["", "0", "abc"]) {
+      await toStep(p, 4, /Number of winners/);
+      type(p, "#f-winners", v);
+      await saveAndWait(p, () => !!p.$("#qbad-winners"));
+      expect([v, mark(p, "winners")]).toEqual([v, "bad"]);
+      expect(p.$("#f-winners").value).toBe(v);
+    }
+  });
+
+  test("7: text the server changed shows what was saved, with a calm note under the question", async () => {
+    const o = await organizer(); await draft(o, "QA-7");
+    const p = await consolePage(o, "/zc.html?e=QA-7"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    type(p, "#f-bn", "AT&T");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    await toStep(p, 5, /Brand colour/);
+    expect(p.$("#f-bn").value).toBe("ATT");
+    expect(p.$("#qnote-brandName").textContent).toContain("Saved as “ATT”");
+    expect(mark(p, "brandName")).toBe("ok"); // Completed on what is really saved, which the field now shows
+    await toStep(p, 1, /Name of the draw/);
+    type(p, "#f-name", "<<>>");
+    await saveAndWait(p, () => /How many people can register/.test(p.text()));
+    await toStep(p, 1, /Name of the draw/);
+    expect(p.$("#f-name").value).toBe("");
+    expect(p.$("#qnote-name").textContent).toContain("Not saved");
+    expect(mark(p, "name")).toBe("none");
+  });
+
+  test("8: a cross fixed on another question goes at the next Save", async () => {
+    const o = await organizer(); await draft(o, "QA-8");
+    const p = await consolePage(o, "/zc.html?e=QA-8"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 4, /Number of winners/);
+    type(p, "#f-winners", "200");
+    await saveAndWait(p, () => !!p.$("#qbad-winners"));
+    await toStep(p, 2, /How many people can register/);
+    p.click('[data-cap="500"]');
+    await saveAndWait(p, () => !p.$('[data-step="4"] .zc-qm-head'));
+    expect(p.$(".zc-qm-bad")).toBeNull();
+  });
+});
