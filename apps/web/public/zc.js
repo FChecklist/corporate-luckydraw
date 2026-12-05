@@ -62,11 +62,12 @@
   const qSaved = (n) => {
     for (let i = 1; i <= n; i++) S.done[i] = 1; S.bad = {}; S.qnote = {};
     const f = S.f; if (!f) return;
+    f.colorPicked = false; // saved: the colour question starts afresh
     // Words the server changed (signs it cannot keep): the field now shows what was really saved, with a calm note under the question.
     for (const k of ["name", "brandName", "message", "prizes"]) {
       const kept = keptOf(k); if (kept === undefined) continue;
       const typed = qNorm(k, f[k]);
-      if (typed !== kept) { f[k] = kept; if (typed) S.qnote[k] = kept ? `Saved as “${k === "prizes" ? kept.split("\n").join(", ") : kept}”: some signs cannot be used here, so they were left out.` : "Not saved: signs alone cannot be used here. Please use letters or numbers."; }
+      if (typed !== kept) { f[k] = kept; if (typed) S.qnote[k] = kept ? `Saved as “${k === "prizes" ? kept.split("\n").join(", ") : kept}”: ${qReason(k, typed, kept)}.` : "Not saved: signs alone cannot be used here. Please use letters or numbers."; }
     }
     S.fBase = JSON.parse(JSON.stringify(f));
   };
@@ -114,9 +115,17 @@
     if (/valid email address/i.test(m)) return "email";
     if (/valid mobile number/i.test(m)) return "phone";
     if (/days ahead|within 365 days of the payment/i.test(m)) return "day";
-    if (/number of people|people already on the list|demo game is for up to/i.test(m)) return "cap";
+    if (/number of people|people already on the list|demo game is for up to|pack allows up to|payment covers up to/i.test(m)) return "cap";
     if (/start time|day and time|date and time/i.test(m)) { const f = S.f || {}, today = (() => { const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; })(); return !f.day || f.day < today ? "day" : "time"; }
     return "";
+  };
+  /** The real reason the server changed a text: spaces joined, cut to its length, or signs left out (prizes: line by line). */
+  const qReason = (k, typed, kept) => {
+    const one = (t, kk) => { const sp = t.replace(/\s+/g, " ").trim(); if (sp === kk) return "extra spaces were joined"; if (kk.length < sp.length && sp.startsWith(kk)) return `it was cut to ${kk.length} characters`; return "some signs cannot be used here, so they were left out"; };
+    if (k !== "prizes") return one(typed, kept);
+    const a = typed.split("\n"), b = kept.split("\n"), why = [];
+    a.forEach((t, i) => { if (b[i] !== undefined && t !== b[i]) { const w = one(t, b[i]); if (!why.includes(w)) why.push(w); } });
+    return why.length ? why.join("; ") : "some signs cannot be used here, so they were left out";
   };
   const qLines = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean);
   const qNorm = (k, v) => (k === "prizes" ? qLines(v).join("\n") : typeof v === "string" ? v.trim() : v);
@@ -162,7 +171,7 @@
     if (S.step === 2) return `<h3>2 People</h3>${qLabel("cap", "How many people can register?")}<div class="zc-chips${qBadCls("cap")}" data-q="cap" role="group"${qAria("cap")}>${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div><label class="zc-lbl" for="f-cap">Or type a number</label><input class="zc-in${qBadCls("cap")}" id="f-cap" data-q="cap"${qAria("cap")} value="${esc(f.cap)}" inputmode="numeric" maxlength="5"><p class="zc-small">${BIGGER}</p><span class="zc-lbl">Who can register?</span><p class="zc-small"><b>Only the people on your ID list.</b> This game is by invitation. Each person registers once with just an ID. The list of entries closes at the time the game starts. Try it first: up to 10 people, no prizes.</p>${linkBlock()}${inviteBlock()}${hostsBlock()}`;
     if (S.step === 3) return `<h3>3 Time</h3><div class="zc-row">${field("f-day", "Date", f.day, 'type="date"')}${field("f-time", "Time (" + esc(tz.replace(/_/g, " ")) + ")", f.time, 'type="time"')}</div>${qLabel("mode", "How does the game start?")}<div class="zc-chips${qBadCls("mode")}" data-q="mode" role="group"${qAria("mode")}>${chip(f.mode === "auto", 'data-dmode="auto"', "The game starts by itself")}${chip(f.mode === "manual", 'data-dmode="manual"', "You start the game")}</div><p class="zc-small">${f.mode === "auto" ? "The game begins at the time you set. You do nothing. It can begin a few minutes after that time." : "The game waits for you. Press Start when you are ready. Registration closes then."} Pause and Resume stay with you and your Host.</p>`;
     if (S.step === 4) return `<h3>4 Prizes</h3>${field("f-winners", "Number of winners", f.winners, 'inputmode="numeric" maxlength="4"')}${qLabel("prizes", "Prize for each place, one per line (1st, 2nd, 3rd...)", "f-prizes")}<textarea class="zc-in${qBadCls("prizes")}" id="f-prizes" data-q="prizes"${qAria("prizes")} rows="5" maxlength="4000" placeholder="Smart watch&#10;Gift voucher&#10;Coffee mug">${esc(f.prizes)}</textarea><p class="zc-small">One entry cannot win twice. If there are fewer entries than winners, every entry wins.</p>`;
-    if (S.step === 5) return `<h3>5 Brand and Breaks</h3>${field("f-bn", "Company or brand name (optional)", f.brandName, 'maxlength="40"')}${qLabel("brandColor", "Brand colour")}<div class="zc-chips${qBadCls("brandColor")}" data-q="brandColor" role="group"${qAria("brandColor")}>${COLORS.map((c) => `<button type="button" class="zc-chip${f.brandColor === c ? " on" : ""}" data-color="${c}" aria-label="Colour ${c}" style="min-height:44px;min-width:44px"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${c}"></span></button>`).join("")}</div>${field("f-msg", "A short message while people wait (optional)", f.message, 'maxlength="80"')}<p class="zc-small">There are no breaks in a Lucky Draw: people register, wait, and see the result.</p>`;
+    if (S.step === 5) return `<h3>5 Brand and Breaks</h3>${field("f-bn", "Company or brand name (optional)", f.brandName, 'maxlength="40"')}${qLabel("brandColor", "Brand colour")}<div class="zc-chips${qBadCls("brandColor")}" data-q="brandColor" role="group"${qAria("brandColor")}>${chip(!f.brandColor, 'data-color=""', "No colour")}${COLORS.map((c) => `<button type="button" class="zc-chip${f.brandColor === c ? " on" : ""}" data-color="${c}" aria-label="Colour ${c}" style="min-height:44px;min-width:44px"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${c}"></span></button>`).join("")}</div>${field("f-msg", "A short message while people wait (optional)", f.message, 'maxlength="80"')}<p class="zc-small">There are no breaks in a Lucky Draw: people register, wait, and see the result.</p>`;
     const sm = S.sum || {}, ps = f.prizes.split("\n").map((x) => x.trim()).filter(Boolean);
     return `<h3>6 Check and publish</h3><div class="zc-block"><p><b>${esc(f.name || sm.id)}</b></p><p class="zc-small">${esc(f.idKind === "email" ? "Email ID" : "Employee ID")} · up to ${typeof f.cap === "number" ? f.cap.toLocaleString("en-IN") : esc(f.cap)} people · ${esc(f.winners)} winner${f.winners == 1 ? "" : "s"}${ps.length ? " · " + esc(ps.join(", ")) : ""} · ${f.mode === "auto" ? "the game starts by itself" : "you start the game"}${f.who === "list" ? " · only the people on your ID list" : ""}</p><p class="zc-small">Draw time: ${esc(fmt(new Date(`${f.day}T${f.time}`).getTime()))}${f.mode === "auto" ? " (the game can begin a few minutes later)" : ""}</p></div>
       ${field("f-email", "Your e-mail (the result is sent here)", f.email, 'type="email" autocomplete="email"')}${field("f-phone", "Your mobile number", f.phone, 'type="tel" inputmode="tel" autocomplete="tel"')}<div id="k1"></div>
@@ -234,7 +243,10 @@
     else if (Number(f.cap) > MAX_SIZE) bad.push(["cap", "Please choose 10,000 people or fewer. " + BIGGER]);
     if (!Number.isFinite(startMs)) bad.push([!f.day || !Number.isFinite(new Date(`${f.day}T00:00`).getTime()) ? "day" : "time", "Pick the date and time of the draw."]);
     if (!whole(f.winners)) bad.push(["winners", "Please type the number of winners as a whole number, 1 or more."]);
-    if (f.colorPicked && !f.brandName) bad.push(["brandColor", "Add the company name to use this colour."]);
+    if (qLines(f.prizes).some((l) => !l.replace(/[<>`]/g, "").trim())) bad.push(["prizes", "Please write each prize in letters or numbers: a line of signs alone cannot be saved."]);
+    // the colour asks for a name only while a colour the person chose is on and the name is empty; "No colour", emptying the name of a saved brand, or a Save starts it afresh
+    if (f.brandColor && f.colorPicked && !f.brandName) bad.push(["brandColor", "Add the company name to use this colour."]);
+    if (f.brandName && !f.brandColor) bad.push(["brandColor", "Choose a colour for the company name."]);
     if (bad.length) throw Object.assign(fieldErr(bad[0][0], bad[0][1]), { all: bad });
     const cap = Number(f.cap), winners = Number(f.winners);
     if (!eid) { // the draft is made first; its id is kept only once it exists (a refused first Save never leaves the page waiting on a game that is not there)
@@ -310,7 +322,8 @@
     document.querySelectorAll("input[data-q],textarea[data-q]").forEach((x) => { const k = x.dataset.q, go = () => qClear(k); x.addEventListener("input", go); x.addEventListener("change", go); });
     document.querySelectorAll("[data-cap]").forEach((b) => (b.onclick = () => { readStep(); if (S.f.cap !== Number(b.dataset.cap)) qClear("cap"); if (window.CBFunnel) CBFunnel.report("size_chosen", { size: Number(b.dataset.cap) || undefined }); S.f.cap = Number(b.dataset.cap); paint(); }));
     document.querySelectorAll("[data-dmode]").forEach((b) => (b.onclick = () => { readStep(); if (S.f.mode !== b.dataset.dmode) qClear("mode"); S.f.mode = b.dataset.dmode; paint(); }));
-    document.querySelectorAll("[data-color]").forEach((b) => (b.onclick = () => { readStep(); if (S.f.brandColor !== b.dataset.color) { qClear("brandColor"); S.f.colorPicked = true; } S.f.brandColor = b.dataset.color; paint(); }));
+    document.querySelectorAll("[data-color]").forEach((b) => (b.onclick = () => { readStep(); const c = b.dataset.color || ""; if (S.f.brandColor !== c) { qClear("brandColor"); S.f.colorPicked = !!c; } S.f.brandColor = c; paint(); }));
+    { const bn = $("f-bn"); if (bn) bn.addEventListener("input", () => { if (!bn.value.trim() && S.f) S.f.colorPicked = false; }); } // the name emptied: no brand is wanted (a colour chosen after this asks for the name again)
     on("back", () => { readStep(); S.step -= 1; S.err = ""; paint(); });
     on("next", async () => { readStep(); if (S.busy) return; S.busy = true; S.err = ""; try { await save(); S.note = "Saved."; const n = S.step; S.step += 1; await load(); qSaved(n); } catch (e) { return failSave(e); } S.busy = false; paint(); });
     const k1 = $("k1");

@@ -196,3 +196,85 @@ describe("audit A round 1: no false Completed, no silent change", () => {
     expect(p.$(".zc-qm-bad")).toBeNull();
   });
 });
+
+// Audit B round 2 (5 Dec 2026): a colour tapped once never blocks Save or Publish for good; sizes above 10,000 are crossed and nothing is saved;
+// the note gives the real reason; a prize of signs alone is crossed; the Co-host start-up words have no tick box. Probes R2-1a..c failed on 89b0689.
+const summary = async (o: O, id: string) => o.json(await o.api("GET", `/api/z/${id}/summary`, undefined, o.token));
+describe("audit B round 2", () => {
+  test("R2-1a: tap a colour, then No colour: Save goes through", async () => {
+    const o = await organizer(); await draft(o, "QB-1A");
+    const p = await consolePage(o, "/zc.html?e=QB-1A"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    p.click('[data-color="#B3261E"]'); p.click('[data-color=""]');
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    expect(p.$(".zc-qm-bad")).toBeNull();
+  });
+
+  test("R2-1b: remove a saved brand (a colour tapped, then the name emptied): Save goes through and the brand is gone", async () => {
+    const o = await organizer(); await draft(o, "QB-1B");
+    expect((await o.api("PATCH", "/api/z/QB-1B/settings", { brand: { name: "Acme", color: "#B3261E" } }, o.token)).status).toBe(200);
+    const p = await consolePage(o, "/zc.html?e=QB-1B"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    expect(p.$("#f-bn").value).toBe("Acme");
+    p.click('[data-color="#1B7F5C"]'); type(p, "#f-bn", "");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    expect((await summary(o, "QB-1B")).brand ?? null).toBeNull();
+  });
+
+  test("R2-1c: a new draw with a colour tapped by mistake, then No colour, publishes", async () => {
+    const o = await organizer();
+    const p = await consolePage(o, "/zc.html?new=1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    p.click('[data-color="#6A1B9A"]'); p.click('[data-color=""]');
+    await toStep(p, 6, /Your e-mail/);
+    type(p, "#f-email", "boss@acme.com"); type(p, "#f-phone", "9876543210");
+    p.click("#pub"); await p.waitFor((t) => /Share this link/.test(t), 15000);
+  });
+
+  test("R2-1d: a colour with an empty name is still refused, with the mark (new draw)", async () => {
+    const o = await organizer();
+    const p = await consolePage(o, "/zc.html?new=1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    p.click('[data-color="#6A1B9A"]');
+    await saveAndWait(p, () => !!p.$("#qbad-brandColor"));
+    expect(mark(p, "brandColor")).toBe("bad");
+    expect(p.$("#qbad-brandColor").textContent).toBe("Add the company name to use this colour.");
+  });
+
+  test("R2-2: a size of 10001 or 99999 is crossed and nothing is saved", async () => {
+    const o = await organizer(); await draft(o, "QB-2");
+    const p = await consolePage(o, "/zc.html?e=QB-2"); await p.waitFor((t) => /Name of the draw/.test(t));
+    for (const v of ["10001", "99999"]) {
+      await toStep(p, 2, /How many people can register/);
+      type(p, "#f-cap", v);
+      await saveAndWait(p, () => !!p.$("#qbad-cap"));
+      expect(p.$("#qbad-cap").textContent).toContain("Please choose 10,000 people or fewer.");
+      expect(p.$("#f-cap").value).toBe(v);
+      expect((await summary(o, "QB-2")).limit).toBe(100);
+    }
+  });
+
+  test("R2-3: the note says the real reason; a prize line of signs alone is crossed", async () => {
+    const o = await organizer(); await draft(o, "QB-3");
+    const p = await consolePage(o, "/zc.html?e=QB-3"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 4, /Number of winners/);
+    type(p, "#f-winners", "2"); type(p, "#f-prizes", "Watch\n<<>>");
+    await saveAndWait(p, () => !!p.$("#qbad-prizes"));
+    expect(p.$("#qbad-prizes").textContent).toContain("a line of signs alone cannot be saved");
+    type(p, "#f-prizes", "Watch\n" + "X".repeat(90));
+    await saveAndWait(p, () => /Brand colour/.test(p.text()));
+    await toStep(p, 4, /Number of winners/);
+    expect(p.$("#qnote-prizes").textContent).toContain("it was cut to 80 characters");
+    await toStep(p, 5, /Brand colour/);
+    type(p, "#f-msg", "Hi  there");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    await toStep(p, 5, /Brand colour/);
+    expect(p.$("#qnote-message").textContent).toBe("Saved as “Hi there”: extra spaces were joined.");
+  });
+
+  test("R2-7: the Co-host start-up words have no tick box", () => {
+    const w = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "../../edge/src/worker.ts"), "utf8");
+    expect(w).not.toContain("Please tick the box");
+    expect(w).toContain('COHOST_ACCEPT_FIRST = "Welcome! Your Co-host role just needs to be accepted first. Once it is, this page opens for you."');
+  });
+});

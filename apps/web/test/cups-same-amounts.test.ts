@@ -72,9 +72,15 @@ describe("the console offers no size above 10,000", () => {
     expect(Math.max(...LIMITS)).toBe(10000); expect(MAX).toBe(10000);
     for (const bad of ["1,00,000", "100,000", "100000"]) expect([bad, zc.includes(bad)]).toEqual([bad, false]);
   });
-  test("the typed size is capped at the same number, in the field and when saving", () => {
-    expect(zc).toContain('maxlength="5"'); expect(zc).toContain("Math.min(MAX_SIZE, Math.floor(Number(v(\"f-cap\")))");
-    expect(zc.match(/Math\.min\(MAX_SIZE, f\.cap\)/g)!.length).toBe(2);
+  // 1.6.1 (owner rule 5 Dec 2026: a wrong entry is never changed silently): a typed size above the same number is no longer clamped; Save refuses it with
+  // "Please recheck" on the size question and sends nothing. The page test is in question-marks.test.ts ("10001 and 99999 ... nothing is saved").
+  test("a typed size above the same number is refused at Save, before anything is sent", () => {
+    expect(zc).toContain('maxlength="5"');
+    expect(zc).toMatch(/else if \(Number\(f\.cap\) > MAX_SIZE\) bad\.push\(\["cap", "Please choose 10,000 people or fewer\. " \+ BIGGER\]\)/);
+    const save = zc.slice(zc.indexOf("async function save()"), zc.indexOf("async function save()") + 4000);
+    expect(save.indexOf("if (bad.length) throw")).toBeGreaterThan(0);
+    expect(save.indexOf("if (bad.length) throw")).toBeLessThan(save.indexOf("await api(")); // refused before any call
+    expect(zc).not.toMatch(/Math\.min\(MAX_SIZE/); // no silent clamp left anywhere
   });
   test("a larger group is invited to get in touch, gently, with no we, our or us", () => {
     const line = /const BIGGER = "([^"]+)"/.exec(zc)![1]!;
