@@ -59,16 +59,16 @@
     if (eid && !S.sum) load().then(after, after); else after();
   };
   /** A Save went through: every answer it sent is the saved one now; the steps up to this one are done. */
-  const qSaved = (n) => {
+  const qSaved = (n, hadBrand) => {
     for (let i = 1; i <= n; i++) S.done[i] = 1; S.bad = {}; S.qnote = {};
     const f = S.f; if (!f) return;
-    f.colorPicked = false; // saved: the colour question starts afresh
     // Words the server changed (signs it cannot keep): the field now shows what was really saved, with a calm note under the question.
     for (const k of ["name", "brandName", "message", "prizes"]) {
       const kept = keptOf(k); if (kept === undefined) continue;
       const typed = qNorm(k, f[k]);
       if (typed !== kept) { f[k] = kept; if (typed) S.qnote[k] = kept ? `Saved as “${k === "prizes" ? kept.split("\n").join(", ") : kept}”: ${qReason(k, typed, kept)}.` : "Not saved: signs alone cannot be used here. Please use letters or numbers."; }
     }
+    if (hadBrand && !(S.sum && S.sum.brand)) { f.brandColor = ""; S.qnote.brandColor = "Brand removed."; } // the saved brand is gone: the colour row says so
     S.fBase = JSON.parse(JSON.stringify(f));
   };
 
@@ -93,7 +93,7 @@
       name: s.name || "", idKind: s.idKind === "email" ? "email" : "emp", cap: s.limit || 100, who: "list", family: !!(s.invites && s.invites.on),
       day: `${dt.getFullYear()}-${two(dt.getMonth() + 1)}-${two(dt.getDate())}`, time: `${two(dt.getHours())}:${two(dt.getMinutes())}`,
       winners: d.winners || 1, prizes: (d.prizes || []).join("\n"), mode: d.mode || "auto",
-      brandName: (s.brand && s.brand.name) || "", brandColor: (s.brand && s.brand.color) || COLORS[0], message: (s.opening && s.opening[0] && s.opening[0].title) || "",
+      brandName: (s.brand && s.brand.name) || "", brandColor: (s.brand && s.brand.color) || "", /* 1.6.1: no saved brand shows "No colour" (the row always shows what the server keeps) */ message: (s.opening && s.opening[0] && s.opening[0].title) || "",
       email: (S.who && S.who.email) || "", phone: "",
     };
   }
@@ -101,6 +101,7 @@
      a maroon "Please recheck" with one line saying what to fix, only after a Save found it wrong (never before the person has tried). Changing the answer clears it. */
   const QSTEP = { name: 1, cap: 2, day: 3, time: 3, mode: 3, winners: 4, prizes: 4, brandName: 5, brandColor: 5, message: 5, email: 6, phone: 6 };
   const QID = { "f-name": "name", "f-day": "day", "f-time": "time", "f-winners": "winners", "f-prizes": "prizes", "f-bn": "brandName", "f-msg": "message", "f-email": "email", "f-phone": "phone" };
+  const ADD_NAME = "Add the company name to use this colour.";
   const fieldErr = (field, msg) => Object.assign(new Error(msg), { field });
   /** Which question a refused Save is about: the field the page named, else read from the words of the answer. */
   const qField = (e) => {
@@ -115,17 +116,25 @@
     if (/valid email address/i.test(m)) return "email";
     if (/valid mobile number/i.test(m)) return "phone";
     if (/days ahead|within 365 days of the payment/i.test(m)) return "day";
-    if (/number of people|people already on the list|demo game is for up to|pack allows up to|payment covers up to/i.test(m)) return "cap";
+    if (/number of people|people already on the list|demo game is for up to|pack allows up to/i.test(m)) return "cap";
     if (/start time|day and time|date and time/i.test(m)) { const f = S.f || {}, today = (() => { const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; })(); return !f.day || f.day < today ? "day" : "time"; }
     return "";
   };
   /** The real reason the server changed a text: spaces joined, cut to its length, or signs left out (prizes: line by line). */
   const qReason = (k, typed, kept) => {
-    const one = (t, kk) => { const sp = t.replace(/\s+/g, " ").trim(); if (sp === kk) return "extra spaces were joined"; if (kk.length < sp.length && sp.startsWith(kk)) return `it was cut to ${kk.length} characters`; return "some signs cannot be used here, so they were left out"; };
-    if (k !== "prizes") return one(typed, kept);
+    const one = (t, kk) => { // every reason that happened: spaces joined, signs left out, cut to its length
+      const why = [], sp = t.replace(/\s+/g, " ").trim(); if (sp !== t.trim()) why.push("extra spaces were joined");
+      let a = 0, b = 0, skipped = false; while (a < sp.length && b < kk.length) { if (sp[a] === kk[b]) { a++; b++; } else { skipped = true; a++; } }
+      const tail = sp.slice(a), cut = b >= kk.length && /[\p{L}\p{N}]/u.test(tail);
+      if (skipped || b < kk.length || (tail && !cut)) why.push("some signs cannot be used here, so they were left out");
+      if (cut) why.push(`it was cut to ${kk.length} characters`);
+      return why;
+    };
+    const list = (w) => (w.length ? w.join(" and ") : "some signs cannot be used here, so they were left out");
+    if (k !== "prizes") return list(one(typed, kept));
     const a = typed.split("\n"), b = kept.split("\n"), why = [];
-    a.forEach((t, i) => { if (b[i] !== undefined && t !== b[i]) { const w = one(t, b[i]); if (!why.includes(w)) why.push(w); } });
-    return why.length ? why.join("; ") : "some signs cannot be used here, so they were left out";
+    a.forEach((t, i) => { if (b[i] !== undefined && t !== b[i]) { for (const w of one(t, b[i])) if (!why.includes(w)) why.push(w); } });
+    return list(why);
   };
   const qLines = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean);
   const qNorm = (k, v) => (k === "prizes" ? qLines(v).join("\n") : typeof v === "string" ? v.trim() : v);
@@ -133,7 +142,7 @@
   const keptOf = (k) => {
     const s = S.sum; if (!s) return undefined; const d = s.draw || {};
     if (k === "name") return s.name || ""; if (k === "brandName") return (s.brand && s.brand.name) || ""; if (k === "brandColor") return s.brand ? s.brand.color : null;
-    if (k === "message") return (s.opening && s.opening[0] && s.opening[0].title) || ""; if (k === "prizes") return (d.prizes || []).join("\n");
+    if (k === "message") return (s.opening && s.opening[0] && s.opening[0].title) || ""; if (k === "prizes") return (d.prizes || []).map((x) => String(x).trim()).join("\n");
     if (k === "cap") return s.limit; if (k === "winners") return d.winners; if (k === "mode") return d.mode;
     return undefined;
   };
@@ -160,7 +169,8 @@
   const qFocus = (k) => {
     const w = document.getElementById("qbad-" + k); if (!w) return;
     try { if (w.scrollIntoView) w.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) { /* not every browser */ }
-    const t = document.querySelector(`input[data-q="${k}"],textarea[data-q="${k}"]`) || document.querySelector(`[data-q="${k}"] button`);
+    const t = k === "brandColor" ? (S.bad.brandColor === ADD_NAME ? document.getElementById("f-bn") : document.querySelector('[data-q="brandColor"] button[data-color]:not([data-color=""])')) // the control that fixes it: the name, or a colour
+      : document.querySelector(`input[data-q="${k}"],textarea[data-q="${k}"]`) || document.querySelector(`[data-q="${k}"] button`);
     if (t && t.focus) { try { t.focus(); } catch (e) { /* not focusable here */ } }
   };
   const stepNav = () => `<nav class="zc-chips" aria-label="Steps">${STEPS.map((n, i) => chip(S.step === i + 1, `data-step="${i + 1}"`, `${i + 1} ${n}${qHead(i + 1)}`)).join("")}</nav>`;
@@ -244,8 +254,8 @@
     if (!Number.isFinite(startMs)) bad.push([!f.day || !Number.isFinite(new Date(`${f.day}T00:00`).getTime()) ? "day" : "time", "Pick the date and time of the draw."]);
     if (!whole(f.winners)) bad.push(["winners", "Please type the number of winners as a whole number, 1 or more."]);
     if (qLines(f.prizes).some((l) => !l.replace(/[<>`]/g, "").trim())) bad.push(["prizes", "Please write each prize in letters or numbers: a line of signs alone cannot be saved."]);
-    // the colour asks for a name only while a colour the person chose is on and the name is empty; "No colour", emptying the name of a saved brand, or a Save starts it afresh
-    if (f.brandColor && f.colorPicked && !f.brandName) bad.push(["brandColor", "Add the company name to use this colour."]);
+    // the colour row always shows what the server will keep: a colour needs a name, a name needs a colour, "No colour" means no brand
+    if (f.brandColor && !f.brandName) bad.push(["brandColor", ADD_NAME]); // a colour with no name is never dropped silently
     if (f.brandName && !f.brandColor) bad.push(["brandColor", "Choose a colour for the company name."]);
     if (bad.length) throw Object.assign(fieldErr(bad[0][0], bad[0][1]), { all: bad });
     const cap = Number(f.cap), winners = Number(f.winners);
@@ -322,10 +332,14 @@
     document.querySelectorAll("input[data-q],textarea[data-q]").forEach((x) => { const k = x.dataset.q, go = () => qClear(k); x.addEventListener("input", go); x.addEventListener("change", go); });
     document.querySelectorAll("[data-cap]").forEach((b) => (b.onclick = () => { readStep(); if (S.f.cap !== Number(b.dataset.cap)) qClear("cap"); if (window.CBFunnel) CBFunnel.report("size_chosen", { size: Number(b.dataset.cap) || undefined }); S.f.cap = Number(b.dataset.cap); paint(); }));
     document.querySelectorAll("[data-dmode]").forEach((b) => (b.onclick = () => { readStep(); if (S.f.mode !== b.dataset.dmode) qClear("mode"); S.f.mode = b.dataset.dmode; paint(); }));
-    document.querySelectorAll("[data-color]").forEach((b) => (b.onclick = () => { readStep(); const c = b.dataset.color || ""; if (S.f.brandColor !== c) { qClear("brandColor"); S.f.colorPicked = !!c; } S.f.brandColor = c; paint(); }));
-    { const bn = $("f-bn"); if (bn) bn.addEventListener("input", () => { if (!bn.value.trim() && S.f) S.f.colorPicked = false; }); } // the name emptied: no brand is wanted (a colour chosen after this asks for the name again)
+    document.querySelectorAll("[data-color]").forEach((b) => (b.onclick = () => { readStep(); const c = b.dataset.color || ""; if (S.f.brandColor !== c) qClear("brandColor"); S.f.brandColor = c; paint(); }));
+    { const bn = $("f-bn"); if (bn) bn.addEventListener("input", () => { // the name typed: the "add the company name" cross goes; the name of a saved brand emptied: the brand is being removed, so the row shows No colour
+      if (!S.f) return;
+      if (bn.value.trim()) { if (S.bad.brandColor === ADD_NAME) qClear("brandColor"); return; }
+      if (S.sum && S.sum.brand && S.f.brandColor) { S.f.brandColor = ""; qClear("brandColor"); document.querySelectorAll("[data-color]").forEach((b) => { const on = (b.dataset.color || "") === ""; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
+    }); }
     on("back", () => { readStep(); S.step -= 1; S.err = ""; paint(); });
-    on("next", async () => { readStep(); if (S.busy) return; S.busy = true; S.err = ""; try { await save(); S.note = "Saved."; const n = S.step; S.step += 1; await load(); qSaved(n); } catch (e) { return failSave(e); } S.busy = false; paint(); });
+    on("next", async () => { readStep(); if (S.busy) return; S.busy = true; S.err = ""; try { const hadBrand = !!(S.sum && S.sum.brand); await save(); S.note = "Saved."; const n = S.step; S.step += 1; await load(); qSaved(n, hadBrand); } catch (e) { return failSave(e); } S.busy = false; paint(); });
     const k1 = $("k1");
     if (k1 && window.CBConsent) { k1.innerHTML = CBConsent.html("K1"); CBConsent.wire($("app"), "K1", S.k1); }
     on("pub", async () => {

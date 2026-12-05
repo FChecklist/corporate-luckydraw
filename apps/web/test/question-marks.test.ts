@@ -116,7 +116,7 @@ describe("audit A round 1: no false Completed, no silent change", () => {
     expect(mark(p, "winners")).toBe("bad");
     type(p, "#f-winners", "1");
     await toStep(p, 5, /Brand colour/);
-    type(p, "#f-bn", "Acme"); type(p, "#f-msg", "Welcome all");
+    p.click('[data-color="#0B3D91"]'); type(p, "#f-bn", "Acme"); type(p, "#f-msg", "Welcome all");
     await saveAndWait(p, () => /Your e-mail/.test(p.text()));
     await toStep(p, 5, /Brand colour/);
     expect(p.$("#f-bn").value).toBe("Acme"); expect(p.$("#f-msg").value).toBe("Welcome all");
@@ -144,7 +144,7 @@ describe("audit A round 1: no false Completed, no silent change", () => {
     const o = await organizer(); await draft(o, "QA-5");
     const p = await consolePage(o, "/zc.html?e=QA-5"); await p.waitFor((t) => /Name of the draw/.test(t));
     await toStep(p, 5, /Brand colour/);
-    type(p, "#f-bn", "&&&");
+    p.click('[data-color="#0B3D91"]'); type(p, "#f-bn", "&&&");
     await saveAndWait(p, () => !!p.$("#qbad-brandName"));
     expect(mark(p, "brandName")).toBe("bad");
     type(p, "#f-bn", "Acme"); type(p, "#f-msg", "A");
@@ -169,7 +169,7 @@ describe("audit A round 1: no false Completed, no silent change", () => {
     const o = await organizer(); await draft(o, "QA-7");
     const p = await consolePage(o, "/zc.html?e=QA-7"); await p.waitFor((t) => /Name of the draw/.test(t));
     await toStep(p, 5, /Brand colour/);
-    type(p, "#f-bn", "AT&T");
+    p.click('[data-color="#0B3D91"]'); type(p, "#f-bn", "AT&T");
     await saveAndWait(p, () => /Your e-mail/.test(p.text()));
     await toStep(p, 5, /Brand colour/);
     expect(p.$("#f-bn").value).toBe("ATT");
@@ -276,5 +276,71 @@ describe("audit B round 2", () => {
     const w = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "../../edge/src/worker.ts"), "utf8");
     expect(w).not.toContain("Please tick the box");
     expect(w).toContain('COHOST_ACCEPT_FIRST = "Welcome! Your Co-host role just needs to be accepted first. Once it is, this page opens for you."');
+  });
+});
+
+// Audit C round 3 (5 Dec 2026): the colour row always shows what the server will keep. R3-1..R3-5 failed on 435d8f6.
+const colourOn = (p: Page) => (p.$('[data-q="brandColor"] .zc-chip.on') as any)?.dataset.color ?? null;
+describe("audit C round 3", () => {
+  test("R3-1: new draw shows No colour; red tapped, a letter typed and erased, Save -> the cross (not silent), focus on the name; typing the name clears it", async () => {
+    const o = await organizer();
+    const p = await consolePage(o, "/zc.html?new=1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    expect(colourOn(p)).toBe("");
+    p.click('[data-color="#B3261E"]'); type(p, "#f-bn", "A"); type(p, "#f-bn", "");
+    await saveAndWait(p, () => !!p.$("#qbad-brandColor"));
+    expect(p.$("#qbad-brandColor").textContent).toBe("Add the company name to use this colour.");
+    expect(p.win.document.activeElement.id).toBe("f-bn");
+    type(p, "#f-bn", "Acme");
+    expect(p.$("#qbad-brandColor")).toBeNull();
+  });
+
+  test("R3-2: after a refresh the colour row shows what is saved", async () => {
+    const o = await organizer(); await draft(o, "QC-2A"); await draft(o, "QC-2B");
+    expect((await o.api("PATCH", "/api/z/QC-2B/settings", { brand: { name: "Acme", color: "#B3261E" } }, o.token)).status).toBe(200);
+    const a = await consolePage(o, "/zc.html?e=QC-2A"); await a.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(a, 5, /Brand colour/); expect(colourOn(a)).toBe("");
+    const b = await consolePage(o, "/zc.html?e=QC-2B"); await b.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(b, 5, /Brand colour/); expect(colourOn(b)).toBe("#B3261E");
+  });
+
+  test("R3-3: removing a saved brand: the name emptied shows No colour; Save keeps no brand and says Brand removed.", async () => {
+    const o = await organizer(); await draft(o, "QC-3");
+    expect((await o.api("PATCH", "/api/z/QC-3/settings", { brand: { name: "Acme", color: "#B3261E" } }, o.token)).status).toBe(200);
+    const p = await consolePage(o, "/zc.html?e=QC-3"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    type(p, "#f-bn", "");
+    expect(colourOn(p)).toBe("");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    expect((await summary(o, "QC-3")).brand ?? null).toBeNull();
+    await toStep(p, 5, /Brand colour/);
+    expect(colourOn(p)).toBe("");
+    expect(p.$("#qnote-brandColor").textContent).toBe("Brand removed.");
+  });
+
+  test("R3-4: a prize cut at 80 characters that ends in a space shows Completed after the first Save", async () => {
+    const o = await organizer(); await draft(o, "QC-4");
+    const p = await consolePage(o, "/zc.html?e=QC-4"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 4, /Number of winners/);
+    type(p, "#f-prizes", "A".repeat(79) + " " + "B".repeat(10));
+    await saveAndWait(p, () => /Brand colour/.test(p.text()));
+    await toStep(p, 4, /Number of winners/);
+    expect(mark(p, "prizes")).toBe("ok");
+    expect(p.$("#qnote-prizes").textContent).toContain("it was cut to 79 characters");
+  });
+
+  test("R3-5: the note lists every reason", async () => {
+    const o = await organizer(); await draft(o, "QC-5");
+    const p = await consolePage(o, "/zc.html?e=QC-5"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    type(p, "#f-msg", "Hi  <there>");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    await toStep(p, 5, /Brand colour/);
+    expect(p.$("#qnote-message").textContent).toBe("Saved as “Hi there”: extra spaces were joined and some signs cannot be used here, so they were left out.");
+  });
+
+  test("R3-6: the 30-days comment sits right above TOO_FAR", () => {
+    const w: string = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "../../edge/src/worker.ts"), "utf8");
+    expect(w).toMatch(/\/\*\* A game that is not paid for yet can be set at most 30 days ahead[^\n]*\r?\nconst TOO_FAR = /);
   });
 });

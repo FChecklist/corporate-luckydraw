@@ -275,9 +275,9 @@ const GAP_MSG = "The gap between numbers can be 6, 9, 12 or 15 seconds.";
 /** NEW games use one speed, a new number every 12 seconds (the live site sets ONLY_12S="1"; B02, same rule as the housie game). Older games keep the speed they have; copying a game gives the copy 12. */
 export const ONLY_12S_MSG = "New games use one speed: a new number every 12 seconds.";
 export const only12 = (env: any): boolean => String(env?.ONLY_12S ?? "") === "1";
-/** A game that is not paid for yet can be set at most 30 days ahead; once it is paid, up to 365 days from the payment (the life of its credit; the server enforces both for the console, the API and an AI alike). */
 /** 1.6.1 (audit B, 5 Dec 2026): a Co-host who has not accepted the role yet is told so calmly (no tick box anywhere, owner wording rule). */
 const COHOST_ACCEPT_FIRST = "Welcome! Your Co-host role just needs to be accepted first. Once it is, this page opens for you.";
+/** A game that is not paid for yet can be set at most 30 days ahead; once it is paid, up to 365 days from the payment (the life of its credit; the server enforces both for the console, the API and an AI alike). */
 const TOO_FAR = "A game that is not paid for yet can be set at most 30 days ahead. Please pick a day within the next 30 days. Once it is paid you can move it to any day within 365 days of the payment.";
 const AFTER_PAID_WINDOW = (endMs: number) => `Pick a date on or before ${creditLastDay(endMs)}: a paid game can be moved to any day within 365 days of the payment.`;
 /** Settings and game creation may carry a brand logo (at most 30 KB decoded, about 40 KB as text). */
