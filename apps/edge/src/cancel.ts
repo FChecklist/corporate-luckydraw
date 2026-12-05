@@ -7,6 +7,7 @@
 // Nothing here may carry an AI link (mails.ts is the only place that builds those).
 import { zoneStamp, tzOfRow } from "./tz";
 import { creditExpiryMs, creditFromPayment, creditLastDay, mailTeam, NO_REFUND_LINE, restoreCreditUses, rs, teamEmails, type CreditRow } from "./credit";
+import { CONSOLE_CREDIT_REOPEN, MONEYPENNY_CREDIT_LINE } from "./console-words";
 import type { PayEnv } from "./pay";
 import type { D1 } from "./worker";
 
@@ -51,10 +52,22 @@ async function creditOfCancelled(db: D1, eid: string): Promise<CreditView | null
   return { id: made[0]?.id ?? back[0]!.credit_id, amountInr: total, expiresMs: Math.min(...made.map((c) => c.expires_ms), ...back.map((u) => u.exp)) };
 }
 
+/** 1.6.2 (owner rule 5 Dec 2026; console go-live gate, audit 047-A H2; ported from Housie 1.17.4 E1/E9): was this game paid through the console? The console's paid notice
+ *  (console-adapter.ts markPaid) writes kv paidby/<eid> with via "console", and the bridge keeps its own row in console_paid for the order. Either one is enough, WHATEVER the
+ *  PAY_VIA_CONSOLE flag says now: when such a game is cancelled before its start the console gives its money back as Moneypenny Credits, so the game must never be moved back to life. */
+export async function hasConsolePayment(db: D1, eid: string): Promise<boolean> {
+  const rec = await db.prepare("SELECT v FROM kv WHERE k=?").bind(`paidby/${eid}`).first<{ v: string }>();
+  try { if (rec && JSON.parse(rec.v)?.via === "console") return true; } catch { /* not a console note */ }
+  try { if (await db.prepare("SELECT 1 AS x FROM console_paid WHERE eid=? LIMIT 1").bind(eid).first()) return true; } catch { /* the bridge table is not there yet: no console order */ }
+  return false;
+}
+
 /** Can this game be cancelled right now, and what would it leave in the account? (GET /api/z/{id}/cancel-preview) */
-export async function cancelPreview(env: PayEnv, e: any, now: number): Promise<{ canCancel: boolean; reason?: string; paid: boolean; cancelled?: boolean; credit: { amountInr: number; expiresMs: number; id?: string } | null; rescheduleUntilMs?: number; canReschedule?: boolean; rescheduleReason?: string; moveUntilMs?: number; maxStartMs?: number }> {
+export async function cancelPreview(env: PayEnv, e: any, now: number): Promise<{ canCancel: boolean; reason?: string; paid: boolean; cancelled?: boolean; credit: { amountInr: number; expiresMs: number; id?: string } | null; rescheduleUntilMs?: number; canReschedule?: boolean; rescheduleReason?: string; moveUntilMs?: number; maxStartMs?: number; consoleCredit?: boolean; creditLine?: string }> {
   const paid = e.pack !== 0;
+  const con = paid && (await hasConsolePayment(env.DB, e.id)); // paid through the console: the console gives the money back as Moneypenny Credits, this game keeps none
   if (e.cancelled_ms) {
+    if (con) return { canCancel: false, reason: "This game is already cancelled.", paid, cancelled: true, credit: null, consoleCredit: true, creditLine: MONEYPENNY_CREDIT_LINE, rescheduleUntilMs: e.cancelled_ms, canReschedule: false, rescheduleReason: CONSOLE_CREDIT_REOPEN };
     const c = await creditOfCancelled(env.DB, e.id), rb = await reopenBlocker(env.DB, e, now);
     return { canCancel: false, reason: "This game is already cancelled.", paid, cancelled: true, credit: c, ...(paid ? { rescheduleUntilMs: (await paidWindowEndMs(env.DB, e.id)) ?? e.cancelled_ms + 365 * 86_400_000 } : {}), canReschedule: !rb.reason, ...(rb.reason ? { rescheduleReason: rb.reason } : { maxStartMs: rb.maxStartMs }) };
   }
@@ -62,7 +75,7 @@ export async function cancelPreview(env: PayEnv, e: any, now: number): Promise<{
   if (await env.DB.prepare("SELECT 1 AS x FROM draw WHERE eid=? AND freeze_ms IS NOT NULL AND drawn_ms IS NULL").bind(e.id).first()) return { canCancel: false, reason: "The draw has been started, so the list of entries is closed. The game cannot be cancelled until the winners are shown (a minute at most).", paid, credit: null }; // audit H-A: cancelling would void the result
   if (e.unplayed_ms) return { canCancel: false, reason: "This game did not start and is closed. You can create a new game like this one.", paid, credit: null };
   const c = await creditIfCancelled(env.DB, e.id); // a paid game: what was paid. Any game: credit that had been applied to it comes back
-  return { canCancel: true, paid, credit: c ? { amountInr: c.amountInr, expiresMs: c.expiresMs } : null, ...(paid && c ? { moveUntilMs: c.expiresMs } : {}) };
+  return { canCancel: true, paid, credit: c ? { amountInr: c.amountInr, expiresMs: c.expiresMs } : null, ...(paid && c ? { moveUntilMs: c.expiresMs } : {}), ...(con ? { consoleCredit: true, creditLine: MONEYPENNY_CREDIT_LINE } : {}) };
 }
 
 /**
@@ -95,6 +108,7 @@ export async function reopenGame(env: PayEnv, e: any, startRound: unknown, now: 
   const db = env.DB;
   const fail = (status: number, error: string, code: string) => ({ status, body: { error, code } });
   if (!e.cancelled_ms) return fail(409, "This game is not cancelled.", "not-cancelled");
+  if (e.pack !== 0 && (await hasConsolePayment(db, e.id))) return fail(409, CONSOLE_CREDIT_REOPEN, "console-credit"); // 1.6.2: its money already went back as Moneypenny Credits: never revived, whatever the flag says
   const rb = await reopenBlocker(db, e, now);
   if (rb.reason) return fail(409, rb.reason, e.pack === 0 ? "unpaid" : "credit-gone");
   if (typeof startRound !== "number" || !Number.isInteger(startRound) || startRound < 1) return fail(400, "Pick the new start date and time.", "start");
@@ -163,6 +177,7 @@ export async function cancelGame(env: PayEnv, e: any, now: number, by: string): 
     "Guests who open the link are told: This game was cancelled by the organizer. Their names and mobile numbers are deleted within 24 hours.",
     credit && e.pack !== 0
       ? `Your game is cancelled. ${credit.expiresMs <= now ? `The credit from your payment of ${rs(credit.amountInr)} lapsed on ${creditLastDay(credit.expiresMs)}, 365 days after the payment, so there is nothing left to use.` : `Your payment of ${rs(credit.amountInr)} stays as credit until ${creditLastDay(credit.expiresMs)}. Use it for your next game.`}${test ? " (This is a TEST game: nothing was really paid.)" : ""}\n\n${NO_REFUND_LINE}${credit.expiresMs <= now ? "" : `\n\nYou can also move this game to a new date until ${creditLastDay(credit.expiresMs)}: open it in your console and choose a new date. Your payment then stays with this game. If you use the credit for another game first, this game can no longer be moved.`}`
+      : e.pack !== 0 && (await hasConsolePayment(db, e.id)) ? `Your game is cancelled. ${MONEYPENNY_CREDIT_LINE}` // 1.6.2: paid through the console
       : e.pack !== 0 ? "Nothing was paid for this game through this service, so there is no credit." : "The game had not been paid for, so no money is involved.",
     ...(e.pack === 0 && credit ? [`The credit you had applied to this game (${rs(credit.amountInr)}) is back in your account, valid until ${creditLastDay(credit.expiresMs)}.`] : []),
   ];

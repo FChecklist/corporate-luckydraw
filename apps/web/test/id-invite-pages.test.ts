@@ -146,7 +146,8 @@ describe("no page of this game has a login, a payment or a chat of its own (owne
     const site = pub("site.js");
     expect(site).toMatch(/const CONSOLE_ONLY = true, HOME = "https:\/\/home\.corporatetambola\.com\/", CONSOLE = "https:\/\/console\.corporatetambola\.com\/"/);
     expect(site).toMatch(/function openLogin\(email\) \{\n\s+if \(CONSOLE_ONLY\) \{ location\.href = HOME; return; \}/);
-    expect(site).toMatch(/function openCheckout\(pack\) \{\n\s+if \(CONSOLE_ONLY\) \{ location\.href = CONSOLE; return; \}/);
+    // 1.6.2: openCheckout's FIRST statement always sends to the console (CONSOLE_ONLY is the constant true, asserted above), so the own-checkout lines after it can never run
+    expect(site).toMatch(/function openCheckout\(pack\) \{\n\s+if \(CONSOLE_ONLY \|\| PAYVIA !== false\) \{ location\.href = CONSOLE; return; \}/);
   });
   test("only the three old pay pages load the payment provider, and no page has a password box or a chat widget", () => {
     const withProvider = files.filter((f) => /\.(html|js)$/.test(f) && /checkout\.razorpay\.com/.test(pub(f))); // common.js holds the old payment loader: it runs only from the old pay pages (answered with a 302 to the console behind PAY_VIA_CONSOLE) and from the gated checkout

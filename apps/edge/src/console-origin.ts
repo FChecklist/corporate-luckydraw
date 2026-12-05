@@ -1,11 +1,28 @@
 // Where the one console lives, and which of this game's own payment routes are sent there when PAY_VIA_CONSOLE=1 (docs/PAY_STEP.md, item 4 of "what each game must still do").
 // The bridge's own list covers /pay.html, /paylink.html, /paytest.html and the /api/z/<id>/(paylink|order|verify|pay|credit|apply-credit) and /api/(order|verify|credit) routes.
 // This game's other routes that start or show a payment are added here. Razorpay's own notice to the game (/api/payments/webhook) is NOT in the list: money already paid must still be recorded.
+import { legacyPayRedirect } from "./console-bridge/bridge";
+import { PAY_IN_CONSOLE } from "./console-words";
 export const CONSOLE_ORIGIN = "https://console.corporatetambola.com";
 export const LEGACY_PAY_EXTRA: RegExp[] = [
   /^\/(pay|paylink|paytest)$/, // the same pages without .html (Cloudflare Pages serves both spellings)
   /^\/paylink\/.+/, /^\/api\/(checkout|proforma)$/, /^\/api\/payments\/(test|paytest|verify|create|order)$/, /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/pay-with-credit$/, /^\/api\/paylink(\/.*)?$/,
 ];
+/**
+ * 1.6.2 (owner rule, 5 Dec 2026; audit S0575 / A-NEW-1001): with the go-live complete (effectiveFlag "1") every old pay page AND every old pay or order route of this game is turned away, fail closed.
+ * A page is sent (302) to the console, to the right game when the address names one. A program (/api/...) gets a short, gentle refusal it can show (410), never a redirect to an HTML page.
+ * Razorpay's own notice (/api/payments/webhook) is not in any list: money already paid must still be recorded. Null = not a pay route, or the go-live is not complete.
+ */
+export function legacyPayGate(req: Request, env: { PAY_VIA_CONSOLE?: string; CONSOLE_PUBKEYS?: string } | undefined | null): Response | null {
+  const flag = effectiveFlag(env);
+  const hit = legacyPayRedirect(req, { flag, consoleOrigin: CONSOLE_ORIGIN, extra: LEGACY_PAY_EXTRA });
+  if (!hit) return null;
+  const u = new URL(req.url), e = u.searchParams.get("e") || (u.pathname.match(/^\/api\/z\/([^/]+)\//) || [])[1] || "";
+  const to = CONSOLE_ORIGIN + "/" + (/^[A-Za-z0-9_-]{1,64}$/.test(e) ? "?game=luckydraw&eid=" + encodeURIComponent(e) : "");
+  if (!u.pathname.startsWith("/api/")) return new Response(null, { status: 302, headers: { location: to, "cache-control": "no-store" } });
+  return new Response(JSON.stringify({ error: PAY_IN_CONSOLE, code: "pay-in-console", console: to }), { status: 410, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+}
+
 // Login is only at home.corporatetambola.com. The old sign-in page is sent there unless it is the console hand-off landing (it carries a one-time ?t= token AND go=console).
 export const HOME_ORIGIN = "https://home.corporatetambola.com";
 

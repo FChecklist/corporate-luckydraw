@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "date": "2026-12-05",
-  "title": "Every question in the organizer steps shows Completed (dark blue) or Please recheck (maroon) with what to fix",
+  "title": "Every game is paid only through the console",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

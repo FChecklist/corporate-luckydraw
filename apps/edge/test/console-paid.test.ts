@@ -134,9 +134,10 @@ describe("old payment and login routes go to the console and to home, behind a f
     expect(signinRedirect(req("/signin?foo=1"), "1")!.status).toBe(302);
     expect(signinRedirect(req("/signin.html?t=" + "a1".repeat(24) + "&go=console&e=AB-12"), "1")).toBeNull();
   });
-  test("through the Worker with the flag on, an old pay route answers 302 and the data stays", async () => {
+  test("through the Worker with the flag on, an old pay route answers 410 with the console line (1.6.2: a program gets a refusal it can show, not a page) and the data stays", async () => {
     const g = await game("flag1@acme.com", { id: "FL-1" });
-    const r = await call(T, "POST", "/api/checkout", { eid: "FL-1" }, g.key, { PAY_VIA_CONSOLE: "1" }); expect(r.status).toBe(302); expect(r.headers.get("location")).toBe(CONSOLE_ORIGIN + "/");
+    const r = await call(T, "POST", "/api/checkout", { eid: "FL-1" }, g.key, { PAY_VIA_CONSOLE: "1" }); expect(r.status).toBe(410); expect(await j(r)).toMatchObject({ code: "pay-in-console", console: CONSOLE_ORIGIN + "/" });
+    const page = await call(T, "GET", "/pay.html?e=FL-1", undefined, undefined, { PAY_VIA_CONSOLE: "1" }); expect(page.status).toBe(302); expect(page.headers.get("location")).toBe(CONSOLE_ORIGIN + "/?game=luckydraw&eid=FL-1");
     expect((await call(T, "GET", "/api/z/FL-1/summary", undefined, g.key, { PAY_VIA_CONSOLE: "1" })).status).toBe(200);
   });
 });
