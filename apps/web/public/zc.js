@@ -24,7 +24,7 @@
   { const m = location.hash.match(/^#(?:host|cohost)=(cb[hc]_[0-9a-f]{48})$/); if (m) { secret = m[1]; ss.set("cbz-org", secret); history.replaceState(null, "", location.pathname + location.search); } }
   { const k = q.get("k"); if (k && /^cb[hca]_[0-9a-f]{48}$/.test(k)) { secret = k; ss.set("cbz-org", secret); q.delete("k"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q.toString() : "")); } }
   let eid = q.get("e") || "";
-  const S = { who: null, sum: null, step: 1, f: null, note: "", err: "", busy: false, list: null, k1: {}, k6: {}, hostLink: "", ctl: null, ctlErr: "", pp: null, ids: "" };
+  const S = { who: null, sum: null, step: 1, f: null, note: "", err: "", busy: false, list: null, k1: {}, k6: {}, hostLink: "", ctl: null, ctlErr: "", pp: null, ids: "", bad: {}, done: {}, fBase: null };
   const api = async (method, path, body) => {
     let r;
     try { r = await fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret }, body: body === undefined ? undefined : JSON.stringify(body) }); }
@@ -47,6 +47,16 @@
   const isDemo = () => !!(S.sum && (S.sum.demo || /^Demo: /.test(S.sum.name || "")));
   const frame = (inner) => `<div class="zc-frame">${bar()}<div class="zc-main">${isDemo() ? `<div class="zc-alert" role="status"><p><b>Demo.</b> Up to 10 people. No payment. Everything is deleted within 24 hours.</p></div>` : ""}${S.note ? `<div class="zc-alert" role="status"><p>${esc(S.note)}</p></div>` : ""}${S.err ? `<div class="zc-alert zc-alert-bad" role="alert"><p>${esc(S.err)}</p></div>` : ""}${inner}<p class="zc-small">${PRIVACY}</p></div></div>`;
   const fail = (e) => { S.err = e && e.message ? e.message : "Something went wrong. Please try again."; S.busy = false; if (eid && !S.sum) load().then(paint, paint); else paint(); };
+  /** A Save or Publish was refused: the question it is about gets the maroon mark and the line, its step opens, and the page goes to it. */
+  const failSave = (e) => {
+    const k = qField(e);
+    if (k && S.f) { S.bad[k] = e.message; S.step = QSTEP[k]; }
+    S.err = e && e.message ? e.message : "Something went wrong. Please try again."; S.busy = false;
+    const after = () => { paint(); if (k) qFocus(k); };
+    if (eid && !S.sum) load().then(after, after); else after();
+  };
+  /** A Save went through: every answer it sent is the saved one now; the steps up to this one are done. */
+  const qSaved = (n) => { for (let i = 1; i <= n; i++) S.done[i] = 1; S.bad = {}; S.fBase = S.f ? JSON.parse(JSON.stringify(S.f)) : null; };
 
   /* ---------------- sign in ---------------- */
   function signinView() {
@@ -73,15 +83,58 @@
       email: (S.who && S.who.email) || "", phone: "",
     };
   }
-  const stepNav = () => `<nav class="zc-chips" aria-label="Steps">${STEPS.map((n, i) => chip(S.step === i + 1, `data-step="${i + 1}"`, `${i + 1} ${n}`)).join("")}</nav>`;
-  const field = (id, label, val, attrs) => `<label class="zc-lbl" for="${id}">${label}</label><input class="zc-in" id="${id}" value="${esc(val)}" ${attrs || ""}>`;
+  /* 1.6.1 (owner, 5 Dec 2026): every question in the six steps says where it stands. A dark blue "Completed" once its step is saved and the answer is unchanged;
+     a maroon "Please recheck" with one line saying what to fix, only after a Save found it wrong (never before the person has tried). Changing the answer clears it. */
+  const QSTEP = { name: 1, cap: 2, day: 3, time: 3, mode: 3, winners: 4, prizes: 4, brandName: 5, brandColor: 5, message: 5, email: 6, phone: 6 };
+  const QID = { "f-name": "name", "f-day": "day", "f-time": "time", "f-winners": "winners", "f-prizes": "prizes", "f-bn": "brandName", "f-msg": "message", "f-email": "email", "f-phone": "phone" };
+  const fieldErr = (field, msg) => Object.assign(new Error(msg), { field });
+  /** Which question a refused Save is about: the field the page named, else read from the words of the answer. */
+  const qField = (e) => {
+    if (!e) return "";
+    if (e.field && QSTEP[e.field]) return e.field;
+    const m = String(e.message || "");
+    if (/prize/i.test(m)) return "prizes";
+    if (/winner/i.test(m)) return "winners";
+    if (/starts by itself/i.test(m)) return "mode";
+    if (/e-?mail/i.test(m)) return "email";
+    if (/mobile/i.test(m)) return "phone";
+    if (/number of people|people already on the list|demo game is for up to/i.test(m)) return "cap";
+    if (/start time|day and time|date and time/i.test(m)) { const f = S.f || {}, today = (() => { const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; })(); return !f.day || f.day < today ? "day" : "time"; }
+    return "";
+  };
+  const qDone = (k) => { const n = QSTEP[k]; if (!n || !S.f || !S.fBase || !S.done[n]) return false; const v = S.f[k]; if (v === undefined || v === null || v === "") return false; return JSON.stringify(v) === JSON.stringify(S.fBase[k]); };
+  const qMark = (k) => (S.bad[k] ? `<span class="zc-qm zc-qm-bad" data-qm="${k}"><span aria-hidden="true">&#10007;</span> Please recheck</span>` : qDone(k) ? `<span class="zc-qm zc-qm-ok" data-qm="${k}"><span aria-hidden="true">&#10003;</span> Completed</span>` : "");
+  const qWhy = (k) => (S.bad[k] ? `<span class="zc-qbad" id="qbad-${k}" role="alert">${esc(S.bad[k])}</span>` : "");
+  const qBadCls = (k) => (S.bad[k] ? " zc-qctl-bad" : "");
+  const badIn = (n) => Object.keys(S.bad).filter((k) => QSTEP[k] === n).length;
+  const qHead = (n) => { const c = badIn(n); return c ? ` <span class="zc-qm zc-qm-bad zc-qm-head" data-qn="${n}"><span aria-hidden="true">&#10007;</span> ${c} to recheck</span>` : ""; };
+  /** The label of a question with its mark beside it and, when Save found it wrong, the line saying what to fix. */
+  const qLabel = (k, label, forId) => `<span class="zc-lblrow">${forId ? `<label class="zc-lbl" for="${forId}">${label}</label>` : `<span class="zc-lbl">${label}</span>`}${qMark(k)}</span>${qWhy(k)}`;
+  /** The person changed this answer: the cross (and an old Completed) goes at once, without redrawing what they are typing. */
+  const qClear = (k) => {
+    if (!k) return;
+    const had = !!S.bad[k]; delete S.bad[k];
+    document.querySelectorAll(`[data-qm="${k}"]`).forEach((x) => x.remove());
+    const w = document.getElementById("qbad-" + k); if (w) w.remove();
+    document.querySelectorAll(`[data-q="${k}"]`).forEach((x) => x.classList.remove("zc-qctl-bad"));
+    if (had) { const n = QSTEP[k], h = document.querySelector(`[data-qn="${n}"]`); if (h) { const c = badIn(n); if (c) h.lastChild.textContent = ` ${c} to recheck`; else h.remove(); } }
+  };
+  /** After a refused Save: scroll to the question and put the cursor in it. */
+  const qFocus = (k) => {
+    const w = document.getElementById("qbad-" + k); if (!w) return;
+    try { if (w.scrollIntoView) w.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) { /* not every browser */ }
+    const t = document.querySelector(`input[data-q="${k}"],textarea[data-q="${k}"]`) || document.querySelector(`[data-q="${k}"] button`);
+    if (t && t.focus) { try { t.focus(); } catch (e) { /* not focusable here */ } }
+  };
+  const stepNav = () => `<nav class="zc-chips" aria-label="Steps">${STEPS.map((n, i) => chip(S.step === i + 1, `data-step="${i + 1}"`, `${i + 1} ${n}${qHead(i + 1)}`)).join("")}</nav>`;
+  const field = (id, label, val, attrs) => { const k = QID[id]; return k ? `${qLabel(k, label, id)}<input class="zc-in${qBadCls(k)}" id="${id}" data-q="${k}" value="${esc(val)}" ${attrs || ""}>` : `<label class="zc-lbl" for="${id}">${label}</label><input class="zc-in" id="${id}" value="${esc(val)}" ${attrs || ""}>`; };
   function stepBody() {
     const f = S.f;
     if (S.step === 1) return `<h3>1 Game</h3>${field("f-name", "Name of the draw", f.name, 'maxlength="60" placeholder="Annual day lucky draw"')}<p class="zc-small">${f.idKind === "email" ? "People register with their Email ID. Winners are told by e-mail." : "People register with just an ID: employee ID, associate ID, vendor ID or customer ID, whichever you use. No names or personal details are needed."} Each person gets one entry. Winners see the result on the page.</p>`;
-    if (S.step === 2) return `<h3>2 People</h3><span class="zc-lbl">How many people can register?</span><div class="zc-chips">${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div>${field("f-cap", "Or type a number", f.cap, 'inputmode="numeric" maxlength="5"')}<p class="zc-small">${BIGGER}</p><span class="zc-lbl">Who can register?</span><p class="zc-small"><b>Only the people on your ID list.</b> This game is by invitation. Each person registers once with just an ID. The list of entries closes at the time the game starts. Try it first: up to 10 people, no prizes.</p>${linkBlock()}${inviteBlock()}${hostsBlock()}`;
-    if (S.step === 3) return `<h3>3 Time</h3><div class="zc-row">${field("f-day", "Date", f.day, 'type="date"')}${field("f-time", "Time (" + esc(tz.replace(/_/g, " ")) + ")", f.time, 'type="time"')}</div><span class="zc-lbl">How does the game start?</span><div class="zc-chips">${chip(f.mode === "auto", 'data-dmode="auto"', "The game starts by itself")}${chip(f.mode === "manual", 'data-dmode="manual"', "You start the game")}</div><p class="zc-small">${f.mode === "auto" ? "The game begins at the time you set. You do nothing. It can begin a few minutes after that time." : "The game waits for you. Press Start when you are ready. Registration closes then."} Pause and Resume stay with you and your Host.</p>`;
-    if (S.step === 4) return `<h3>4 Prizes</h3>${field("f-winners", "Number of winners", f.winners, 'inputmode="numeric" maxlength="4"')}<label class="zc-lbl" for="f-prizes">Prize for each place, one per line (1st, 2nd, 3rd...)</label><textarea class="zc-in" id="f-prizes" rows="5" maxlength="4000" placeholder="Smart watch&#10;Gift voucher&#10;Coffee mug">${esc(f.prizes)}</textarea><p class="zc-small">One entry cannot win twice. If there are fewer entries than winners, every entry wins.</p>`;
-    if (S.step === 5) return `<h3>5 Brand and Breaks</h3>${field("f-bn", "Company or brand name (optional)", f.brandName, 'maxlength="40"')}<span class="zc-lbl">Brand colour</span><div class="zc-chips">${COLORS.map((c) => `<button type="button" class="zc-chip${f.brandColor === c ? " on" : ""}" data-color="${c}" aria-label="Colour ${c}" style="min-height:44px;min-width:44px"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${c}"></span></button>`).join("")}</div>${field("f-msg", "A short message while people wait (optional)", f.message, 'maxlength="80"')}<p class="zc-small">There are no breaks in a Lucky Draw: people register, wait, and see the result.</p>`;
+    if (S.step === 2) return `<h3>2 People</h3>${qLabel("cap", "How many people can register?")}<div class="zc-chips${qBadCls("cap")}" data-q="cap">${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div><label class="zc-lbl" for="f-cap">Or type a number</label><input class="zc-in${qBadCls("cap")}" id="f-cap" data-q="cap" value="${esc(f.cap)}" inputmode="numeric" maxlength="5"><p class="zc-small">${BIGGER}</p><span class="zc-lbl">Who can register?</span><p class="zc-small"><b>Only the people on your ID list.</b> This game is by invitation. Each person registers once with just an ID. The list of entries closes at the time the game starts. Try it first: up to 10 people, no prizes.</p>${linkBlock()}${inviteBlock()}${hostsBlock()}`;
+    if (S.step === 3) return `<h3>3 Time</h3><div class="zc-row">${field("f-day", "Date", f.day, 'type="date"')}${field("f-time", "Time (" + esc(tz.replace(/_/g, " ")) + ")", f.time, 'type="time"')}</div>${qLabel("mode", "How does the game start?")}<div class="zc-chips${qBadCls("mode")}" data-q="mode">${chip(f.mode === "auto", 'data-dmode="auto"', "The game starts by itself")}${chip(f.mode === "manual", 'data-dmode="manual"', "You start the game")}</div><p class="zc-small">${f.mode === "auto" ? "The game begins at the time you set. You do nothing. It can begin a few minutes after that time." : "The game waits for you. Press Start when you are ready. Registration closes then."} Pause and Resume stay with you and your Host.</p>`;
+    if (S.step === 4) return `<h3>4 Prizes</h3>${field("f-winners", "Number of winners", f.winners, 'inputmode="numeric" maxlength="4"')}${qLabel("prizes", "Prize for each place, one per line (1st, 2nd, 3rd...)", "f-prizes")}<textarea class="zc-in${qBadCls("prizes")}" id="f-prizes" data-q="prizes" rows="5" maxlength="4000" placeholder="Smart watch&#10;Gift voucher&#10;Coffee mug">${esc(f.prizes)}</textarea><p class="zc-small">One entry cannot win twice. If there are fewer entries than winners, every entry wins.</p>`;
+    if (S.step === 5) return `<h3>5 Brand and Breaks</h3>${field("f-bn", "Company or brand name (optional)", f.brandName, 'maxlength="40"')}${qLabel("brandColor", "Brand colour")}<div class="zc-chips${qBadCls("brandColor")}" data-q="brandColor">${COLORS.map((c) => `<button type="button" class="zc-chip${f.brandColor === c ? " on" : ""}" data-color="${c}" aria-label="Colour ${c}" style="min-height:44px;min-width:44px"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${c}"></span></button>`).join("")}</div>${field("f-msg", "A short message while people wait (optional)", f.message, 'maxlength="80"')}<p class="zc-small">There are no breaks in a Lucky Draw: people register, wait, and see the result.</p>`;
     const sm = S.sum || {}, ps = f.prizes.split("\n").map((x) => x.trim()).filter(Boolean);
     return `<h3>6 Check and publish</h3><div class="zc-block"><p><b>${esc(f.name || sm.id)}</b></p><p class="zc-small">${esc(f.idKind === "email" ? "Email ID" : "Employee ID")} · up to ${Number(f.cap).toLocaleString("en-IN")} people · ${esc(f.winners)} winner${f.winners == 1 ? "" : "s"}${ps.length ? " · " + esc(ps.join(", ")) : ""} · ${f.mode === "auto" ? "the game starts by itself" : "you start the game"}${f.who === "list" ? " · only the people on your ID list" : ""}</p><p class="zc-small">Draw time: ${esc(fmt(new Date(`${f.day}T${f.time}`).getTime()))}${f.mode === "auto" ? " (the game can begin a few minutes later)" : ""}</p></div>
       ${field("f-email", "Your e-mail (the result is sent here)", f.email, 'type="email" autocomplete="email"')}${field("f-phone", "Your mobile number", f.phone, 'type="tel" inputmode="tel" autocomplete="tel"')}<div id="k1"></div>
@@ -147,7 +200,7 @@
   }
   async function save() { // every step saves what it holds; the first save makes the draft
     const f = S.f, startMs = new Date(`${f.day}T${f.time}`).getTime();
-    if (!Number.isFinite(startMs)) throw new Error("Pick the date and time of the draw.");
+    if (!Number.isFinite(startMs)) throw fieldErr(!f.day || !Number.isFinite(new Date(`${f.day}T00:00`).getTime()) ? "day" : "time", "Pick the date and time of the draw.");
     if (!eid) {
       eid = rid();
       if (window.CBFunnel) CBFunnel.report("game_created", { size: Number(f.cap) || undefined });
@@ -216,11 +269,12 @@
     const decideAll = async (decision) => { try { await api("POST", `/api/z/${eid}/waiting/all`, { decision }); S.note = decision === "admit" ? "All approved." : "All declined."; await loadPeople(); } catch (e) { S.err = e.message; } paint(); };
     on("admitall", () => decideAll("admit")); on("declineall", () => decideAll("decline"));
     document.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = async () => { if (!confirm("Remove this ID from your list?")) return; try { await api("POST", `/api/z/${eid}/people/${b.dataset.remove}/remove`, {}); S.note = "Removed."; await loadPeople(); } catch (e) { S.err = e.message; } paint(); }));
-    document.querySelectorAll("[data-cap]").forEach((b) => (b.onclick = () => { readStep(); if (window.CBFunnel) CBFunnel.report("size_chosen", { size: Number(b.dataset.cap) || undefined }); S.f.cap = Number(b.dataset.cap); paint(); }));
-    document.querySelectorAll("[data-dmode]").forEach((b) => (b.onclick = () => { readStep(); S.f.mode = b.dataset.dmode; paint(); }));
-    document.querySelectorAll("[data-color]").forEach((b) => (b.onclick = () => { readStep(); S.f.brandColor = b.dataset.color; paint(); }));
+    document.querySelectorAll("input[data-q],textarea[data-q]").forEach((x) => { const k = x.dataset.q, go = () => qClear(k); x.addEventListener("input", go); x.addEventListener("change", go); });
+    document.querySelectorAll("[data-cap]").forEach((b) => (b.onclick = () => { readStep(); qClear("cap"); if (window.CBFunnel) CBFunnel.report("size_chosen", { size: Number(b.dataset.cap) || undefined }); S.f.cap = Number(b.dataset.cap); paint(); }));
+    document.querySelectorAll("[data-dmode]").forEach((b) => (b.onclick = () => { readStep(); qClear("mode"); S.f.mode = b.dataset.dmode; paint(); }));
+    document.querySelectorAll("[data-color]").forEach((b) => (b.onclick = () => { readStep(); qClear("brandColor"); S.f.brandColor = b.dataset.color; paint(); }));
     on("back", () => { readStep(); S.step -= 1; S.err = ""; paint(); });
-    on("next", async () => { readStep(); if (S.busy) return; S.busy = true; S.err = ""; try { await save(); S.note = "Saved."; S.step += 1; await load(); } catch (e) { return fail(e); } S.busy = false; paint(); });
+    on("next", async () => { readStep(); if (S.busy) return; S.busy = true; S.err = ""; try { await save(); S.note = "Saved."; const n = S.step; S.step += 1; await load(); qSaved(n); } catch (e) { return failSave(e); } S.busy = false; paint(); });
     const k1 = $("k1");
     if (k1 && window.CBConsent) { k1.innerHTML = CBConsent.html("K1"); CBConsent.wire($("app"), "K1", S.k1); }
     on("pub", async () => {
@@ -231,7 +285,7 @@
         const pr = await api("POST", `/api/z/${eid}/publish`, { email: S.f.email, phone: S.f.phone, consent: CBConsent.payload($("app"), "K1") });
         if (window.CBFunnel) CBFunnel.report("game_published", { mode: S.f.mode === "manual" ? "manual" : "auto" });
         S.editing = false; S.note = pr && pr.needsOrganizer ? "Ready. The organizer opens the link and publishes it." : pr.paid ? "Published. Share the link." : "Published. Pay before the draw so it can happen."; await load();
-      } catch (e) { return fail(e); }
+      } catch (e) { return failSave(e); }
       S.busy = false; paint();
     });
     on("addhost", async () => { try { const r = await api("POST", "/api/org/host", { label: $("f-hn").value.trim() || "Host", email: $("f-he").value.trim() }); S.hostLink = r.link || ""; S.note = "Host added. Send them their link."; } catch (e) { S.err = e.message; } paint(); });

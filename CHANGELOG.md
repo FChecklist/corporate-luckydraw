@@ -4,6 +4,10 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.1 - 5 Dec 2026
+
+- Every question in the organizer steps shows Completed (dark blue) or Please recheck (maroon) with what to fix (owner order, 5 Dec 2026). In the six organizer steps (`apps/web/public/zc.js`), once a step is saved and the answer is unchanged the question shows a small dark blue "Completed" mark. When Save (or Publish) is refused, the question it is about shows a maroon "Please recheck" mark, one line under it with the same words Save gives, and a maroon outline on the control; its step opens and the page scrolls to it and puts the cursor there. The step button shows "N to recheck" while any question in it is wrong. No mark before Save is pressed; a mark clears as soon as the answer is changed. Words are always shown, not colour only. Test: `apps/web/test/question-marks.test.ts`.
+
 ## 1.6.0, audit round 4 (owner rulings of 3 Dec 2026, final)
 
 - **The price table is back, and is the only price source:** 100 = 2,399; 250 = 3,499; 500 = 4,699; 750 = 5,899; 1,000 = 7,099; 2,500 = 11,799; 5,000 = 17,699; 10,000 = 29,499 (US$ 34, 51, 67, 84, 101, 169, 253, 421). The three-price list (2,872 / 4,872 / 7,882) of round 3 is removed everywhere.
