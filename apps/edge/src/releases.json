@@ -1,8 +1,18 @@
 [
   {
+    "version": "1.6.4",
+    "date": "2026-12-06",
+    "commit": "this release",
+    "title": "Legal drafts in the third person",
+    "changes": [
+      "The drafted Terms, Privacy and Refund texts kept for the page builder now speak of Corporate Lucky Draw and IT Services by Rajat Agarwal by name, with the same meaning",
+      "The no we / our / us check now also covers those drafted texts"
+    ]
+  },
+  {
     "version": "1.6.3",
     "date": "2026-12-05",
-    "commit": "this release",
+    "commit": "b08c56e",
     "title": "Pay switch read one way, closed for odd values",
     "changes": [
       "Paying with credit held by this site is closed whenever the console takes the payment, also when the console keys are missing; it answers with the console line",
