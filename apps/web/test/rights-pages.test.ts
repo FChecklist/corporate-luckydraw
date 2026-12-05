@@ -1,6 +1,8 @@
 // The player page offers "Leave this game" and "What do you hold about me / delete me" (U5, U6): real page scripts in a DOM, real Worker code, in-memory database.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { newWorld, openPage, roundAt, T, type Page } from "./harness";
 
 setDefaultTimeout(30_000);
@@ -38,4 +40,18 @@ const until = async (p: Page, pred: () => boolean, ms = 6000) => { const t0 = Da
 const count = (o: O, sql: string) => (o.world.raw.query(sql).get() as any).c as number;
 
 describe("the player page offers the player's rights", () => {
+  // 1.6.3 (audit LD162-B step 10): emptied when the Bingo page cases left, so bun counted 0 tests. Static checks on the Lucky Draw player page and rights.js.
+  const PUB = join(import.meta.dir, "../public");
+  const zh = readFileSync(join(PUB, "z.html"), "utf8"), rt = readFileSync(join(PUB, "rights.js"), "utf8");
+  test("z.html loads rights.js", () => { expect(zh).toMatch(/<script[^>]+src="\/rights\.js(\?[^"]*)?"/); });
+  test("the player can leave the game", () => {
+    expect(rt).toContain("Leave this game?");
+    expect(rt).toContain("Yes, leave the game");
+    expect(rt).toMatch(/post\(who\.eid, "leave", /);
+  });
+  test("the player can see what is held and ask to be deleted", () => {
+    expect(rt).toContain("What do you hold about me / delete me");
+    expect(rt).toContain("Show me what you hold about me");
+    expect(rt).toContain("Delete me from this game now");
+  });
 });

@@ -1,8 +1,19 @@
 [
   {
-    "version": "1.6.2",
+    "version": "1.6.3",
     "date": "2026-12-05",
     "commit": "this release",
+    "title": "Pay switch read one way, closed for odd values",
+    "changes": [
+      "Paying with credit held by this site is closed whenever the console takes the payment, also when the console keys are missing; it answers with the console line",
+      "The payment switch is read in one place: only the exact value 1 counts as on, and any odd value keeps this site's own pay paths closed",
+      "Three page test files that counted no test now check real Lucky Draw wording (player rights, the paused and cancelled screens, the start-time line)"
+    ]
+  },
+  {
+    "version": "1.6.2",
+    "date": "2026-12-05",
+    "commit": "5801eaa",
     "title": "Every game is paid only through the console",
     "changes": [
       "Every game is paid only through the console: the console, then Moneypenny, then IT Services by Rajat Agarwal, then Razorpay. This site takes no money itself. The switch PAY_VIA_CONSOLE is now 1, and GET /api/payments/status says viaConsole: true with the console address",

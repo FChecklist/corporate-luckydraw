@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "date": "2026-12-05",
-  "title": "Every game is paid only through the console",
+  "title": "Pay switch read one way, closed for odd values",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

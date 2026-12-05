@@ -3,6 +3,7 @@
 // This game's other routes that start or show a payment are added here. Razorpay's own notice to the game (/api/payments/webhook) is NOT in the list: money already paid must still be recorded.
 import { legacyPayRedirect } from "./console-bridge/bridge";
 import { PAY_IN_CONSOLE } from "./console-words";
+import { isOne } from "./pay-flag";
 export const CONSOLE_ORIGIN = "https://console.corporatetambola.com";
 export const LEGACY_PAY_EXTRA: RegExp[] = [
   /^\/(pay|paylink|paytest)$/, // the same pages without .html (Cloudflare Pages serves both spellings)
@@ -33,7 +34,7 @@ export const HOME_ORIGIN = "https://home.corporatetambola.com";
  * FREE PATH (1.5.4): keys with PAY_VIA_CONSOLE written as "0" is a declared choice, not a half switch: the console can open free games, nothing is redirected and payment is not switched. Keys with the flag simply left out are still reported.
  */
 export function goLiveState(env: { PAY_VIA_CONSOLE?: string; CONSOLE_PUBKEYS?: string; TEST_OPEN_JOIN?: string } | undefined | null): { flag: boolean; keys: boolean; ready: boolean; dark: boolean; freeOnly: boolean; problems: string[] } {
-  const flag = env?.PAY_VIA_CONSOLE === "1", keys = !!(env?.CONSOLE_PUBKEYS && String(env.CONSOLE_PUBKEYS).trim());
+  const flag = isOne(env?.PAY_VIA_CONSOLE), keys = !!(env?.CONSOLE_PUBKEYS && String(env.CONSOLE_PUBKEYS).trim());
   const freeOnly = keys && env?.PAY_VIA_CONSOLE === "0";
   const problems: string[] = [];
   if (flag && !keys) problems.push("PAY_VIA_CONSOLE is on but CONSOLE_PUBKEYS is not set: the console cannot tell this game that a payment was made. Set CONSOLE_PUBKEYS, or switch PAY_VIA_CONSOLE off.");
