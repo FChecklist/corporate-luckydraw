@@ -4,6 +4,11 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.4 - 6 Dec 2026
+
+- The drafted legal texts in `tools/legal/*.frag.html` (Terms, Privacy, Refund policy) no longer say we / our / us: they name Corporate Lucky Draw, the service, the organizer or IT Services by Rajat Agarwal. The meaning is unchanged: refund terms, the 365-day credit, the seller, the Grievance Officer and Indian law. The dispute clause of the drafted Terms now names the seat as New Delhi, India, as on the served Terms page (owner ruling 3 Dec).
+- The no we / our / us test now also reads `tools/legal/*.frag.html`. The page builder stays switched off; served pages are not generated from these drafts, so no served page changed except the footer version.
+
 ## 1.6.3 - 5 Dec 2026
 
 - `POST /api/z/<id>/pay-with-credit` is closed (410, the console line) whenever `PAY_VIA_CONSOLE` is set to anything but "0", also when `CONSOLE_PUBKEYS` is missing (audit LD162-A-L1).

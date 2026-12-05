@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.3",
-  "date": "2026-12-05",
-  "title": "Pay switch read one way, closed for odd values",
+  "version": "1.6.4",
+  "date": "2026-12-06",
+  "title": "Legal drafts in the third person",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
