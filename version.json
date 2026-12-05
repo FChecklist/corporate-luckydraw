@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.0",
-  "date": "2026-12-02",
-  "title": "The games strip at the top of every page sends Bingo and Tambola through the console; Lucky Draw is no longer 'coming soon'",
+  "version": "1.6.1",
+  "date": "2026-12-05",
+  "title": "Every question in the organizer steps shows Completed (dark blue) or Please recheck (maroon) with what to fix",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

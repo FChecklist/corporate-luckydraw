@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.6.1",
+    "date": "2026-12-05",
+    "commit": "this release",
+    "title": "Every question in the organizer steps shows Completed (dark blue) or Please recheck (maroon) with what to fix",
+    "changes": [
+      "Every question in the organizer steps shows Completed (dark blue) or Please recheck (maroon) with what to fix. A mark shows beside each question once its step is saved; a refused Save marks the question it is about, says what to fix under it, opens its step and puts the cursor there; the step button says how many questions to recheck; changing the answer clears the mark"
+    ]
+  },
+  {
     "version": "1.6.0",
     "date": "2026-12-02",
     "commit": "this release",

@@ -31,10 +31,12 @@ async function draft(key: string, id: string, cap = 100) { expect((await call("P
 const PUB = { email: "boss@acme.com", phone: "98765 43210" };
 async function published(id: string) { const key = await organizer(); await draft(key, id); expect((await call("POST", `/api/z/${id}/publish`, { ...PUB, consent: ticks("K1") }, key)).status).toBe(200); return key; }
 
-const refusal = async (r: Response, kind: ConsentKind) => {
+// 1.6.1 (audit B): the Co-host start-up gate speaks calmly, with no tick box (owner wording rule); the other points keep their words for now.
+const COHOST_WORDS = "Welcome! Your Co-host role just needs to be accepted first. Once it is, this page opens for you.";
+const refusal = async (r: Response, kind: ConsentKind, error = "Please tick the box to continue.") => {
   expect(r.status).toBe(400);
   const b = await j(r);
-  expect(b).toEqual({ error: "Please tick the box to continue.", code: "consent-required", kind, version: TERMS_VERSION });
+  expect(b).toEqual({ error, code: "consent-required", kind, version: TERMS_VERSION });
 };
 
 describe("1. refused without the tick (and with a missing box or an old version)", () => {
@@ -71,7 +73,7 @@ describe("1. refused without the tick (and with a missing box or an old version)
     const host = (await j(await call("POST", "/api/org/host", { label: "Priya", email: "priya@acme.com" }, master))).hostKey as string;
     await refusal(await call("POST", "/api/host/setup/email", { email: "priya@acme.com" }, host), "K5");
     const co = (await j(await call("POST", "/api/org/cohost", { label: "Ravi", phone: "9876500001", e: "CON-4" }, master))).cohostKey as string;
-    await refusal(await call("GET", "/api/z/CON-4/people", undefined, co), "K5");
+    await refusal(await call("GET", "/api/z/CON-4/people", undefined, co), "K5", COHOST_WORDS);
     expect((await j(await call("GET", "/api/z/CON-4/cohost", undefined, co))).roleAccepted).toBe(false);
     await refusal(await call("POST", "/api/org/role/accept", {}, co), "K5");
     expect(rows("K5")).toHaveLength(0);
@@ -162,7 +164,7 @@ describe("4. a new Terms version asks again", () => {
     expect((await call("POST", "/api/org/role/accept", { consent: ticks("K5") }, co)).status).toBe(200);
     expect((await call("GET", `/api/z/${id}/people`, undefined, co)).status).toBe(200);
     raw.run("UPDATE consent_log SET version=? WHERE kind='K5'", [OLD]);
-    await refusal(await call("GET", `/api/z/${id}/people`, undefined, co), "K5");
+    await refusal(await call("GET", `/api/z/${id}/people`, undefined, co), "K5", COHOST_WORDS);
     expect(await hasConsent(env.DB, (raw.query("SELECT subject FROM consent_log WHERE kind='K5'").get() as any).subject, "K5")).toBe(false);
   });
 });
