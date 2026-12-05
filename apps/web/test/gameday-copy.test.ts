@@ -43,6 +43,14 @@ describe("B09 + B28: game day (step 9)", () => {
 
 describe("B08, B15, B33: the phone page", () => {
   const z = readFileSync(join(PUB, "z.js"), "utf8");
+  // 1.6.3 (audit LD162-B step 10): this block was emptied when the Bingo cases left (docs/STALE_BINGO_TESTS.md), so bun counted 0 tests. These are the Lucky Draw cases that list still wants.
+  test("a paused draw says plainly that it waits for the organizer or host", () => {
+    expect(z).toContain("Paused. The draw waits until the organizer or host resumes it.");
+    expect(z).toMatch(/if \(d\.paused && !d\.drawing\) h \+= /);
+  });
+  test("a cancelled draw shows one calm screen and nothing else", () => {
+    expect(z).toMatch(/if \(I\.cancelled\) return head\(I\) \+ `<div class="zbanner bad">This draw was cancelled by the organizer\.<\/div>`;/);
+  });
 });
 
 describe("B12: the organizer learns before the game who has not joined", () => {

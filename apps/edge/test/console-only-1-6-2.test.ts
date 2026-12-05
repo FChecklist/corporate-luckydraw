@@ -53,10 +53,11 @@ beforeEach(async () => {
 afterEach(() => { globalThis.fetch = realFetch; });
 
 describe("GET /api/payments/status says how payment is taken (LIVE-PAY-RECHECK G2)", () => {
-  test("PAY_VIA_CONSOLE=1: viaConsole true with the console address; 0, unset or anything else: viaConsole false", async () => {
+  test("PAY_VIA_CONSOLE=1 (or, since 1.6.3, any odd value): viaConsole true with the console address; 0 or unset: viaConsole false", async () => {
     const on = await j(await call(T, "GET", "/api/payments/status", undefined, undefined, { PAY_VIA_CONSOLE: "1" }));
     expect(on.viaConsole).toBe(true); expect(on.consoleOrigin).toBe("https://console.corporatetambola.com");
-    for (const v of ["0", undefined, "yes"]) expect((await j(await call(T, "GET", "/api/payments/status", undefined, undefined, { PAY_VIA_CONSOLE: v }))).viaConsole).toBe(false);
+    expect((await j(await call(T, "GET", "/api/payments/status", undefined, undefined, { PAY_VIA_CONSOLE: "yes" }))).viaConsole).toBe(true);
+    for (const v of ["0", undefined]) expect((await j(await call(T, "GET", "/api/payments/status", undefined, undefined, { PAY_VIA_CONSOLE: v }))).viaConsole).toBe(false);
   });
   test("the declared switch in pages/wrangler.toml is \"1\" (and the console keys are set, so the go-live is one complete step)", () => {
     const toml = readFileSync(join(ROOT, "pages/wrangler.toml"), "utf8");

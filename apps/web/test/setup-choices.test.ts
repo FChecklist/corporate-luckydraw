@@ -31,6 +31,15 @@ const hiddenIn = (p: Page, sel: string) => { const el = p.$(sel) as any; return 
 const until = async (cond: () => boolean, ms = 20000) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ms) throw new Error("timed out"); await new Promise((r) => setTimeout(r, 50)); } };
 
 describe("Quick setup (a new game)", () => {
+  // 1.6.3 (audit LD162-B step 10): the Bingo cases left (docs/STALE_BINGO_TESTS.md) and bun counted 0 tests. The Lucky Draw console's start-time wording is checked here.
+  const zc = readFileSync(join(import.meta.dir, "../public/zc.js"), "utf8");
+  test("an automatic start says it can begin a few minutes after the time set", () => {
+    expect(zc).toContain("The game begins at the time you set. You do nothing. It can begin a few minutes after that time.");
+    expect(zc).toContain("The game waits for you. Press Start when you are ready.");
+  });
+  test("the people list and its log are only for the Organizer and Hosts", () => {
+    expect(zc).toContain("Who is on the list, who is waiting for an answer, and the log. Only the Organizer and a Host see these.");
+  });
 });
 
 describe("Step 2 of a game in the console (B01, B02)", () => {

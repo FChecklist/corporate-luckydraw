@@ -4,6 +4,12 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.3 - 5 Dec 2026
+
+- `POST /api/z/<id>/pay-with-credit` is closed (410, the console line) whenever `PAY_VIA_CONSOLE` is set to anything but "0", also when `CONSOLE_PUBKEYS` is missing (audit LD162-A-L1).
+- One reading of `PAY_VIA_CONSOLE` (`apps/edge/src/pay-flag.ts`): only the exact text "1" counts as on; an odd value ("true", "1 ") never opens an own order, game-held credit or a central order (audit LD162-A-L2).
+- `gameday-copy`, `rights-pages` and `setup-choices` web tests counted 0 tests (their Bingo cases had been removed, leaving empty blocks); they now check real Lucky Draw wording. Prices, the seller name, the brand and the test switch are not changed.
+
 ## 1.6.2 - 5 Dec 2026
 
 - Every game is paid only through the console: the console, then Moneypenny, then IT Services by Rajat Agarwal, then Razorpay (owner rule, 5 Dec 2026). Corporate Lucky Draw takes no money itself. `PAY_VIA_CONSOLE` is now "1" in `pages/wrangler.toml` (with `CONSOLE_PUBKEYS` already set, so the go-live is complete in one step), and `GET /api/payments/status` answers `viaConsole: true` with `consoleOrigin` (audit LIVE-PAY-RECHECK G2).

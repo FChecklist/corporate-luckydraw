@@ -9,6 +9,9 @@
 //   - Money in this file is rupees with 2 decimals; every comparison is done in whole paise.
 //   - E-mails (Organizer + Hosts only, once each per credit): on cancel/arrival, 30 days before the lapse, 3 days before, on use, on lapse.
 // `expires_ms` is the instant the credit lapses: 00:00 IST at the START of day 366 (= the end of day 365 in India time). A credit is usable while now < expires_ms.
+import { ownPayClosed } from "./pay-flag";
+import { PAY_IN_CONSOLE } from "./console-words";
+import { CONSOLE_ORIGIN } from "./console-origin";
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { accountEmail } from "./emailkey";
 import { fulfil, PAYER, sendMail, type PayEnv } from "./pay";
@@ -226,6 +229,7 @@ export async function creditRoute(req: Request, env: PayEnv, now: number, spend:
   }
   const m = p.match(/^\/api\/z\/([A-Za-z0-9_-]{4,40})\/pay-with-credit$/);
   if (!m || req.method !== "POST") return null;
+  if (ownPayClosed(env)) return json({ error: PAY_IN_CONSOLE, code: "pay-in-console", console: CONSOLE_ORIGIN + "/" }, 410); // 1.6.3 (LD162-A-L1): game-held credit is closed whenever the console takes the payment, even with the console keys missing
   if (a.kind === "ai") return json({ error: "Paying is for people to do themselves. Ask the owner to use their credit in the console." }, 403);
   if (!a.org || a.viaLink || !a.kind || !PAYER_KINDS.has(a.kind)) return json({ error: "Not allowed." }, 403);
   const e = await db.prepare("SELECT * FROM engagement WHERE id=?").bind(m[1]!).first<any>();
