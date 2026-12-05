@@ -11,7 +11,10 @@ const SAMPLES = [["B-", "1105, Shi", "pra Krish", "na Vista"], ["Indira", "puram
 // Owner ruling 3 Dec 2026: the arbitration seat and courts are "New Delhi, India". That is the ONE allowed city mention, only in the terms dispute clause (apps/web/public/terms.html, section 1.5).
 const SEAT = ["The seat of the arbitration is New ", "Delhi, India. The courts at New ", "Delhi, India have exclusive jurisdiction."].join("");
 const ALLOWED_FILE = "apps/web/public/terms.html";
-const clean = (rel: string, text: string) => (rel === ALLOWED_FILE ? text.split(SEAT).join("") : text);
+// The terms source fragment (clause 20.2) carries the same seat and courts in its own words. Allowed only there, only this exact sentence.
+const FRAG_SEAT = ["seated in New ", "Delhi, India, in English. Subject to this, the courts at New ", "Delhi, India have exclusive jurisdiction."].join("");
+const FRAG_FILE = "tools/legal/terms.frag.html";
+const clean = (rel: string, text: string) => (rel === ALLOWED_FILE ? text.split(SEAT).join("") : rel === FRAG_FILE ? text.split(FRAG_SEAT).join("") : text);
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return n === "node_modules" || n === "__pycache__" ? [] : statSync(p).isDirectory() ? walk(p) : /\.(html|js|ts|py|json|md|txt|svg|xml|webmanifest)$/.test(n) ? [p] : []; });
 test("no address, city, state or pin code appears in shipped pages, scripts, mail and pdf code, or legal sources", () => {
   const rel = (f: string) => f.slice(ROOT.length + 1).split("\\").join("/");
@@ -34,4 +37,14 @@ test("the one allowed city mention is exactly the terms dispute clause, once, an
   expect(BANNED.test(clean("apps/web/public/about.html", SEAT))).toBe(true);
   expect(BANNED.test(clean(ALLOWED_FILE, terms + " Based in New " + "Delhi."))).toBe(true);
   expect(BANNED.test("Made in India")).toBe(false);
+});
+test("the terms fragment may carry the seat only in clause 20.2, once", () => {
+  const frag = readFileSync(join(ROOT, FRAG_FILE), "utf8");
+  expect(frag.split(FRAG_SEAT).length - 1).toBe(1);
+  expect(frag).toContain("20.2 Disputes shall first be raised with the Grievance Officer.");
+  expect(BANNED.test(clean(FRAG_FILE, frag))).toBe(false);
+  // planted forms: the fragment wording in any other file, or a second mention in the fragment, are caught
+  expect(BANNED.test(clean("tools/legal/privacy.frag.html", FRAG_SEAT))).toBe(true);
+  expect(BANNED.test(clean(ALLOWED_FILE, FRAG_SEAT))).toBe(true);
+  expect(BANNED.test(clean(FRAG_FILE, frag + " Office in New " + "Delhi."))).toBe(true);
 });
