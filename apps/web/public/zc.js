@@ -56,11 +56,14 @@
     if (k) S.step = QSTEP[k];
     S.err = e && e.message ? e.message : "Something went wrong. Please try again."; S.busy = false;
     const after = () => { paint(); if (k) qFocus(k); };
-    if (eid && !S.sum) load().then(after, after); else after();
+    // a refused Save or Publish may already have saved part of the answers (settings go before the prize check, Save before Publish):
+    // read again what the server really keeps, so Completed compares with that. The form the person typed is left as it is.
+    const fresh = async () => { if (!eid) return; if (!S.sum) return load(); if (!(e && e.all)) { try { S.sum = await api("GET", `/api/z/${eid}/summary`); } catch (x) { /* the next load reads it */ } } };
+    fresh().then(after, after);
   };
   /** A Save went through: every answer it sent is the saved one now; the steps up to this one are done. */
   const qSaved = (n, hadBrand) => {
-    for (let i = 1; i <= n; i++) S.done[i] = 1; S.bad = {}; S.qnote = {};
+    for (let i = 1; i <= n; i++) S.done[i] = 1; S.bad = {}; S.qnote = {}; if (S.f) S.f.colourTouch = false;
     const f = S.f; if (!f) return;
     // Words the server changed (signs it cannot keep): the field now shows what was really saved, with a calm note under the question.
     for (const k of ["name", "brandName", "message", "prizes"]) {
@@ -122,12 +125,13 @@
   };
   /** The real reason the server changed a text: spaces joined, cut to its length, or signs left out (prizes: line by line). */
   const qReason = (k, typed, kept) => {
+    const LIM = { prizes: 80, message: 80, brandName: 40, name: 60 }; // the server's own lengths (draw.ts cleanPrize, config.ts)
     const one = (t, kk) => { // every reason that happened: spaces joined, signs left out, cut to its length
       const why = [], sp = t.replace(/\s+/g, " ").trim(); if (sp !== t.trim()) why.push("extra spaces were joined");
       let a = 0, b = 0, skipped = false; while (a < sp.length && b < kk.length) { if (sp[a] === kk[b]) { a++; b++; } else { skipped = true; a++; } }
       const tail = sp.slice(a), cut = b >= kk.length && /[\p{L}\p{N}]/u.test(tail);
       if (skipped || b < kk.length || (tail && !cut)) why.push("some signs cannot be used here, so they were left out");
-      if (cut) why.push(`it was cut to ${kk.length} characters`);
+      if (cut) why.push(`it was cut to ${LIM[k] || kk.length} characters`);
       return why;
     };
     const list = (w) => (w.length ? w.join(" and ") : "some signs cannot be used here, so they were left out");
@@ -255,6 +259,8 @@
     if (!whole(f.winners)) bad.push(["winners", "Please type the number of winners as a whole number, 1 or more."]);
     if (qLines(f.prizes).some((l) => !l.replace(/[<>`]/g, "").trim())) bad.push(["prizes", "Please write each prize in letters or numbers: a line of signs alone cannot be saved."]);
     // the colour row always shows what the server will keep: a colour needs a name, a name needs a colour, "No colour" means no brand
+    // removing a saved brand: the name left empty and its colour not touched since -> no brand (the row then shows No colour, and "Brand removed.")
+    if (!f.brandName && f.brandColor && !f.colourTouch && S.sum && S.sum.brand && f.brandColor === S.sum.brand.color) f.brandColor = "";
     if (f.brandColor && !f.brandName) bad.push(["brandColor", ADD_NAME]); // a colour with no name is never dropped silently
     if (f.brandName && !f.brandColor) bad.push(["brandColor", "Choose a colour for the company name."]);
     if (bad.length) throw Object.assign(fieldErr(bad[0][0], bad[0][1]), { all: bad });
@@ -332,12 +338,8 @@
     document.querySelectorAll("input[data-q],textarea[data-q]").forEach((x) => { const k = x.dataset.q, go = () => qClear(k); x.addEventListener("input", go); x.addEventListener("change", go); });
     document.querySelectorAll("[data-cap]").forEach((b) => (b.onclick = () => { readStep(); if (S.f.cap !== Number(b.dataset.cap)) qClear("cap"); if (window.CBFunnel) CBFunnel.report("size_chosen", { size: Number(b.dataset.cap) || undefined }); S.f.cap = Number(b.dataset.cap); paint(); }));
     document.querySelectorAll("[data-dmode]").forEach((b) => (b.onclick = () => { readStep(); if (S.f.mode !== b.dataset.dmode) qClear("mode"); S.f.mode = b.dataset.dmode; paint(); }));
-    document.querySelectorAll("[data-color]").forEach((b) => (b.onclick = () => { readStep(); const c = b.dataset.color || ""; if (S.f.brandColor !== c) qClear("brandColor"); S.f.brandColor = c; paint(); }));
-    { const bn = $("f-bn"); if (bn) bn.addEventListener("input", () => { // the name typed: the "add the company name" cross goes; the name of a saved brand emptied: the brand is being removed, so the row shows No colour
-      if (!S.f) return;
-      if (bn.value.trim()) { if (S.bad.brandColor === ADD_NAME) qClear("brandColor"); return; }
-      if (S.sum && S.sum.brand && S.f.brandColor) { S.f.brandColor = ""; qClear("brandColor"); document.querySelectorAll("[data-color]").forEach((b) => { const on = (b.dataset.color || "") === ""; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
-    }); }
+    document.querySelectorAll("[data-color]").forEach((b) => (b.onclick = () => { readStep(); const c = b.dataset.color || ""; if (S.f.brandColor !== c) qClear("brandColor"); S.f.colourTouch = true; S.f.brandColor = c; paint(); }));
+    { const bn = $("f-bn"); if (bn) bn.addEventListener("input", () => { if (S.f && bn.value.trim() && S.bad.brandColor === ADD_NAME) qClear("brandColor"); }); } // the name typed: the "add the company name" cross goes (erasing it to retype keeps the colour)
     on("back", () => { readStep(); S.step -= 1; S.err = ""; paint(); });
     on("next", async () => { readStep(); if (S.busy) return; S.busy = true; S.err = ""; try { const hadBrand = !!(S.sum && S.sum.brand); await save(); S.note = "Saved."; const n = S.step; S.step += 1; await load(); qSaved(n, hadBrand); } catch (e) { return failSave(e); } S.busy = false; paint(); });
     const k1 = $("k1");

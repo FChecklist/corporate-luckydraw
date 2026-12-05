@@ -210,13 +210,15 @@ describe("audit B round 2", () => {
     expect(p.$(".zc-qm-bad")).toBeNull();
   });
 
-  test("R2-1b: remove a saved brand (a colour tapped, then the name emptied): Save goes through and the brand is gone", async () => {
+  test("R2-1b: remove a saved brand after tapping a colour: the cross asks first, then No colour removes the brand", async () => {
     const o = await organizer(); await draft(o, "QB-1B");
     expect((await o.api("PATCH", "/api/z/QB-1B/settings", { brand: { name: "Acme", color: "#B3261E" } }, o.token)).status).toBe(200);
     const p = await consolePage(o, "/zc.html?e=QB-1B"); await p.waitFor((t) => /Name of the draw/.test(t));
     await toStep(p, 5, /Brand colour/);
     expect(p.$("#f-bn").value).toBe("Acme");
     p.click('[data-color="#1B7F5C"]'); type(p, "#f-bn", "");
+    await saveAndWait(p, () => !!p.$("#qbad-brandColor")); // a colour chosen with no name: never dropped silently
+    p.click('[data-color=""]');
     await saveAndWait(p, () => /Your e-mail/.test(p.text()));
     expect((await summary(o, "QB-1B")).brand ?? null).toBeNull();
   });
@@ -304,13 +306,13 @@ describe("audit C round 3", () => {
     await toStep(b, 5, /Brand colour/); expect(colourOn(b)).toBe("#B3261E");
   });
 
-  test("R3-3: removing a saved brand: the name emptied shows No colour; Save keeps no brand and says Brand removed.", async () => {
+  test("R3-3: removing a saved brand: the name emptied (colour untouched), Save keeps no brand, shows No colour and says Brand removed.", async () => {
     const o = await organizer(); await draft(o, "QC-3");
     expect((await o.api("PATCH", "/api/z/QC-3/settings", { brand: { name: "Acme", color: "#B3261E" } }, o.token)).status).toBe(200);
     const p = await consolePage(o, "/zc.html?e=QC-3"); await p.waitFor((t) => /Name of the draw/.test(t));
     await toStep(p, 5, /Brand colour/);
     type(p, "#f-bn", "");
-    expect(colourOn(p)).toBe("");
+    expect(colourOn(p)).toBe("#B3261E"); // erasing to retype keeps the colour (round 4)
     await saveAndWait(p, () => /Your e-mail/.test(p.text()));
     expect((await summary(o, "QC-3")).brand ?? null).toBeNull();
     await toStep(p, 5, /Brand colour/);
@@ -326,7 +328,7 @@ describe("audit C round 3", () => {
     await saveAndWait(p, () => /Brand colour/.test(p.text()));
     await toStep(p, 4, /Number of winners/);
     expect(mark(p, "prizes")).toBe("ok");
-    expect(p.$("#qnote-prizes").textContent).toContain("it was cut to 79 characters");
+    expect(p.$("#qnote-prizes").textContent).toContain("it was cut to 80 characters");
   });
 
   test("R3-5: the note lists every reason", async () => {
@@ -342,5 +344,83 @@ describe("audit C round 3", () => {
   test("R3-6: the 30-days comment sits right above TOO_FAR", () => {
     const w: string = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "../../edge/src/worker.ts"), "utf8");
     expect(w).toMatch(/\/\*\* A game that is not paid for yet can be set at most 30 days ahead[^\n]*\r?\nconst TOO_FAR = /);
+  });
+});
+
+// Audit D round 4 (5 Dec 2026): after a refused Save or Publish that had already saved part of the answers, Completed compares with what the server
+// really keeps (the summary is read again; the typed form is left alone). R4-1..R4-5 failed on c27ee9b.
+async function viewStep(p: Page, n: number, words: RegExp) { const other = n === 1 ? 2 : 1; await toStep(p, other, other === 1 ? /Name of the draw/ : /How many people can register/); await toStep(p, n, words); }
+describe("audit D round 4", () => {
+  test("R4-1: name Annual saved, Bonus saved by a refused Publish, typed back to Annual -> no Completed", async () => {
+    const o = await organizer(); await draft(o, "QD-1");
+    const p = await consolePage(o, "/zc.html?e=QD-1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    type(p, "#f-name", "Annual"); await saveAndWait(p, () => /How many people can register/.test(p.text()));
+    await toStep(p, 1, /Name of the draw/); expect(mark(p, "name")).toBe("ok");
+    type(p, "#f-name", "Bonus");
+    await toStep(p, 6, /Your e-mail/); type(p, "#f-email", "nope"); type(p, "#f-phone", "9876543210");
+    p.click("#pub"); await until(() => !!p.$("#qbad-email"));
+    expect((await summary(o, "QD-1")).name).toBe("Bonus"); // the refused Publish had saved it
+    await toStep(p, 1, /Name of the draw/); type(p, "#f-name", "Annual");
+    await viewStep(p, 1, /Name of the draw/);
+    expect(mark(p, "name")).toBe("none");
+  });
+
+  test("R4-2: name changed and a prize-check refusal after the settings were saved, typed back -> no Completed", async () => {
+    const o = await organizer(); await draft(o, "QD-2");
+    const p = await consolePage(o, "/zc.html?e=QD-2"); await p.waitFor((t) => /Name of the draw/.test(t));
+    type(p, "#f-name", "Annual"); await saveAndWait(p, () => /How many people can register/.test(p.text()));
+    await toStep(p, 1, /Name of the draw/); type(p, "#f-name", "Bonus");
+    await toStep(p, 4, /Number of winners/); type(p, "#f-winners", "1"); type(p, "#f-prizes", "Watch\nMug");
+    await saveAndWait(p, () => !!p.$("#qbad-prizes"));
+    expect((await summary(o, "QD-2")).name).toBe("Bonus");
+    await toStep(p, 1, /Name of the draw/); type(p, "#f-name", "Annual");
+    await viewStep(p, 1, /Name of the draw/);
+    expect(mark(p, "name")).toBe("none");
+  });
+
+  test("R4-3: size 100 saved, 50 saved by a refused Save (winners 80), 100 chosen again -> no Completed", async () => {
+    const o = await organizer(); await draft(o, "QD-3");
+    const p = await consolePage(o, "/zc.html?e=QD-3"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 2, /How many people can register/); await saveAndWait(p, () => /How does the game start/.test(p.text()));
+    await toStep(p, 2, /How many people can register/); expect(mark(p, "cap")).toBe("ok");
+    p.click('[data-cap="50"]');
+    await toStep(p, 4, /Number of winners/); type(p, "#f-winners", "80");
+    await saveAndWait(p, () => !!p.$("#qbad-winners"));
+    expect((await summary(o, "QD-3")).limit).toBe(50);
+    await toStep(p, 2, /How many people can register/); p.click('[data-cap="100"]');
+    expect(mark(p, "cap")).toBe("none");
+  });
+
+  test("R4-4: brand Acme saved, Beta saved by a refused Publish, typed back to Acme -> no Completed; removing it then says Brand removed.", async () => {
+    const o = await organizer(); await draft(o, "QD-4");
+    const p = await consolePage(o, "/zc.html?e=QD-4"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/); p.click('[data-color="#0B3D91"]'); type(p, "#f-bn", "Acme");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    await toStep(p, 5, /Brand colour/); type(p, "#f-bn", "Beta");
+    await toStep(p, 6, /Your e-mail/); type(p, "#f-email", "nope"); type(p, "#f-phone", "9876543210");
+    p.click("#pub"); await until(() => !!p.$("#qbad-email"));
+    expect((await summary(o, "QD-4")).brand.name).toBe("Beta");
+    await toStep(p, 5, /Brand colour/); type(p, "#f-bn", "Acme");
+    await viewStep(p, 5, /Brand colour/);
+    expect(mark(p, "brandName")).toBe("none");
+    type(p, "#f-bn", "");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    await toStep(p, 5, /Brand colour/);
+    expect(p.$("#qnote-brandColor").textContent).toBe("Brand removed.");
+  });
+
+  test("R4-5: a saved brand name erased and typed again keeps its colour; empty name with a colour tapped is still crossed", async () => {
+    const o = await organizer(); await draft(o, "QD-5");
+    expect((await o.api("PATCH", "/api/z/QD-5/settings", { brand: { name: "Acme", color: "#B3261E" } }, o.token)).status).toBe(200);
+    const p = await consolePage(o, "/zc.html?e=QD-5"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/);
+    type(p, "#f-bn", ""); type(p, "#f-bn", "Acme");
+    expect(colourOn(p)).toBe("#B3261E");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    expect((await summary(o, "QD-5")).brand).toEqual({ name: "Acme", color: "#B3261E" });
+    await toStep(p, 5, /Brand colour/);
+    type(p, "#f-bn", ""); p.click('[data-color="#B3261E"]');
+    await saveAndWait(p, () => !!p.$("#qbad-brandColor"));
+    expect(p.$("#qbad-brandColor").textContent).toBe("Add the company name to use this colour.");
   });
 });
