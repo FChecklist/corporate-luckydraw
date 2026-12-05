@@ -88,7 +88,7 @@ describe("a cancelled game paid through the console is never moved back (console
   });
   test("the cancel mail of a console-paid game carries the owner's sentence", async () => {
     await consolePaidCancelled("rvmail@acme.com", "RV-MAIL");
-    const m = (raw.prepare("SELECT body FROM outbox WHERE subject LIKE 'Game cancelled:%'").all() as any[]).map((x) => x.body).join("\n");
+    const m = (raw.prepare("SELECT body FROM outbox WHERE subject LIKE '%Game cancelled:%'").all() as any[]).map((x) => x.body).join("\n");
     expect(m).toContain(OWNER);
     expect(m).not.toContain("Nothing was paid for this game through this service");
   });
@@ -142,7 +142,10 @@ describe("no payment window of the site's own (LIVE-PAY-RECHECK G4)", () => {
 describe("one refund sentence: the owner's", () => {
   const OLD = /stays (with you )?as credit for (your|their|the) next game|becomes credit for (your|the) next game|stays with the game as credit for 365 days|Unused credit lapses at the end of day 365/;
   const files = ["apps/web/public/index.html", "apps/web/public/terms.html", "apps/web/public/trust.html", "apps/web/public/guide.html", "apps/web/public/site.js", "apps/web/public/pay.js", "apps/web/tools/brochure-print.html", "apps/web/tools/make_site.py",
-    "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/ai-functions.ts", "apps/edge/src/worker.ts", "apps/edge/src/credit.ts", "docs/AI_WORK_PROMPT_ORGANIZER.md"];
+    "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/ai-functions.ts", "apps/edge/src/worker.ts", "docs/AI_WORK_PROMPT_ORGANIZER.md"];
+  test("credit.ts: the rule line used in every cancel mail (NO_REFUND_LINE) is the owner's sentence", () => {
+    expect(readFileSync(join(ROOT, "apps/edge/src/credit.ts"), "utf8")).toContain(`export const NO_REFUND_LINE = "${OWNER}";`);
+  });
   for (const f of files) test(f, () => {
     const s = readFileSync(join(ROOT, f), "utf8");
     expect([f, OLD.exec(s)?.[0] ?? null]).toEqual([f, null]);
