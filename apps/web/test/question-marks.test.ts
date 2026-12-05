@@ -424,3 +424,72 @@ describe("audit D round 4", () => {
     expect(p.$("#qbad-brandColor").textContent).toBe("Add the company name to use this colour.");
   });
 });
+
+// Audit E round 5 (5 Dec 2026): Date and Time compare with the start the server really keeps after a refused partial save; a refusal elsewhere never
+// changes the colour row; "Brand removed." on the side paths. E1, E2, E3, E4, E5 failed on 1b0107d.
+describe("audit E round 5", () => {
+  test("E1: Date saved, changed, saved by a refused Save (too many winners), typed back -> no Completed", async () => {
+    const o = await organizer(); await draft(o, "QE-1");
+    const p = await consolePage(o, "/zc.html?e=QE-1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 3, /How does the game start/); type(p, "#f-day", dayPlus(3)); type(p, "#f-time", "11:00");
+    await saveAndWait(p, () => /Number of winners/.test(p.text()));
+    await toStep(p, 3, /How does the game start/); expect(mark(p, "day")).toBe("ok"); expect(mark(p, "time")).toBe("ok");
+    type(p, "#f-day", dayPlus(5));
+    await toStep(p, 4, /Number of winners/); type(p, "#f-winners", "200");
+    await saveAndWait(p, () => !!p.$("#qbad-winners"));
+    await toStep(p, 3, /How does the game start/); type(p, "#f-day", dayPlus(3));
+    await viewStep(p, 3, /How does the game start/);
+    expect(mark(p, "day")).toBe("none");
+  });
+
+  test("E2: Time saved, changed, saved by a refused Publish (bad e-mail), typed back -> no Completed", async () => {
+    const o = await organizer(); await draft(o, "QE-2");
+    const p = await consolePage(o, "/zc.html?e=QE-2"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 3, /How does the game start/); type(p, "#f-day", dayPlus(3)); type(p, "#f-time", "11:00");
+    await saveAndWait(p, () => /Number of winners/.test(p.text()));
+    await toStep(p, 3, /How does the game start/); type(p, "#f-time", "12:00");
+    await toStep(p, 6, /Your e-mail/); type(p, "#f-email", "nope"); type(p, "#f-phone", "9876543210");
+    p.click("#pub"); await until(() => !!p.$("#qbad-email"));
+    await toStep(p, 3, /How does the game start/); type(p, "#f-time", "11:00");
+    await viewStep(p, 3, /How does the game start/);
+    expect(mark(p, "time")).toBe("none");
+  });
+
+  test("E3: a brand saved only by a refused Publish, then the name erased: Save removes it and says Brand removed.", async () => {
+    const o = await organizer(); await draft(o, "QE-3");
+    const p = await consolePage(o, "/zc.html?e=QE-3"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/); p.click('[data-color="#0B3D91"]'); type(p, "#f-bn", "Acme");
+    await toStep(p, 6, /Your e-mail/); type(p, "#f-email", "nope"); type(p, "#f-phone", "9876543210");
+    p.click("#pub"); await until(() => !!p.$("#qbad-email"));
+    expect((await summary(o, "QE-3")).brand.name).toBe("Acme");
+    await toStep(p, 5, /Brand colour/); type(p, "#f-bn", "");
+    await saveAndWait(p, () => /Your e-mail/.test(p.text()));
+    expect((await summary(o, "QE-3")).brand ?? null).toBeNull();
+    await toStep(p, 5, /Brand colour/);
+    expect(p.$("#qnote-brandColor").textContent).toBe("Brand removed.");
+  });
+
+  test("E4: a Save refused on another question before anything is sent leaves a saved brand's colour as it is", async () => {
+    const o = await organizer(); await draft(o, "QE-4");
+    expect((await o.api("PATCH", "/api/z/QE-4/settings", { brand: { name: "Acme", color: "#B3261E" } }, o.token)).status).toBe(200);
+    const p = await consolePage(o, "/zc.html?e=QE-4"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/); type(p, "#f-bn", "");
+    await toStep(p, 4, /Number of winners/); type(p, "#f-winners", "abc");
+    await saveAndWait(p, () => !!p.$("#qbad-winners"));
+    await toStep(p, 5, /Brand colour/);
+    expect(colourOn(p)).toBe("#B3261E");
+  });
+
+  test("E5: a brand removed by a partly saved, refused Save says Brand removed.", async () => {
+    const o = await organizer(); await draft(o, "QE-5");
+    expect((await o.api("PATCH", "/api/z/QE-5/settings", { brand: { name: "Acme", color: "#B3261E" } }, o.token)).status).toBe(200);
+    const p = await consolePage(o, "/zc.html?e=QE-5"); await p.waitFor((t) => /Name of the draw/.test(t));
+    await toStep(p, 5, /Brand colour/); type(p, "#f-bn", "");
+    await toStep(p, 4, /Number of winners/); type(p, "#f-winners", "200");
+    await saveAndWait(p, () => !!p.$("#qbad-winners"));
+    expect((await summary(o, "QE-5")).brand ?? null).toBeNull();
+    await toStep(p, 5, /Brand colour/);
+    expect(colourOn(p)).toBe("");
+    expect(p.$("#qnote-brandColor").textContent).toBe("Brand removed.");
+  });
+});

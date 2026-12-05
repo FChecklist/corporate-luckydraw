@@ -54,11 +54,21 @@
     if (S.f) for (const [kk, m] of all) S.bad[kk] = m;
     const k = S.f && all.length ? all[0][0] : "";
     if (k) S.step = QSTEP[k];
-    S.err = e && e.message ? e.message : "Something went wrong. Please try again."; S.busy = false;
-    const after = () => { paint(); if (k) qFocus(k); };
+    S.err = e && e.message ? e.message : "Something went wrong. Please try again.";
+    const after = () => { S.busy = false; paint(); if (k) qFocus(k); }; // Save stays blocked until the re-read below is in and the page shows it
+    const hadBrand = !!(S.sum && S.sum.brand);
     // a refused Save or Publish may already have saved part of the answers (settings go before the prize check, Save before Publish):
     // read again what the server really keeps, so Completed compares with that. The form the person typed is left as it is.
-    const fresh = async () => { if (!eid) return; if (!S.sum) return load(); if (!(e && e.all)) { try { S.sum = await api("GET", `/api/z/${eid}/summary`); } catch (x) { /* the next load reads it */ } } };
+    const fresh = async () => {
+      if (!eid) return; if (!S.sum) return load(); if (e && e.all) return; // nothing was sent: nothing to read again
+      const seq = (S.sumSeq = (S.sumSeq || 0) + 1);
+      let sum; try { sum = await api("GET", `/api/z/${eid}/summary`); } catch (x) { return; /* the next load reads it */ }
+      if (seq !== S.sumSeq) return; // an older reply arriving late never replaces a newer one
+      S.sum = sum;
+      const f = S.f; if (!f) return;
+      if (sum.brand && f.brandColor === sum.brand.color) f.colourTouch = false; // the colour shown is the saved one (a refused Publish can have saved it)
+      if (hadBrand && !sum.brand) { f.brandColor = ""; S.qnote.brandColor = "Brand removed."; S.brandGone = true; } // a partly saved attempt removed the brand
+    };
     fresh().then(after, after);
   };
   /** A Save went through: every answer it sent is the saved one now; the steps up to this one are done. */
@@ -71,7 +81,8 @@
       const typed = qNorm(k, f[k]);
       if (typed !== kept) { f[k] = kept; if (typed) S.qnote[k] = kept ? `Saved as “${k === "prizes" ? kept.split("\n").join(", ") : kept}”: ${qReason(k, typed, kept)}.` : "Not saved: signs alone cannot be used here. Please use letters or numbers."; }
     }
-    if (hadBrand && !(S.sum && S.sum.brand)) { f.brandColor = ""; S.qnote.brandColor = "Brand removed."; } // the saved brand is gone: the colour row says so
+    if ((hadBrand || S.brandGone) && !(S.sum && S.sum.brand)) { f.brandColor = ""; S.qnote.brandColor = "Brand removed."; }
+    S.brandGone = false; // the saved brand is gone: the colour row says so
     S.fBase = JSON.parse(JSON.stringify(f));
   };
 
@@ -148,6 +159,7 @@
     if (k === "name") return s.name || ""; if (k === "brandName") return (s.brand && s.brand.name) || ""; if (k === "brandColor") return s.brand ? s.brand.color : null;
     if (k === "message") return (s.opening && s.opening[0] && s.opening[0].title) || ""; if (k === "prizes") return (d.prizes || []).map((x) => String(x).trim()).join("\n");
     if (k === "cap") return s.limit; if (k === "winners") return d.winners; if (k === "mode") return d.mode;
+    if (k === "day" || k === "time") { const t = d.drawMs || s.startMs; if (!t) return undefined; const dt = new Date(t); return k === "day" ? `${dt.getFullYear()}-${two(dt.getMonth() + 1)}-${two(dt.getDate())}` : `${two(dt.getHours())}:${two(dt.getMinutes())}`; } // the saved start, as the form shows it
     return undefined;
   };
   /** Completed: the step was saved, the answer is unchanged since, and it is what the server really kept. */
@@ -259,11 +271,13 @@
     if (!whole(f.winners)) bad.push(["winners", "Please type the number of winners as a whole number, 1 or more."]);
     if (qLines(f.prizes).some((l) => !l.replace(/[<>`]/g, "").trim())) bad.push(["prizes", "Please write each prize in letters or numbers: a line of signs alone cannot be saved."]);
     // the colour row always shows what the server will keep: a colour needs a name, a name needs a colour, "No colour" means no brand
-    // removing a saved brand: the name left empty and its colour not touched since -> no brand (the row then shows No colour, and "Brand removed.")
-    if (!f.brandName && f.brandColor && !f.colourTouch && S.sum && S.sum.brand && f.brandColor === S.sum.brand.color) f.brandColor = "";
-    if (f.brandColor && !f.brandName) bad.push(["brandColor", ADD_NAME]); // a colour with no name is never dropped silently
+    // removing a saved brand: the name left empty and its colour not touched since -> no brand (the row then shows No colour, and "Brand removed.").
+    // Decided here, applied only once nothing else refuses the Save (a refusal elsewhere leaves the colour row as it was).
+    const removing = !f.brandName && !!f.brandColor && !f.colourTouch && !!(S.sum && S.sum.brand) && f.brandColor === S.sum.brand.color;
+    if (f.brandColor && !f.brandName && !removing) bad.push(["brandColor", ADD_NAME]); // a colour with no name is never dropped silently
     if (f.brandName && !f.brandColor) bad.push(["brandColor", "Choose a colour for the company name."]);
     if (bad.length) throw Object.assign(fieldErr(bad[0][0], bad[0][1]), { all: bad });
+    if (removing) f.brandColor = "";
     const cap = Number(f.cap), winners = Number(f.winners);
     if (!eid) { // the draft is made first; its id is kept only once it exists (a refused first Save never leaves the page waiting on a game that is not there)
       const id = rid();
