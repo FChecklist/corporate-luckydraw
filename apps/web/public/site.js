@@ -85,7 +85,7 @@
     S.cur = india ? "INR" : "USD"; renderPrices(); sumRefresh();
   }
   function openCheckout(pack) {
-    if (CONSOLE_ONLY) { location.href = CONSOLE; return; }
+    if (CONSOLE_ONLY || PAYVIA !== false) { location.href = CONSOLE; return; } // 1.6.2: the console is the only way to pay; while the answer is unknown, no own checkout either
     if (FREE.on) return openFree();
     ORDER = { pack };
     const def = TB.guessCountry();
@@ -100,7 +100,7 @@
         <div id="taxBox"></div><div id="k3wrap">${CBConsent.html("K3")}</div><div id="fErr"></div>
         <button class="btn block" style="margin-top:16px" type="submit" id="payGo" disabled aria-disabled="true">${ic("lock")} ${PAYMODE === "razorpay" ? "Pay securely with Razorpay" : PAYMODE === "off" ? "Payments are not switched on yet" : "Pay (local test payment)"}</button>
       </form>
-      <p class="proto">${PAYMODE === "razorpay" ? "Secure payment by Razorpay. If you cancel a paid game before it starts, your payment stays as credit for your next game for 365 days. Unused credit lapses at the end of day 365. The organizer keeps the credit in their account. A paid game can be cancelled until it starts. Payment to <a href='https://itservices-rajat-agarwal.pages.dev/' rel='noopener' target='_blank'>IT Services by Rajat Agarwal</a>. An invoice is emailed to you." : "Local test payment: no real money is taken. Unused places are not credited."}</p>`);
+      <p class="proto">${PAYMODE === "razorpay" ? "Secure payment by Razorpay. If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day. A paid game can be cancelled until it starts. Payment to <a href='https://itservices-rajat-agarwal.pages.dev/' rel='noopener' target='_blank'>IT Services by Rajat Agarwal</a>. An invoice is emailed to you." : "Local test payment: no real money is taken. Unused places are not credited."}</p>`);
     $("oCty").addEventListener("change", taxField);
     $("coForm").addEventListener("submit", (e) => { e.preventDefault(); pay(); });
     CBConsent.gate($("k3wrap"), "K3", $("payGo"));
@@ -118,8 +118,9 @@
     return "";
   })();
   if (REF) TB.api("GET", "/api/partner/check?code=" + REF).then((r) => { if (!r.valid) { try { localStorage.removeItem("cbz-ref"); } catch {} } }).catch(() => {});
-  let PAYMODE = "test"; // razorpay | test | off, from the server
-  TB.api("GET", "/api/payments/status").then((s) => { PAYMODE = s.mode; }).catch(() => {});
+  // 1.6.2 (owner rule, 5 Dec 2026): unknown until the server answers. PAYVIA true = the console takes every payment; null = no answer yet (or a bad one): no own checkout either.
+  let PAYMODE = "", PAYVIA = null; // razorpay | test | off, from the server
+  TB.api("GET", "/api/payments/status").then((s) => { if (s && typeof s.viaConsole === "boolean") { PAYMODE = s.mode; PAYVIA = s.viaConsole; } }).catch(() => {});
   // ---------- free launch: create an organizer account with a e-mail; the key arrives only through the e-mailed code ----------
   function openFree() {
     try { if (Number.isInteger(S.pack) && S.pack > 10) { sessionStorage.setItem("cbz-cap", String(S.pack)); } } catch {} // the size chosen on the website carries through the sign-in: Quick setup opens with it

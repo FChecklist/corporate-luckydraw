@@ -11,7 +11,7 @@
   try { history.replaceState(null, "", location.pathname); } catch {} // the secret leaves the address bar at once
   const KEYS = ["pick", "paid", "name", "org", "tax"];
   const draft = PK.draft("paylink");
-  const S = { info: null, err: "", busy: false, done: null, gone: false, hold: false, pid: "", pick: "", auto: "", paid: "", whereDone: false, ctyOpen: false, ...PK.payerState() };
+  const S = { info: null, via: null, err: "", busy: false, done: null, gone: false, hold: false, pid: "", pick: "", auto: "", paid: "", whereDone: false, ctyOpen: false, ...PK.payerState() };
   const save = PK.persist($app, S, draft, KEYS);
   const call = async (method, path, body) => {
     let r;
@@ -27,6 +27,9 @@
   const holdCard = () => `${head("Your payment is being checked")}<section class="pk-card" id="paywait" role="status"><p class="pk-sub">${S.busy ? "Please keep this page open. This can take a few minutes." : "Your payment is still being confirmed. If money left your account, the game is marked paid as soon as the bank confirms. Please do not pay again."}</p>${PK.errBox()}<button class="pk-btn${S.busy ? " is-busy" : ""}" id="chkpay" type="button"${S.busy ? " disabled" : ""}>${S.busy ? "Checking…" : "Check my payment"}</button>${S.busy ? "" : '<p class="pk-note"><button type="button" class="pk-link" id="payagain">No money was taken. Let me pay again.</button></p>'}</section>${PK.live()}`;
   const skeleton = () => PK.layout({ title: "Payment for your game", lead: "Loading the game details…", wait: 3, step: 1, aside: PK.summarySkeleton(), col: '<section class="pk-card" aria-busy="true"><div class="pk-skel l1"></div><div class="pk-skel l2"></div><div class="pk-skel l2"></div><div class="pk-skel l3"></div></section>' });
 
+  /* 1.6.2 (owner rule, 5 Dec 2026): every game is paid only through the console, by the organizer. viaConsole true: no pay button here, only that line.
+     Unknown (no answer yet, an error, or no answer in 8 seconds): no pay button either, only a calm line (fail closed). */
+  const readStatus = () => Promise.race([fetch("/api/payments/status").then((r) => (r.ok ? r.json() : null)).catch(() => null), new Promise((res) => setTimeout(() => res(null), window.CB_STATUS_MS || 8000))]).then((st) => st && typeof st.viaConsole === "boolean" ? st : null);
   function view() {
     if (!token || S.gone) return head("This payment link is not working", "It may be incomplete or it may have been replaced. Please ask the person who sent it for a new link.");
     if (S.done) {
@@ -48,6 +51,8 @@
     if (st === "cancelled") return calm("This game was cancelled", "There is nothing to pay. Please speak to the organizer.");
     if (st === "closed") return calm("This game did not start", "This game did not start and is closed. There is nothing to pay. Please speak to the organizer.");
     if (st === "confirming" && !S.busy) return calm("Confirming a payment", "A payment for this game is being confirmed. Please wait a few minutes. If it goes through, this page will say the game is paid.");
+    if (S.via === true) return calm("Paid in the console", "Every game is paid in the console. Please ask the organizer to open the console and press Pay for this game.");
+    if (S.via !== false) return calm("One moment", "The system is still checking how this game is paid. Please try again in a moment.");
     if (!i.price) return calm("A custom arrangement is needed", "A game this big is arranged directly. Please write from the contact page.");
     const p = i.price, cur = PK.cur(S), ready = !!cur && (p.currency || "INR") === cur; // the price on show is always in the currency of the country shown
     return PK.layout({
@@ -65,7 +70,7 @@
   function draw(focus) {
     PK.page($app, view(), focus); bind();
     if (S.done && TB.invoiceWire) TB.invoiceWire(S.done);
-    else if (TB.proformaWire && S.info && S.info.price && !S.hold && !S.done) TB.proformaWire(() => call("POST", "/api/proforma", { link: token, currency: PK.cur(S) || "INR", country: PK.cty(S) }));
+    else if (TB.proformaWire && S.via === false && S.info && S.info.price && !S.hold && !S.done) TB.proformaWire(() => call("POST", "/api/proforma", { link: token, currency: PK.cur(S) || "INR", country: PK.cty(S) }));
   }
   /** the game and the price in the currency of the chosen country (India: rupees with GST; anywhere else: US dollars) */
   async function loadInfo() {
@@ -118,6 +123,7 @@
     draw();
     if (!token) return;
     await PK.where(S);
+    const st = await readStatus(); S.via = st ? st.viaConsole : null;
     await loadInfo();
     if (S.paid) { const r = await PK.loadReceipt(S); if (r) S.done = r; else { S.paid = ""; save(); } }
     draw();

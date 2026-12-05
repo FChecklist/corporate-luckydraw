@@ -192,8 +192,7 @@
       } catch (e) { reject(new Error("Could not open the payment window. Please try again.")); }
     };
     if (window.Razorpay) return open();
-    const s = document.createElement("script"); s.src = "https://checkout.razorpay.com/v1/checkout.js"; s.onload = open; s.onerror = () => reject(new Error("Could not reach the payment service. Check your internet and try again."));
-    document.head.appendChild(s);
+    reject(new Error("Payment is made in your console now. Please open your console and press Pay.")); // 1.6.2 (owner rule, 5 Dec 2026): this site never loads a payment window of its own; every game is paid only through the console
   });
 
   TB.QR = (el, text) => { /* optional: uses qrcodejs if the page loaded it */ if (window.QRCode && el) { el.innerHTML = ""; new window.QRCode(el, { text, width: 140, height: 140 }); } };
