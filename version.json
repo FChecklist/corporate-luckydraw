@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "date": "2026-12-06",
-  "title": "Legal drafts in the third person",
+  "title": "Prices in rupees or US$ by country; refund as Moneypenny Credits",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

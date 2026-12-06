@@ -1,0 +1,86 @@
+// 1.6.5 (owner, 6 Dec 2026), the Housie 1.17.7 pattern: (a) the visitor's currency by IP for / and /pricing (apps/edge/src/visitor-currency.ts, used by
+// pages/functions/_middleware.ts); (b) the per-request CSP nonce; (c) the old pay pages' 302 to the console carries ?currency=; (d) ONE reader of
+// PAY_VIA_CONSOLE (pay-flag.ts) also in console-adapter.ts; own-order routes still 410; no Razorpay host in any CSP.
+// FALSIFIED BY (each tried, then restored): IN -> USD; unknown -> USD; cf.country ignored; no nonce; meta not written; a non-price page decorated;
+// the console redirect without currency; console-adapter reading the flag on its own again.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { currencyByCountry, countryOf, cspWithNonce, decoratePricePage, PRICE_PAGE } from "../src/visitor-currency";
+import { consolePayOff } from "../src/pay-flag";
+import { legacyPayGate } from "../src/console-origin";
+import { onRequest } from "../../../pages/functions/_middleware";
+
+const ROOT = join(import.meta.dir, "../../..");
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
+const req = (url: string, o: { country?: string; header?: string } = {}) => {
+  const r = new Request(url, { headers: o.header ? { "CF-IPCountry": o.header } : {} });
+  if (o.country) Object.defineProperty(r, "cf", { value: { country: o.country } });
+  return r;
+};
+const html = () => new Response("<!doctype html><html><head><title>x</title></head><body>hi</body></html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8", "Content-Security-Policy": CSP } });
+const LIVE = { PAY_VIA_CONSOLE: "1", CONSOLE_PUBKEYS: "k1:abc" };
+
+describe("currency by IP (1.6.5)", () => {
+  test("IN -> INR, any other country -> USD, unknown/XX/T1 -> INR", () => {
+    expect(currencyByCountry("IN")).toBe("INR");
+    expect(currencyByCountry("US")).toBe("USD");
+    expect(currencyByCountry("AE")).toBe("USD");
+    for (const c of ["", "XX", "T1", null, undefined, "zzz"]) expect(currencyByCountry(c as any)).toBe("INR");
+  });
+  test("request.cf.country is read first, then the CF-IPCountry header", () => {
+    expect(countryOf(req("https://x/", { country: "US", header: "IN" }))).toBe("US");
+    expect(countryOf(req("https://x/", { header: "GB" }))).toBe("GB");
+  });
+  test("only /, /index(.html) and /pricing(.html) are price pages", () => {
+    for (const p of ["/", "/index.html", "/index", "/pricing", "/pricing.html"]) expect(PRICE_PAGE.test(p)).toBe(true);
+    for (const p of ["/pay", "/terms", "/z.html", "/api/x"]) expect(PRICE_PAGE.test(p)).toBe(false);
+  });
+  test("a price page gets the meta, a nonce in script-src, no-store", async () => {
+    const out = await decoratePricePage(req("https://luckydraw.corporatetambola.com/pricing", { country: "US" }), html(), "abc123");
+    expect(await out.text()).toContain('<meta name="tb-cur" content="USD">');
+    expect(out.headers.get("Content-Security-Policy")).toContain("script-src 'nonce-abc123' 'self'");
+    expect(out.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(cspWithNonce("default-src 'self'", "n")).toContain("script-src 'self' 'nonce-n'");
+  });
+  test("the Pages middleware decorates / for India with INR and leaves /terms alone", async () => {
+    const env = { PUBLIC_ORIGIN: "https://luckydraw.corporatetambola.com", ...LIVE };
+    const home = await onRequest({ request: req("https://luckydraw.corporatetambola.com/", { country: "IN" }), env, next: async () => html() });
+    expect(await home.text()).toContain('<meta name="tb-cur" content="INR">');
+    const terms = await onRequest({ request: req("https://luckydraw.corporatetambola.com/terms", { country: "US" }), env, next: async () => html() });
+    expect(await terms.text()).not.toContain("tb-cur");
+  });
+});
+
+describe("payment only through the console (1.6.5)", () => {
+  test("an old pay page is sent to the console with the visitor's currency", () => {
+    const us = legacyPayGate(req("https://luckydraw.corporatetambola.com/pay.html?e=GAME1", { country: "US" }), LIVE)!;
+    expect(us.status).toBe(302);
+    const to = new URL(us.headers.get("location")!);
+    expect(to.origin).toBe("https://console.corporatetambola.com");
+    expect(to.searchParams.get("eid")).toBe("GAME1");
+    expect(to.searchParams.get("currency")).toBe("USD");
+    const ind = legacyPayGate(req("https://luckydraw.corporatetambola.com/pay", { country: "IN" }), LIVE)!;
+    expect(new URL(ind.headers.get("location")!).searchParams.get("currency")).toBe("INR");
+  });
+  test("own-order routes answer 410 with the console line", async () => {
+    for (const p of ["/api/checkout", "/api/payments/order", "/api/z/GAME1/pay-with-credit"]) {
+      const r = legacyPayGate(new Request("https://luckydraw.corporatetambola.com" + p, { method: "POST" }), LIVE)!;
+      expect(r.status).toBe(410);
+      expect((await r.json() as any).code).toBe("pay-in-console");
+    }
+  });
+  test("consolePayOff: only exact '1' is on; written odd values or '0' are off; unset is not off", () => {
+    expect(consolePayOff({ PAY_VIA_CONSOLE: "1" })).toBe(false);
+    for (const v of ["0", "true", "1 ", ""]) expect(consolePayOff({ PAY_VIA_CONSOLE: v })).toBe(true);
+    expect(consolePayOff({})).toBe(false);
+  });
+  test("console-adapter.ts reads the flag only through pay-flag.ts", () => {
+    const src = readFileSync(join(ROOT, "apps/edge/src/console-adapter.ts"), "utf8");
+    expect(src).toContain("consolePayOff(env)");
+    expect(src).not.toMatch(/\.PAY_VIA_CONSOLE\s*;/);
+  });
+  test("no Razorpay host in any CSP", () => {
+    expect(readFileSync(join(ROOT, "apps/web/public/_headers"), "utf8")).not.toMatch(/razorpay/i);
+  });
+});

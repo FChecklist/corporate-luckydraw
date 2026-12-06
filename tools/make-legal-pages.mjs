@@ -18,7 +18,7 @@ const SITE = "https://luckydraw.corporatetambola.com";
 const META = {
   "legal.html": ["Rules, privacy and disclaimer", "The rules of a Corporate Lucky Draw game, how guest names are erased within 24 hours, and the disclaimer. Plain English."],
   "legal-position.html": ["Legal position", "The legal position on which Corporate Lucky Draw is supplied: software only, no stake from players, closed groups, data erased within 24 hours."],
-  "refund-policy.html": ["Refund policy", "Cancellation, rescheduling and refund policy for Corporate Lucky Draw: you pay per game, there is no refund after payment, and a paid game can be moved to any date within 365 days."],
+  "refund-policy.html": ["Refund policy", "Cancellation, rescheduling and refund policy for Corporate Lucky Draw: you pay per game, a paid game can be moved to any date within 365 days, and a paid game cancelled before it starts comes back as Moneypenny Credits, valid within 365 days."],
   "privacy.html": ["Privacy Policy and notice", "What Corporate Lucky Draw keeps, why, for how long and who sees it. A stand-alone notice in plain English, with your rights and the Grievance Officer."],
   "terms.html": ["Terms", "The short, plain-English terms for organizers who run a Corporate Lucky Draw game for their company or team."],
   "dpa.html": ["Data processing terms", "Data processing terms for organizers: what we do with your players' details, on one page."],

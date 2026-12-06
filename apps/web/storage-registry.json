@@ -145,6 +145,14 @@
       "keys": [
         "ctz-return"
       ]
+    },
+    {
+      "id": "price-currency",
+      "store": "localStorage",
+      "say": "On the home and pricing pages: the currency you chose for prices (rupees or US$), so the next visit shows the same.",
+      "keys": [
+        "tb-cur"
+      ]
     }
   ],
   "cookies": [

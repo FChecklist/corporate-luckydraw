@@ -4,7 +4,7 @@
   const CONSOLE_ONLY = true, HOME = "https://home.corporatetambola.com/", CONSOLE = "https://console.corporatetambola.com/";
   const $ = TB.$, esc = TB.esc, ic = TB.ic;
   const nf = (n) => Number(n).toLocaleString("en-IN");
-  const S = { cur: TB.guessCurrency(), pack: 1000 };
+  const S = { cur: TB.currency(), pack: 1000 }; // 1.6.5: IP currency (meta tb-cur) or the host's own switch
   const DEMO = "demo"; // the first choice in both size lists: a demo game, a real game for 10 people at ₹0; every other step is the same
   const isDemo = () => S.pack === DEMO;
   const packOptions = (sel) => `<option value="${DEMO}" ${sel === DEMO ? "selected" : ""}>Demo game · 10 people · ₹0</option>` + TB.PACKS.map(([n]) => `<option value="${n}" ${n === sel ? "selected" : ""}>Up to ${nf(n)} participants</option>`).join("");
@@ -47,7 +47,7 @@
     $("priceNote").textContent = S.cur === "INR" ? "Prices in Indian rupees. Billed in India." : "Prices in US dollars. Billed outside India.";
   }
   document.addEventListener("click", (e) => {
-    const c = e.target.closest("[data-c]"); if (c) { S.cur = c.dataset.c; renderPrices(); if ($("ordSum")) sumRefresh(); return; }
+    const c = e.target.closest("[data-c]"); if (c) { S.cur = TB.setCurrency(c.dataset.c); renderPrices(); if ($("ordSum")) sumRefresh(); return; }
     if (e.target.closest("[data-demo]")) { startDemo(); return; }
     const b = e.target.closest("[data-buy]"); if (b) { S.pack = +b.dataset.buy; renderPrices(); openCheckout(S.pack); return; }
     if (e.target.closest("[data-close]")) TB.closeSheet();
@@ -85,7 +85,7 @@
     S.cur = india ? "INR" : "USD"; renderPrices(); sumRefresh();
   }
   function openCheckout(pack) {
-    if (CONSOLE_ONLY || PAYVIA !== false) { location.href = CONSOLE; return; } // 1.6.2: the console is the only way to pay; while the answer is unknown, no own checkout either
+    if (CONSOLE_ONLY || PAYVIA !== false) { location.href = TB.consolePayUrl(CONSOLE, S.cur); return; } // 1.6.2: the console is the only way to pay; while the answer is unknown, no own checkout either
     if (FREE.on) return openFree();
     ORDER = { pack };
     const def = TB.guessCountry();

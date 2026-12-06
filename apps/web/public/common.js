@@ -92,6 +92,11 @@
   TB.GST_ON = false;
   TB.PACKS = [[100, 2399, 34], [250, 3499, 51], [500, 4699, 67], [750, 5899, 84], [1000, 7099, 101], [2500, 11799, 169], [5000, 17699, 253], [10000, 29499, 421]];
   TB.price = (pack, cur) => { const p = TB.PACKS.find((x) => x[0] === pack); if (cur === "INR") { const t = TB.GST_ON ? Math.round(p[1] * 0.18 * 100) / 100 : 0; return { total: Math.round((p[1] + t) * 100) / 100, base: p[1], tax: t }; } return { total: p[2], base: p[2], tax: 0 }; };
+  // 1.6.5 (owner, 6 Dec 2026; the Housie 1.17.7 / Bingo 1.8.4 pattern): the visitor's currency. The host's own choice (localStorage "tb-cur") wins; else the IP
+  // guess the Pages middleware writes into <meta name="tb-cur"> (India INR, elsewhere USD, unknown INR); no meta -> INR. USD is always shown as "US$".
+  TB.currency = () => { try { const c = localStorage.getItem("tb-cur"); if (c === "INR" || c === "USD") return c; } catch { /* private mode */ } const m = document.querySelector('meta[name="tb-cur"]'), c = m && m.getAttribute("content"); return c === "INR" || c === "USD" ? c : "INR"; };
+  TB.setCurrency = (c) => { if (c !== "INR" && c !== "USD") return TB.currency(); if (window.TBCUR) { window.TBCUR.set(c); return c; } try { localStorage.setItem("tb-cur", c); } catch { /* not kept */ } try { document.dispatchEvent(new CustomEvent("tb-cur", { detail: c })); } catch { /* old browser */ } return c; };
+  TB.consolePayUrl = (base, cur) => { const u = String(base).replace(/([?&])currency=[^&#]*&?/, "$1").replace(/[?&]$/, ""); return u + (u.includes("?") ? "&" : "?") + "currency=" + (cur === "USD" ? "USD" : "INR"); };
   TB.guessCurrency = () => { try { return /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? "INR" : "USD"; } catch { return "USD"; } };
 
   // ---- countries (dial codes shown in the number field; the server does the real validation) ----
