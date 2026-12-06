@@ -92,7 +92,7 @@ describe("2 and 3. accepted with the tick; the row is read back from the databas
     const r = await call("POST", "/api/start", { email: "a@acme.com", consent: ticks("K2") }, undefined, T + 5); expect(r.status).toBe(200);
     const org = (raw.query("SELECT org FROM organizer_email").get() as any).org;
     const row = rows("K2"); expect(row.length).toBe(1);
-    expect(row[0]).toMatchObject({ subject: org, kind: "K2", ref: org, version: TERMS_VERSION, boxes: "A", text_hash: hashOf("K2"), at_ms: T + 5 });
+    expect(row[0]).toMatchObject({ subject: org, kind: "K2", ref: org, version: CONSENT_VERSION, boxes: "A", text_hash: hashOf("K2"), at_ms: T + 5 });
     expect(row[0].id).toMatch(/^[0-9a-f]{24}$/);
   });
   test("K1 publish", async () => {
@@ -100,13 +100,13 @@ describe("2 and 3. accepted with the tick; the row is read back from the databas
     const ok = await call("POST", `/api/z/${id}/publish`, { ...PUB, consent: ticks("K1") }, key, T + 9); expect(ok.status).toBe(200);
     const org = (raw.query("SELECT org FROM engagement WHERE id=?").get(id) as any).org;
     expect(rows("K1")).toHaveLength(1);
-    expect(rows("K1")[0]).toMatchObject({ subject: org, kind: "K1", ref: id, version: TERMS_VERSION, boxes: "A,B", text_hash: hashOf("K1"), at_ms: T + 9 });
+    expect(rows("K1")[0]).toMatchObject({ subject: org, kind: "K1", ref: id, version: CONSENT_VERSION, boxes: "A,B", text_hash: hashOf("K1"), at_ms: T + 9 });
   });
   test("K3 checkout", async () => {
     const key = await published("CON-7");
     const ok = await call("POST", "/api/checkout", { eid: "CON-7", org: "Acme Ltd", email: "boss@acme.com", country: "IN", taxId: "", currency: "INR", consent: ticks("K3") }, key, T + 3); expect(ok.status).toBe(200);
     const pay = raw.query("SELECT id, org FROM payment").get() as any;
-    expect(rows("K3")[0]).toMatchObject({ subject: pay.org, kind: "K3", ref: pay.id, version: TERMS_VERSION, boxes: "A", text_hash: hashOf("K3"), at_ms: T + 3 });
+    expect(rows("K3")[0]).toMatchObject({ subject: pay.org, kind: "K3", ref: pay.id, version: CONSENT_VERSION, boxes: "A", text_hash: hashOf("K3"), at_ms: T + 3 });
   });
   test("K4 join: both boxes, stored under the seat, and the person comes in", async () => {
     await published("CON-8");
@@ -114,7 +114,7 @@ describe("2 and 3. accepted with the tick; the row is read back from the databas
     const pid = (await j(ok)).pid;
     expect(raw.query("SELECT COUNT(*) c FROM participant").get()).toEqual({ c: 1 });
     expect(rows("K4")).toHaveLength(1);
-    expect(rows("K4")[0]).toMatchObject({ subject: pid, kind: "K4", ref: "CON-8", version: TERMS_VERSION, boxes: "A,B", text_hash: hashOf("K4"), at_ms: T + 7 });
+    expect(rows("K4")[0]).toMatchObject({ subject: pid, kind: "K4", ref: "CON-8", version: CONSENT_VERSION, boxes: "A,B", text_hash: hashOf("K4"), at_ms: T + 7 });
     // coming back to the same card does not ask again
     expect((await call("POST", "/api/z/CON-8/join", { name: "Maya Lopez", device: dev(2) })).status).toBe(200);
     expect(rows("K4")).toHaveLength(1);
@@ -140,7 +140,7 @@ describe("2 and 3. accepted with the tick; the row is read back from the databas
     expect((await call("GET", "/api/z/CON-9/people", undefined, co)).status).toBe(200);
     expect((await j(await call("GET", "/api/z/CON-9/cohost", undefined, co))).roleAccepted).toBe(true);
     const r = rows("K5"); expect(r).toHaveLength(2);
-    for (const x of r) expect(x).toMatchObject({ kind: "K5", version: TERMS_VERSION, boxes: "A", text_hash: hashOf("K5") });
+    for (const x of r) expect(x).toMatchObject({ kind: "K5", version: CONSENT_VERSION, boxes: "A", text_hash: hashOf("K5") });
     expect(r.map((x) => x.at_ms)).toEqual([T + 1, T + 2]);
     expect(r[0].subject).toMatch(/^h:/); expect(r[1].subject).toMatch(/^c:/);
   });
@@ -148,7 +148,7 @@ describe("2 and 3. accepted with the tick; the row is read back from the databas
     const key = await published("CON-10");
     const ok = await call("POST", "/api/z/CON-10/people", { people: [{ name: "Ravi", phone: "9876500001" }], consent: ticks("K6") }, key, T + 4); expect(ok.status).toBe(200);
     expect(rows("K6")).toHaveLength(1);
-    expect(rows("K6")[0]).toMatchObject({ kind: "K6", ref: "CON-10", version: TERMS_VERSION, boxes: "A", text_hash: hashOf("K6"), at_ms: T + 4 });
+    expect(rows("K6")[0]).toMatchObject({ kind: "K6", ref: "CON-10", version: CONSENT_VERSION, boxes: "A", text_hash: hashOf("K6"), at_ms: T + 4 });
   });
 });
 
@@ -176,7 +176,7 @@ describe("5. the wording on the pages is the agreed wording", () => {
     new Function("window", "document", readFileSync(new URL("../../web/public/consent.js", import.meta.url), "utf8")).call(win, win, win.document);
     return win;
   };
-  test("version", () => { expect(AGREED.version).toBe(TERMS_VERSION); expect(pageWindow().CBConsent.version).toBe(TERMS_VERSION); });
+  test("version", () => { expect(AGREED.version).toBe(CONSENT_VERSION); expect(pageWindow().CBConsent.version).toBe(CONSENT_VERSION); });
   test("no tick-boxes: every point draws one small notice line (the same words), the agreed texts stay what the server checks", () => {
     const win = pageWindow();
     for (const kind of ["K1", "K2", "K3", "K4", "K5", "K6"] as const) {
@@ -199,7 +199,7 @@ describe("5. the wording on the pages is the agreed wording", () => {
     win.CBConsent.wire(host, "K4", {});
     const b = host.querySelector("#b") as any, h = host.querySelector("#h") as any;
     expect([b.disabled, b.getAttribute("aria-disabled")]).toEqual([false, "false"]); expect(h.disabled).toBe(true); // a button held for another reason stays held
-    expect(win.CBConsent.payload(host, "K4")).toEqual({ v: TERMS_VERSION, boxes: ["A", "B"], notice: true });
+    expect(win.CBConsent.payload(host, "K4")).toEqual({ v: CONSENT_VERSION, boxes: ["A", "B"], notice: true });
   });
 });
 

@@ -39,7 +39,7 @@ describe("the document pages", () => {
   });
   test("the Terms page shows the one version constant, and the agreed consent-box wording is on file", () => {
     const h = rd("terms.html"), agreed = JSON.parse(readFileSync(new URL("../src/consent-text.json", import.meta.url), "utf8"));
-    expect(agreed.version).toBe(TERMS_VERSION);
+    expect(agreed.version).toBe("2026-12-06"); // 1.6.5: the consent wording has its own version (K3 changed); the Terms page keeps TERMS_VERSION
     expect(h.match(/Version (\d{4}-\d{2}-\d{2})/g)!.every((x) => x === `Version ${TERMS_VERSION}`)).toBe(true);
     const esc = (s: string) => s.replace(/&/g, "&amp;");
     for (const k of ["K1", "K2", "K3", "K4", "K5", "K6"]) for (const t of Object.values(agreed[k]) as string[]) expect([k, t.length > 0]).toEqual([k, true]);
