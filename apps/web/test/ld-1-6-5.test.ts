@@ -90,6 +90,8 @@ describe("legal drafts (1.6.5)", () => {
     expect(refund).toContain("Moneypenny Credits, in the same currency");
     expect(refund).toContain("valid within 365 days");
     expect(read("tools/make-legal-pages.mjs")).not.toMatch(/there is no refund after payment/i);
+    for (const f of ["refund-policy", "terms", "privacy", "legal-position"]) expect(read(`tools/legal/${f}.frag.html`)).not.toMatch(/no refund/i);
+    expect(read("tools/legal/terms.frag.html")).toContain("the payment comes back as Moneypenny Credits in the same currency, usable within 365 days.");
   });
   test("dispute clause (documents.ts) names New Delhi as the only seat and courts, with no address", () => {
     const law = /sub\("law", "Law and disputes",\s*"([^"]+)"/.exec(read("vendor/game-core/packages/wording/src/documents.ts"))![1]!;
