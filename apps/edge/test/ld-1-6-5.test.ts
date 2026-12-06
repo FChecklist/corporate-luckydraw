@@ -40,7 +40,7 @@ describe("currency by IP (1.6.5)", () => {
     const out = await decoratePricePage(req("https://luckydraw.corporatetambola.com/pricing", { country: "US" }), html(), "abc123");
     expect(await out.text()).toContain('<meta name="tb-cur" content="USD">');
     expect(out.headers.get("Content-Security-Policy")).toContain("script-src 'nonce-abc123' 'self'");
-    expect(out.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(out.headers.get("Cache-Control")).toBe("no-store");
     expect(cspWithNonce("default-src 'self'", "n")).toContain("script-src 'self' 'nonce-n'");
   });
   test("the Pages middleware decorates / for India with INR and leaves /terms alone", async () => {

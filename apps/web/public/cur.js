@@ -8,7 +8,7 @@
   var T = {
     key: KEY,
     byIp: function () { var m = document.querySelector('meta[name="tb-cur"]'); var c = m && m.getAttribute("content"); return ok(c) ? c : "INR"; },
-    get: function () { try { var c = window.localStorage.getItem(KEY); if (ok(c)) return c; } catch (e) { /* private mode: the IP guess */ } return T.byIp(); },
+    get: function () { try { var c = window.localStorage.getItem(KEY); if (ok(c)) return c; } catch (e) { /* storage closed: the IP guess */ } return T.byIp(); },
     set: function (c) { if (!ok(c)) return; try { window.localStorage.setItem(KEY, c); } catch (e) { /* not kept, still applied */ } T.mem = c; T.apply(); },
     now: function () { return T.mem || T.get(); },
     label: function (c) { return c === "INR" ? "₹ INR" : "US$"; },

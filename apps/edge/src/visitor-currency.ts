@@ -43,7 +43,7 @@ export async function decoratePricePage(req: Request, res: Response, nonce: stri
   const out = new Response(html, { status: res.status, statusText: res.statusText, headers: res.headers });
   const csp = out.headers.get("Content-Security-Policy");
   if (csp) out.headers.set("Content-Security-Policy", cspWithNonce(csp, nonce));
-  out.headers.set("Cache-Control", "private, no-store");
+  out.headers.set("Cache-Control", "no-store");
   out.headers.delete("ETag");
   out.headers.append("Vary", "CF-IPCountry");
   return out;

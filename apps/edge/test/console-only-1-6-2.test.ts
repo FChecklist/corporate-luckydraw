@@ -103,7 +103,7 @@ describe("no own order while the console takes the payment, fail closed (S0575, 
     for (const p of OWN_ROUTES(g.id)) {
       const r = await call(T, "POST", p, { eid: g.id, pack: 100, country: "IN", currency: "INR", consent: {} }, g.key, { PAY_VIA_CONSOLE: "1" });
       expect([p, r.status]).toEqual([p, 410]);
-      expect([p, await j(r)]).toEqual([p, { error: PAY_IN_CONSOLE, code: "pay-in-console", console: "https://console.corporatetambola.com/" + (p.startsWith("/api/z/") ? "?game=luckydraw&eid=BIG-1" : "") }]);
+      expect([p, await j(r)]).toEqual([p, { error: PAY_IN_CONSOLE, code: "pay-in-console", console: "https://console.corporatetambola.com/?" + (p.startsWith("/api/z/") ? "game=luckydraw&eid=BIG-1&" : "") + "currency=INR" }]);
     }
     expect(raw.prepare("SELECT COUNT(*) AS c FROM payment").get()).toEqual({ c: 0 });
     expect(outbound.filter((u) => /razorpay|rzp\.test|\/api\/pay\/order/i.test(u))).toEqual([]);
@@ -119,7 +119,7 @@ describe("no own order while the console takes the payment, fail closed (S0575, 
     expect(outbound.filter((u) => /razorpay|rzp\.test|\/api\/pay\/order/i.test(u))).toEqual([]);
   });
   test("the old pay pages (also at their short addresses) go to the console, to the right game", async () => {
-    for (const [p, to] of [["/pay.html?e=BIG-3", "?game=luckydraw&eid=BIG-3"], ["/pay?e=BIG-3", "?game=luckydraw&eid=BIG-3"], ["/paylink.html?t=x", ""], ["/paylink", ""], ["/paytest.html", ""], ["/paytest", ""]] as const) {
+    for (const [p, to] of [["/pay.html?e=BIG-3", "?game=luckydraw&eid=BIG-3&currency=INR"], ["/pay?e=BIG-3", "?game=luckydraw&eid=BIG-3&currency=INR"], ["/paylink.html?t=x", "?currency=INR"], ["/paylink", "?currency=INR"], ["/paytest.html", "?currency=INR"], ["/paytest", "?currency=INR"]] as const) {
       const r = await call(T, "GET", p, undefined, undefined, { PAY_VIA_CONSOLE: "1" });
       expect([p, r.status, r.headers.get("location")]).toEqual([p, 302, "https://console.corporatetambola.com/" + to]);
     }

@@ -125,7 +125,7 @@ describe("old payment and login routes go to the console and to home, behind a f
   const req = (p: string, method = "GET") => new Request("https://luckydraw.test" + p, { method });
   const go = (p: string, flag: string | undefined, method = "GET") => legacyPayRedirect(req(p, method), { flag, consoleOrigin: CONSOLE_ORIGIN, extra: LEGACY_PAY_EXTRA });
   test("flag off: nothing moves; flag on: pay, paylink and paytest pages (both spellings) and the old pay routes answer 302 to the console", () => {
-    for (const p of ["/pay.html", "/paylink.html", "/paytest.html", "/pay", "/paylink", "/paytest", "/api/checkout", "/api/z/AB-12/pay-with-credit", "/api/payments/verify", "/api/z/AB-12/paylink"]) { expect([p, go(p, undefined)]).toEqual([p, null]); const r = go(p, "1", p.startsWith("/api") ? "POST" : "GET")!; expect([p, r?.status, r?.headers.get("location")]).toEqual([p, 302, CONSOLE_ORIGIN + "/"]); }
+    for (const p of ["/pay.html", "/paylink.html", "/paytest.html", "/pay", "/paylink", "/paytest", "/api/checkout", "/api/z/AB-12/pay-with-credit", "/api/payments/verify", "/api/z/AB-12/paylink"]) { expect([p, go(p, undefined)]).toEqual([p, null]); const r = go(p, "1", p.startsWith("/api") ? "POST" : "GET")!; expect([p, r?.status, r?.headers.get("location")]).toEqual([p, 302, CONSOLE_ORIGIN + "/?currency=INR"]); }
   });
   test("Razorpay's own notice to the game is never redirected (money already paid must still be recorded)", () => { expect(go("/api/payments/webhook", "1", "POST")).toBeNull(); });
   test("the old sign-in page goes to home with the flag on, except the console's one-time hand-off landing", () => {
@@ -136,8 +136,8 @@ describe("old payment and login routes go to the console and to home, behind a f
   });
   test("through the Worker with the flag on, an old pay route answers 410 with the console line (1.6.2: a program gets a refusal it can show, not a page) and the data stays", async () => {
     const g = await game("flag1@acme.com", { id: "FL-1" });
-    const r = await call(T, "POST", "/api/checkout", { eid: "FL-1" }, g.key, { PAY_VIA_CONSOLE: "1" }); expect(r.status).toBe(410); expect(await j(r)).toMatchObject({ code: "pay-in-console", console: CONSOLE_ORIGIN + "/" });
-    const page = await call(T, "GET", "/pay.html?e=FL-1", undefined, undefined, { PAY_VIA_CONSOLE: "1" }); expect(page.status).toBe(302); expect(page.headers.get("location")).toBe(CONSOLE_ORIGIN + "/?game=luckydraw&eid=FL-1");
+    const r = await call(T, "POST", "/api/checkout", { eid: "FL-1" }, g.key, { PAY_VIA_CONSOLE: "1" }); expect(r.status).toBe(410); expect(await j(r)).toMatchObject({ code: "pay-in-console", console: CONSOLE_ORIGIN + "/?currency=INR" });
+    const page = await call(T, "GET", "/pay.html?e=FL-1", undefined, undefined, { PAY_VIA_CONSOLE: "1" }); expect(page.status).toBe(302); expect(page.headers.get("location")).toBe(CONSOLE_ORIGIN + "/?game=luckydraw&eid=FL-1&currency=INR");
     expect((await call(T, "GET", "/api/z/FL-1/summary", undefined, g.key, { PAY_VIA_CONSOLE: "1" })).status).toBe(200);
   });
 });
