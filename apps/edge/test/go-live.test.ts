@@ -32,7 +32,7 @@ describe("go-live is one step, and the check says what is missing", () => {
     expect((await mw("/pay.html", { CONSOLE_PUBKEYS: "k1:abc" })).passed).toBe(true);
   });
   test("both set: the old pay pages go to the console, the old sign-in doors and the sign-in page go to home, the console's own hand-off still works", async () => {
-    expect(await mw("/pay.html", both)).toMatchObject({ passed: false, status: 302, location: CONSOLE_ORIGIN + "/" });
+    expect(await mw("/pay.html", both)).toMatchObject({ passed: false, status: 302, location: CONSOLE_ORIGIN + "/?currency=INR" });
     for (const [path, m] of [["/api/start", "POST"], ["/api/auth/email", "POST"], ["/api/auth/google", "POST"], ["/api/auth/link", "POST"], ["/api/auth/verify", "POST"], ["/api/auth/config", "GET"]] as const) expect([path, await mw(path, both, m)]).toEqual([path, { passed: false, status: 302, location: HOME_ORIGIN + "/" }]);
     expect((await mw("/api/console/handoff/redeem", both, "POST")).passed).toBe(true);
     expect((await mw("/api/console/paid", both, "POST")).passed).toBe(true);

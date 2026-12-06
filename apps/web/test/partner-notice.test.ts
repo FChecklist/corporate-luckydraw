@@ -15,7 +15,7 @@ describe("Refer & earn sign-up: no tick-box, one agreement line", () => {
   });
   test("partner.html loads consent.js before partner.js", () => {
     const h = pub("partner.html");
-    const c = h.indexOf('<script src="/consent.js"></script>'), p = h.indexOf('<script src="/partner.js"></script>');
+    const c = h.indexOf('<script src="/consent.js?v=1.6.5"></script>'), p = h.indexOf('<script src="/partner.js"></script>');
     expect(c).toBeGreaterThan(-1);
     expect(c).toBeLessThan(p);
   });

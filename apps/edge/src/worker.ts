@@ -734,7 +734,7 @@ const newHostKey = (): string => "cbh_" + randHex(24);
 const waLinkFor = (digits: string, name: string, link: string): string => `https://wa.me/${phoneDigits(digits)}?text=${encodeURIComponent(`${name ? "Hello " + name + ", you" : "You"} are a Host of a Corporate Lucky Draw game. Open your link to finish your setup (it works once, for 7 days): ${link}`)}`;
 /** A brand-new organizer account for an e-mail (used by the first-time start and by Google sign-up): the console key, the lasting AI key (shown only in the console), and the 24-hour AI-link mail. */
 /* AI_LINK_MAIL_AT_SIGNUP="0" (a Pages variable, set on the live site): the AI work link is not offered in the organizer console, so the welcome e-mail that carried it is not sent either. A new organizer then gets only the sign-in e-mail (the 6-digit code as option 1, the sign-in link as option 2). Any other value sends it as before. */
-async function createOrganizer(env: Env, req: Request, email: string, now: number, via: "start" | "signin-google" | "host-to-organizer", ticked = false): Promise<{ ok: true; token: string; aiKey: string; aiMessage: string } | { error: string; status: number }> {
+async function createOrganizer(env: Env, req: Request, email: string, now: number, via: "start" | "signin-google" | "host-to-organizer", ticked = false, consentV?: unknown): Promise<{ ok: true; token: string; aiKey: string; aiMessage: string } | { error: string; status: number }> {
   const eh = await sha("email|" + email);
     const ipk = `start/${day(now)}/${(await sha("ip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16)}`;
     const used = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(ipk).first<{ v: string }>())?.v ?? 0);
@@ -750,7 +750,7 @@ async function createOrganizer(env: Env, req: Request, email: string, now: numbe
       env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(ipk, String(used + 1), String(used + 1)),
     ]);
     await recordTerms(env, org, now, via);
-    if (ticked) await recordConsent(env.DB, { subject: org, kind: "K2", ref: org, now }); // K2: the Terms box was ticked to make this account
+    if (ticked) await recordConsent(env.DB, { subject: org, kind: "K2", ref: org, now, version: consentV }); // K2: the Terms box was ticked to make this account
     await linkVisitor(env as VisitEnv, req, org, "start", now, email); // ties the visitor's earlier visits to this new organizer (no-op when nothing was tracked)
     const origin0 = (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, startMsg = aiMessage(origin0, aiKey); // aiKey is the lasting key, shown only in the console
     if ((env as any).AI_LINK_MAIL_AT_SIGNUP !== "0" && !TEST_LOGINS.has(email)) await mailTempLink(env, req, org, "ai", "start", now, email); // the dedicated mail carries a separate key that expires in 24 hours
@@ -961,7 +961,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   if ((a.kind === "cohost" || a.kind === "host") && !a.viaLink && req.method === "POST" && p === "/api/org/role/accept") { // K5: a Host or Co-host accepts the role (a Co-host cannot do anything else until they have)
     const b = await body(req, 512); { const cm = consentMissing(b, "K5"); if (cm) return cm; }
     const kidR = (a.kind === "cohost" ? "c:" : "h:") + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16);
-    await recordConsent(env.DB, { subject: kidR, kind: "K5", ref: a.eid ?? a.org, now });
+    await recordConsent(env.DB, { subject: kidR, kind: "K5", ref: a.eid ?? a.org, now, version: b?.consent?.v });
     return json({ ok: true, version: CONSENT_VERSION });
   }
   if (a.kind === "cohost" && !(req.method === "GET" && (p === "/api/whoami" || p === "/api/notices" || /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/cohost$/.test(p))) && !(await hasConsent(env.DB, "c:" + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16), "K5"))) return json({ error: COHOST_ACCEPT_FIRST, code: "consent-required", kind: "K5", version: CONSENT_VERSION }, 400); // K5: the Co-host has not accepted the role under the current Terms yet
@@ -994,7 +994,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(eh).first()) { await holdPassForSignIn(env, eh, b?.pass, now); return json({ ok: true, exists: true }); }
     if (await hostForEmail(env.DB, eh)) { await holdPassForSignIn(env, eh, b?.pass, now); return json({ ok: true, exists: true }); } // a Host who confirmed this address signs in with a code, like an Organizer: the sign-in door must not offer them a new Organizer account
     { const cm = consentMissing(b, "K2"); if (cm) return cm; } // K2: a new account needs the Terms box ticked (checked on the server, not only on the page)
-    const made = await createOrganizer(env, req, email, now, "start", true);
+    const made = await createOrganizer(env, req, email, now, "start", true, b?.consent?.v);
     if ("error" in made) return made.status === 503 ? BUSY() : json({ error: made.error }, made.status);
     { const pt = passShape(b?.pass); if (pt) { const acct = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(eh).first<{ org: string }>(); if (acct) { try { await redeemDemoPass(env, acct.org, pt, now); } catch { /* only a gift */ } } } } // a new person who came through a demo link has it at once
     return json({ ok: true, token: made.token, aiKey: made.aiKey, aiMessage: made.aiMessage });
@@ -1047,7 +1047,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       { const cm = consentMissing(b, "K5"); if (cm) return cm; } // K5: the Host accepts the role
       if (!(await spend(env, now, 3))) return BUSY();
       const done = await confirmHostEmail(env, ha.hid!, ha.org, email, newHostKey(), now);
-      await recordConsent(env.DB, { subject: "h:" + ha.hid!.slice(0, 16), kind: "K5", ref: ha.org, now });
+      await recordConsent(env.DB, { subject: "h:" + ha.hid!.slice(0, 16), kind: "K5", ref: ha.org, now, version: b?.consent?.v });
       return json({ ok: true, token: done.token, kind: "host", ready: done.ready, needMobile: done.needMobile });
     }
     const acct = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(eh).first<{ org: string }>();
@@ -1060,7 +1060,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     }
     if (intent === "signup") {
       { const cm = consentMissing(b, "K2"); if (cm) return cm; } // K2: Google sign-up makes an account, so the Terms box is needed here too
-      const made = await createOrganizer(env, req, email, now, "signin-google", true);
+      const made = await createOrganizer(env, req, email, now, "signin-google", true, b?.consent?.v);
       if ("error" in made) return made.status === 503 ? BUSY() : json({ error: made.error }, made.status);
       return json({ ok: true, token: made.token, aiKey: made.aiKey, aiMessage: made.aiMessage, created: true });
     }
@@ -1186,7 +1186,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(eh).first()) return json({ error: "You already have an Organizer account. Sign out and sign in again with your e-mail code to use it.", code: "has-organizer" }, 409);
     const b = await body(req);
     { const cm = consentMissing(b, "K2"); if (cm) return cm; }
-    const made = await createOrganizer(env, req, email, now, "host-to-organizer", true);
+    const made = await createOrganizer(env, req, email, now, "host-to-organizer", true, b?.consent?.v);
     if ("error" in made) return made.status === 503 ? BUSY() : json({ error: made.error }, made.status);
     return json({ ok: true, token: made.token, kind: "organizer", aiMessage: made.aiMessage });
   }
@@ -1770,7 +1770,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     }
     if (!ph || (!digits && !idOnly && !nameOnly && !((vf.mode === "id" || vf.mode === "either") && tokPii))) return json({ error: vf.mode === "id" ? "Enter your employee ID, or your mobile number if you have no employee ID." : vf.mode === "either" ? "Enter your mobile number or your employee ID." : "Enter a valid mobile number." }, 400);
     const ck = consentMissing(b, "K4"); // K4: both boxes, checked on the server before any name or number is kept
-    const k4 = (subject: string) => recordConsent(env.DB, { subject, kind: "K4", ref: eid!, now });
+    const k4 = (subject: string) => recordConsent(env.DB, { subject, kind: "K4", ref: eid!, now, version: b?.consent?.v });
     const otherNumber = !!(tok && typedPh && typedPh !== tok.ph); // somebody else opened this person's link
     const reply = (pid: string, extra: object = {}) => json({ pid, startRound: e.start_round, callSeconds: e.call_seconds, trackClaims: tracks(e), ...pub(e), ...extra });
     const lateRound = lateNow();
@@ -2057,7 +2057,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       ...(ent || free ? [env.DB.prepare("UPDATE engagement SET pack=? WHERE id=? AND pack=0").bind(ent?.pack ?? e.cap, eid)] : []),
       ...(ent ? [env.DB.prepare("UPDATE entitlement SET eid=? WHERE id=? AND eid IS NULL").bind(eid, ent.id)] : []),
     ]);
-    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K1", ref: eid!, now });
+    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K1", ref: eid!, now, version: pb?.consent?.v });
     await recordFunnelForOrg(env as VisitEnv, e.org, "published", now);
     await sendMail(env as PayEnv, env.DB, cEmail, mailSubject, mailText, now);
     await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`mailowed/${eid}`).run(); // sent: nothing is owed any more
@@ -2182,7 +2182,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const b = await body(req, 32_768);
     if (!b || !Array.isArray(b.people) || b.people.length < 1 || b.people.length > 100) return json({ error: "Send between 1 and 100 people at a time." }, 400);
     { const cm = consentMissing(b, "K6"); if (cm) return cm; } // K6: "You are allowed to use these IDs for this game"
-    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K6", ref: eid!, now });
+    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K6", ref: eid!, now, version: b?.consent?.v });
     const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(eid).first<{ c: number }>();
     let room = e.cap - (have?.c ?? 0);
     const todo: { ph: string; digits: string; name: string | null }[] = []; let invalid = 0;

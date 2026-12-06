@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.6.5",
+    "date": "2026-12-06",
+    "commit": "this release",
+    "title": "Prices in rupees or US$ by country; refund as Moneypenny Credits",
+    "changes": [
+      "The home and pricing pages show prices in the visitor's currency: rupees in India, US$ everywhere else, picked by the visitor's country; the organizer can switch, and the choice is remembered in this browser",
+      "The prices are exactly the Corporate Housie table for all 8 sizes; US$ prices carry no GST line",
+      "Every link to the console from these pages, and the old pay pages that now lead to the console, carry the chosen currency",
+      "The drafted refund policy now says a paid game cancelled before it starts comes back as Moneypenny Credits, in the same currency, valid within 365 days",
+      "The console payment switch is read in one shared place everywhere"
+    ]
+  },
+  {
     "version": "1.6.4",
     "date": "2026-12-06",
     "commit": "this release",

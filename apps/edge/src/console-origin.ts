@@ -4,6 +4,7 @@
 import { legacyPayRedirect } from "./console-bridge/bridge";
 import { PAY_IN_CONSOLE } from "./console-words";
 import { isOne } from "./pay-flag";
+import { countryOf, currencyByCountry } from "./visitor-currency";
 export const CONSOLE_ORIGIN = "https://console.corporatetambola.com";
 export const LEGACY_PAY_EXTRA: RegExp[] = [
   /^\/(pay|paylink|paytest)$/, // the same pages without .html (Cloudflare Pages serves both spellings)
@@ -19,7 +20,9 @@ export function legacyPayGate(req: Request, env: { PAY_VIA_CONSOLE?: string; CON
   const hit = legacyPayRedirect(req, { flag, consoleOrigin: CONSOLE_ORIGIN, extra: LEGACY_PAY_EXTRA });
   if (!hit) return null;
   const u = new URL(req.url), e = u.searchParams.get("e") || (u.pathname.match(/^\/api\/z\/([^/]+)\//) || [])[1] || "";
-  const to = CONSOLE_ORIGIN + "/" + (/^[A-Za-z0-9_-]{1,64}$/.test(e) ? "?game=luckydraw&eid=" + encodeURIComponent(e) : "");
+  // 1.6.5: the console is told the visitor's currency (India INR, elsewhere USD by IP; shown there as US$), so the host lands on the same currency.
+  const cur = currencyByCountry(countryOf(req));
+  const to = CONSOLE_ORIGIN + "/?" + (/^[A-Za-z0-9_-]{1,64}$/.test(e) ? "game=luckydraw&eid=" + encodeURIComponent(e) + "&" : "") + "currency=" + cur;
   if (!u.pathname.startsWith("/api/")) return new Response(null, { status: 302, headers: { location: to, "cache-control": "no-store" } });
   return new Response(JSON.stringify({ error: PAY_IN_CONSOLE, code: "pay-in-console", console: to }), { status: 410, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }

@@ -508,7 +508,7 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
     if (boundEid && credited > 0 && cash < 1) return json({ error: "Credit already covers this game. Tap Use your credit to finish.", code: "use-credit" }, 409);
     const pr = credited > 0 ? { total: cash, base: cur === "INR" ? Math.round((cash / 1.18) * 100) / 100 : cash, tax: cur === "INR" ? Math.round((cash - cash / 1.18) * 100) / 100 : 0 } : full;
     const id = "pay_" + randHex(8), payEmail = first ? pendingEmail(id) : accountEmail(b.email);
-    await recordConsent(db, { subject: boundOrg ?? id, kind: "K3", ref: id, now });
+    await recordConsent(db, { subject: boundOrg ?? id, kind: "K3", ref: id, now, version: b?.consent?.v });
     const meta = { org: orgName.slice(0, 120), name: payerName.slice(0, 120), ...(first ? { deferInvoice: true } : {}), ...(contact ? { phone: contact } : {}), country: chosenCountry(b) ?? "IN", taxId: typeof b.taxId === "string" ? b.taxId.trim().slice(0, 20) : "", origin: env.PUBLIC_ORIGIN ?? url.origin, ...(boundOrg ? { orgId: boundOrg, eid: boundEid, gameId: boundEid, paidBy, ...(credited > 0 ? { creditInr: credited } : {}) } : {}), ...adjustMeta(cpn) };
     let order: any = null;
     if (rzp) {
@@ -565,7 +565,7 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
     if (!(await paytestAllowed(db, req, now))) return json({ error: "Please try again later." }, 429); // the public test: a few orders an hour and a day for each visitor, on top of the shared daily budget below
     if (!(await spend(2))) return busy();
     const id = "pay_" + randHex(8);
-    await recordConsent(db, { subject: id, kind: "K3", ref: id, now });
+    await recordConsent(db, { subject: id, kind: "K3", ref: id, now, version: b?.consent?.v });
     const testRef = typeof b.gameId === "string" ? b.gameId.trim().replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 40) : ""; // optional free text, never looked up
     let order: any;
     try { order = await placeOrder(env, rzp, { amountMinor: 100, currency: cur, receipt: id, plan: "payment_test", email: first ? undefined : accountEmail(b.email), notes: { ...(testRef ? { test_ref: testRef } : {}), brand: brand.name, site: env.PAY_SITE ?? "corporate-luckydraw.pages.dev", stream: "sales", product: "corporate_luckydraw", plan: "payment_test", variation: "payment_test", payment_ref: id } }); }

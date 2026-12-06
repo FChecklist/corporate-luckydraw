@@ -4,6 +4,14 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.5 - 6 Dec 2026
+
+- Prices by country (the Corporate Housie 1.17.7 pattern): `apps/edge/src/visitor-currency.ts` + `pages/functions/_middleware.ts` put `<meta name="tb-cur">` on `/` and `/pricing` from `request.cf.country` (else `CF-IPCountry`): IN gives INR, any other country gives USD, unknown/XX/T1 gives INR. These pages get a per-request CSP nonce and `private, no-store`. `apps/web/public/cur.js` (copied from Housie) is the switch ("₹ INR" / "US$"), kept in localStorage `tb-cur`; `common.js` gains `TB.currency`, `TB.setCurrency`, `TB.consolePayUrl`; `cups.js` and `site.js` follow it. Prices come only from TB.PACKS (= the Housie table, 8 sizes). US$ is shown as "US$", never "USD", and the "No GST" note is hidden next to US$.
+- Console links on those pages carry `currency=INR|USD`; the old pay pages' 302 to the console carries it too.
+- `console-adapter.ts` reads `PAY_VIA_CONSOLE` through the shared `pay-flag.ts` (`consolePayOff`). Own-order routes still answer 410; no Razorpay host in any CSP.
+- `tools/legal/refund-policy.frag.html`: "There is no refund after payment" is replaced by the Moneypenny Credits wording (a paid game cancelled before it starts comes back as Moneypenny Credits, same currency, valid within 365 days).
+- The Lucky Draw organizer screens have no prize-currency list of their own, so there was no "USD" label to change there.
+
 ## 1.6.4 - 6 Dec 2026
 
 - The drafted legal texts in `tools/legal/*.frag.html` (Terms, Privacy, Refund policy) no longer say we / our / us: they name Corporate Lucky Draw, the service, the organizer or IT Services by Rajat Agarwal. The meaning is unchanged: refund terms, the 365-day credit, the seller, the Grievance Officer and Indian law. The dispute clause of the drafted Terms now names the seat as New Delhi, India, as on the served Terms page (owner ruling 3 Dec).

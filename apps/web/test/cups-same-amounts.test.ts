@@ -44,12 +44,12 @@ describe("cups, size list, pay screen and server show identical table amounts", 
     for (const [tz, want] of [["Asia/Dubai", "usd"], ["Asia/Kolkata", "inr"]] as const) {
       const cells: Record<number, { textContent: string }> = {}; const rows = [...TABLE.map((r) => r[0]!)].map((n) => { const c = { textContent: "" }; cells[n] = c; return { getAttribute: () => String(n), querySelector: () => c }; });
       const heads = [{ textContent: "Price in India (₹)" }];
-      const doc = { querySelectorAll: (q: string) => (q.includes("tr[data-pack]") ? rows : heads) };
-      const TB = { PACKS: payPacks(), guessCurrency: () => (tz === "Asia/Kolkata" ? "INR" : "USD") };
-      new Function("window", "document", js)({ TB }, doc);
+      const doc = { querySelectorAll: (q: string) => (q.includes("tr[data-pack]") ? rows : heads), addEventListener: () => {} };
+      const TB = { PACKS: payPacks() }, TBCUR = { now: () => (tz === "Asia/Kolkata" ? "INR" : "USD") }; // 1.6.5: the currency comes from cur.js (IP or the switch)
+      new Function("window", "document", js)({ TB, TBCUR }, doc);
       for (const [n, inr, usd] of TABLE) expect(nums(cells[n!]!.textContent)).toBe(want === "usd" ? usd! : inr!);
       expect(cells[100]!.textContent).toBe(want === "usd" ? "US$34" : "₹" + (2399).toLocaleString("en-IN"));
-      expect(heads[0]!.textContent).toBe(want === "usd" ? "Price (US dollars)" : "Price in India (₹)");
+      expect(heads[0]!.textContent).toBe(want === "usd" ? "Price abroad (US$)" : "Price in India (₹)");
     }
     expect(read("apps/web/public/pricing.html")).toMatch(/common\.js[\s\S]*cups\.js/); expect(read("apps/web/public/index.html")).toContain("/cups.js");
   });

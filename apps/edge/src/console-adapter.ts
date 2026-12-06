@@ -3,7 +3,7 @@
 // DARK BY DEFAULT: with no CONSOLE_PUBKEYS setting every /api/console/* route answers the game's normal 404 (the bridge hands the request back).
 // What the console may ask this game to do is only what the owner rules allow: the SIGNED "paid" notice (one use of the assertion, and one use of the order id) and the read-only lists.
 // GAPS (listed in docs/STATE.md): Host and Co-host keys through the console are not wired yet (mintKey refuses them, features.roles is false); upgrade, game log and the player's screen view are not offered.
-import { isOne } from "./pay-flag";
+import { consolePayOff } from "./pay-flag";
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { DEMO_CAP, GRACE_ROUNDS } from "../../../packages/beacon/src/config";
 import { LATE_PAY_LEAD_ROUNDS } from "./pay";
@@ -36,7 +36,7 @@ const nameOf = (e: any): string => { try { const j = e.config ? JSON.parse(e.con
 
 
 /** Payment through the console is switched off when PAY_VIA_CONSOLE is written and is not "1" (the live setting is "0"): then nothing is payable and no paid notice is taken. */
-const payOff = (env: Env): boolean => { const f = (env as any).PAY_VIA_CONSOLE; return f !== undefined && !isOne(f); };
+const payOff = (env: Env): boolean => consolePayOff(env); // 1.6.5: the one shared reader (pay-flag.ts)
 
 /** Who owns the game and what size it is, read only. `owner` is true only when the game exists and belongs to the account `sub` names; to anybody else the answer is the same as for a game that does not exist. */
 export async function payInfo(env: Env, o: { eid: string; sub: string }): Promise<{ owner: boolean; item: string | null; paid: boolean }> {
