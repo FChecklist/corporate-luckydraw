@@ -123,7 +123,7 @@ export const INVOICE_TERMS: string[] = [
   "This invoice is issued by IT Services by Rajat Agarwal for the service named on page 1. Online payments are processed by Razorpay.",
   "If a paid game is cancelled before it starts, the payment comes back to the organizer as Moneypenny Credits in the same currency, ready for another game and usable within 365 days of the payment date. No credit note is raised for credit that lapses.",
   "A payment buys one game for up to the number of participants named on the invoice. Participants never pay; rewards are given by the organizer. Unused places are not credited once the game has started.",
-  "Prices are in the currency shown. Payments from India are in Indian rupees (INR); payments from outside India are in US dollars (USD). Bank, card and currency-conversion charges of the payer's own bank are the payer's own.",
+  "Prices are in the currency shown. Payments from India are in Indian rupees (INR); payments from outside India are in US dollars (US$). Bank, card and currency-conversion charges of the payer's own bank are the payer's own.",
   "Where GST applies it is shown on page 1. Where it is not charged, the invoice says so. The payer is responsible for any withholding tax, VAT or duty that applies in the payer's own country.",
   "The organizer is responsible for the rewards, the participants' consent and the conduct of the game. The service runs the game software and does not take part in the draw of rewards.",
   "Billing data is kept for audit and tax reasons. All other game data is deleted as described in the Privacy page.",

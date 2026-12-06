@@ -98,6 +98,8 @@ describe("legal drafts (1.6.5)", () => {
     const blunt = /no refunds?|there are no refunds|not refundable|non-refundable/i;
     const hits = files.filter((f) => f !== "packages/billing/src/index.ts" ? blunt.test(read(f)) : blunt.test(read(f).replace(/^\s*(\/\/|\/\*\*?|\*).*$/gm, "")));
     expect(hits).toEqual([]);
+    const terms = read("packages/billing/src/index.ts").match(/INVOICE_TERMS[\s\S]*?\];/)![0];
+    expect(terms).toContain("US dollars (US$)"); expect(terms).not.toContain("(USD)"); expect(read("apps/edge/src/price-adjust.ts")).toContain('["USD", "US$"]');
     expect(read("apps/web/public/consent.js")).toContain("Moneypenny Credits in the same currency, usable within 365 days.");
     expect(read("apps/edge/src/consent-text.json")).toContain("Moneypenny Credits in the same currency, usable within 365 days.");
     expect(read("tools/legal/terms.frag.html")).toContain("the payment comes back as Moneypenny Credits in the same currency, usable within 365 days.");
