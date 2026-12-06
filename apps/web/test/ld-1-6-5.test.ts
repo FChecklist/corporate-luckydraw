@@ -118,3 +118,19 @@ describe("legal drafts (1.6.5)", () => {
     expect(refund).toContain("IT Services by Rajat Agarwal");
   });
 });
+
+describe("fix round 3 (audit A3)", () => {
+  test("every page that loads consent.js asks for the 1.6.5 copy (?v=1.6.5), so no cached 1.6.4 copy is used", () => {
+    const pages = readdirSync(PUB).filter((f) => f.endsWith(".html")).filter((f) => readFileSync(join(PUB, f), "utf8").includes("/consent.js"));
+    expect(pages.length).toBe(9);
+    for (const f of pages) expect([f, readFileSync(join(PUB, f), "utf8").match(/<script src="\/consent\.js[^"]*">/g)]).toEqual([f, ['<script src="/consent.js?v=1.6.5">']]);
+  });
+  test("no 'tick the box' / 'Please tick' text in any public page, page script or server answer; the refresh line is used instead", () => {
+    const all = (d: string): string[] => readdirSync(join(ROOT, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? all(d + "/" + e.name) : /\.(js|html)$/.test(e.name) ? [d + "/" + e.name] : []);
+    const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const files = [...all("apps/web/public"), "apps/edge/src/consent.ts", "apps/edge/src/worker.ts"];
+    expect(files.filter((f) => /please tick|tick the box|tick both boxes|tick the box below/i.test(strip(read(f))))).toEqual([]);
+    expect(read("apps/edge/src/consent.ts")).toContain('CONSENT_REFRESH = "Please refresh this page."');
+    expect(read("apps/web/public/site.js")).toContain('setErr("Please refresh this page.")');
+  });
+});

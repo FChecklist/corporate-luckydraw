@@ -33,7 +33,7 @@ async function published(id: string) { const key = await organizer(); await draf
 
 // 1.6.1 (audit B): the Co-host start-up gate speaks calmly, with no tick box (owner wording rule); the other points keep their words for now.
 const COHOST_WORDS = "Welcome! Your Co-host role just needs to be accepted first. Once it is, this page opens for you.";
-const refusal = async (r: Response, kind: ConsentKind, error = "Please tick the box to continue.") => {
+const refusal = async (r: Response, kind: ConsentKind, error = "Please refresh this page.") => {
   expect(r.status).toBe(400);
   const b = await j(r);
   expect(b).toEqual({ error, code: "consent-required", kind, version: CONSENT_VERSION });

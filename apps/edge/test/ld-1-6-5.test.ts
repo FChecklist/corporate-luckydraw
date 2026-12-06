@@ -99,3 +99,28 @@ describe("fix round 2 (audit A2, BOSS rulings b and c)", () => {
     expect(NO_REFUND_LINE).not.toMatch(/no refund/i);
   });
 });
+
+describe("fix round 3 (audit A3): no one is stopped by the consent version", () => {
+  test("both 2026-11-01 (a cached 1.6.4 consent.js) and 2026-12-06 are accepted; anything else gets the gentle refresh line", async () => {
+    const { consentMissing, boxesOf } = await import("../src/consent");
+    for (const v of ["2026-11-01", "2026-12-06"]) expect(consentMissing({ consent: { v, boxes: boxesOf("K2") } }, "K2")).toBeNull();
+    for (const v of ["2026-11-01", "2026-12-06"]) expect(consentMissing({ consent: { v, boxes: boxesOf("K5") } }, "K5")).toBeNull();
+    const r = consentMissing({ consent: { v: "2025-01-01", boxes: boxesOf("K2") } }, "K2")!;
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as any).error).toBe("Please refresh this page.");
+  });
+  test("the record keeps exactly the version the browser sent; an earlier acceptance under either version counts (K5 not asked again)", async () => {
+    const { recordConsent, hasConsent } = await import("../src/consent");
+    const rows: any[] = [];
+    const db: any = { prepare: (sql: string) => ({ bind: (...a: any[]) => ({
+      run: async () => { rows.push(a); return {}; },
+      first: async () => { const vs = sql.includes("version IN") ? a.slice(2) : sql.includes("version=?") ? [a[2]] : null; return rows.find((x) => x[1] === a[0] && x[2] === a[1] && (!vs || vs.includes(x[4]))) ? { x: 1 } : null; },
+    }) }) };
+    await recordConsent(db, { subject: "h:old", kind: "K5", ref: "g", now: 1, version: "2026-11-01" });
+    await recordConsent(db, { subject: "h:new", kind: "K5", ref: "g", now: 1, version: "2026-12-06" });
+    await recordConsent(db, { subject: "h:odd", kind: "K5", ref: "g", now: 1, version: "1999-01-01" });
+    expect(rows.map((x) => x[4])).toEqual(["2026-11-01", "2026-12-06", "2026-12-06"]);
+    expect(await hasConsent(db, "h:old", "K5")).toBe(true);
+    expect(await hasConsent(db, "h:new", "K5")).toBe(true);
+  });
+});

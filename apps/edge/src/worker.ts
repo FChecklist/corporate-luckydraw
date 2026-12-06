@@ -961,7 +961,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   if ((a.kind === "cohost" || a.kind === "host") && !a.viaLink && req.method === "POST" && p === "/api/org/role/accept") { // K5: a Host or Co-host accepts the role (a Co-host cannot do anything else until they have)
     const b = await body(req, 512); { const cm = consentMissing(b, "K5"); if (cm) return cm; }
     const kidR = (a.kind === "cohost" ? "c:" : "h:") + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16);
-    await recordConsent(env.DB, { subject: kidR, kind: "K5", ref: a.eid ?? a.org, now });
+    await recordConsent(env.DB, { subject: kidR, kind: "K5", ref: a.eid ?? a.org, now, version: b?.consent?.v });
     return json({ ok: true, version: CONSENT_VERSION });
   }
   if (a.kind === "cohost" && !(req.method === "GET" && (p === "/api/whoami" || p === "/api/notices" || /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/cohost$/.test(p))) && !(await hasConsent(env.DB, "c:" + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16), "K5"))) return json({ error: COHOST_ACCEPT_FIRST, code: "consent-required", kind: "K5", version: CONSENT_VERSION }, 400); // K5: the Co-host has not accepted the role under the current Terms yet
@@ -1047,7 +1047,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       { const cm = consentMissing(b, "K5"); if (cm) return cm; } // K5: the Host accepts the role
       if (!(await spend(env, now, 3))) return BUSY();
       const done = await confirmHostEmail(env, ha.hid!, ha.org, email, newHostKey(), now);
-      await recordConsent(env.DB, { subject: "h:" + ha.hid!.slice(0, 16), kind: "K5", ref: ha.org, now });
+      await recordConsent(env.DB, { subject: "h:" + ha.hid!.slice(0, 16), kind: "K5", ref: ha.org, now, version: b?.consent?.v });
       return json({ ok: true, token: done.token, kind: "host", ready: done.ready, needMobile: done.needMobile });
     }
     const acct = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(eh).first<{ org: string }>();
@@ -1770,7 +1770,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     }
     if (!ph || (!digits && !idOnly && !nameOnly && !((vf.mode === "id" || vf.mode === "either") && tokPii))) return json({ error: vf.mode === "id" ? "Enter your employee ID, or your mobile number if you have no employee ID." : vf.mode === "either" ? "Enter your mobile number or your employee ID." : "Enter a valid mobile number." }, 400);
     const ck = consentMissing(b, "K4"); // K4: both boxes, checked on the server before any name or number is kept
-    const k4 = (subject: string) => recordConsent(env.DB, { subject, kind: "K4", ref: eid!, now });
+    const k4 = (subject: string) => recordConsent(env.DB, { subject, kind: "K4", ref: eid!, now, version: b?.consent?.v });
     const otherNumber = !!(tok && typedPh && typedPh !== tok.ph); // somebody else opened this person's link
     const reply = (pid: string, extra: object = {}) => json({ pid, startRound: e.start_round, callSeconds: e.call_seconds, trackClaims: tracks(e), ...pub(e), ...extra });
     const lateRound = lateNow();
@@ -2057,7 +2057,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       ...(ent || free ? [env.DB.prepare("UPDATE engagement SET pack=? WHERE id=? AND pack=0").bind(ent?.pack ?? e.cap, eid)] : []),
       ...(ent ? [env.DB.prepare("UPDATE entitlement SET eid=? WHERE id=? AND eid IS NULL").bind(eid, ent.id)] : []),
     ]);
-    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K1", ref: eid!, now });
+    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K1", ref: eid!, now, version: pb?.consent?.v });
     await recordFunnelForOrg(env as VisitEnv, e.org, "published", now);
     await sendMail(env as PayEnv, env.DB, cEmail, mailSubject, mailText, now);
     await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`mailowed/${eid}`).run(); // sent: nothing is owed any more
@@ -2182,7 +2182,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const b = await body(req, 32_768);
     if (!b || !Array.isArray(b.people) || b.people.length < 1 || b.people.length > 100) return json({ error: "Send between 1 and 100 people at a time." }, 400);
     { const cm = consentMissing(b, "K6"); if (cm) return cm; } // K6: "You are allowed to use these IDs for this game"
-    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K6", ref: eid!, now });
+    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K6", ref: eid!, now, version: b?.consent?.v });
     const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(eid).first<{ c: number }>();
     let room = e.cap - (have?.c ?? 0);
     const todo: { ph: string; digits: string; name: string | null }[] = []; let invalid = 0;

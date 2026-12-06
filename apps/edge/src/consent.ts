@@ -13,6 +13,13 @@ export type ConsentKind = "K1" | "K2" | "K3" | "K4" | "K5" | "K6" | "K9";
 /** 1.6.5: the consent wording version (consent-text.json "version"), bumped when a consent line changes (K3, 6 Dec 2026), so every stored consent record names the exact wording shown. The Terms document keeps its own TERMS_VERSION (brand.ts). */
 export const CONSENT_VERSION: string = (TEXT as { version: string }).version;
 export const CONSENT_TEXT = TEXT as Record<string, any>;
+/** 1.6.5 fix round 3 (audit A3): the versions the server accepts. A browser still holding the 1.6.4 consent.js sends 2026-11-01; it is accepted, and the record
+ *  keeps exactly the version the browser sent, so nobody is ever stopped by a version mismatch and a stored record never claims wording that was not shown.
+ *  A role or point accepted under either version (K5 co-host role included) is not asked again because of this change. */
+export const ACCEPTED_CONSENT_VERSIONS: readonly string[] = ["2026-11-01", CONSENT_VERSION];
+export const acceptedVersion = (v: unknown): string | null => (typeof v === "string" && ACCEPTED_CONSENT_VERSIONS.includes(v) ? v : null);
+/** the gentle line when the agreement did not arrive (owner rule: no checkbox or accept wording anywhere) */
+export const CONSENT_REFRESH = "Please refresh this page.";
 
 /** The box ids of a point in order, e.g. K1 -> ["A", "B"]. */
 export const boxesOf = (kind: ConsentKind): string[] => Object.keys(CONSENT_TEXT[kind] ?? {});
@@ -36,21 +43,21 @@ const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { sta
 export function consentMissing(b: any, kind: ConsentKind): Response | null {
   const c = b?.consent, need = boxesOf(kind);
   const given: unknown[] = Array.isArray(c?.boxes) ? c.boxes : [];
-  if (c && typeof c === "object" && c.v === CONSENT_VERSION && need.length > 0 && need.every((id) => given.includes(id))) return null;
-  return json({ error: "Please tick the box to continue.", code: "consent-required", kind, version: CONSENT_VERSION }, 400);
+  if (c && typeof c === "object" && acceptedVersion(c.v) !== null && need.length > 0 && need.every((id) => given.includes(id))) return null;
+  return json({ error: CONSENT_REFRESH, code: "consent-required", kind, version: CONSENT_VERSION }, 400);
 }
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
 /** Stores one acceptance. `subject` is an opaque id (the organizer, or the participant's seat), `ref` the game or payment it is about. */
-export async function recordConsent(db: D1, o: { subject: string; kind: ConsentKind; ref: string | null; now: number }): Promise<void> {
+export async function recordConsent(db: D1, o: { subject: string; kind: ConsentKind; ref: string | null; now: number; version?: unknown }): Promise<void> {
   await db.prepare("INSERT INTO consent_log(id,subject,kind,ref,version,boxes,text_hash,at_ms) VALUES(?,?,?,?,?,?,?,?)")
-    .bind(newId(), o.subject, o.kind, o.ref, CONSENT_VERSION, boxesOf(o.kind).join(","), await wordingHash(o.kind), o.now).run();
+    .bind(newId(), o.subject, o.kind, o.ref, acceptedVersion(o.version) ?? CONSENT_VERSION, boxesOf(o.kind).join(","), await wordingHash(o.kind), o.now).run();
 }
 
 /** Has this subject ticked this point under the CURRENT Terms version? (Pass `anyVersion` to ask only whether they ever did.) */
 export async function hasConsent(db: D1, subject: string, kind: ConsentKind, anyVersion = false): Promise<boolean> {
   const r = anyVersion
     ? await db.prepare("SELECT 1 AS x FROM consent_log WHERE subject=? AND kind=? LIMIT 1").bind(subject, kind).first()
-    : await db.prepare("SELECT 1 AS x FROM consent_log WHERE subject=? AND kind=? AND version=? LIMIT 1").bind(subject, kind, CONSENT_VERSION).first();
+    : await db.prepare(`SELECT 1 AS x FROM consent_log WHERE subject=? AND kind=? AND version IN (${ACCEPTED_CONSENT_VERSIONS.map(() => "?").join(",")}) LIMIT 1`).bind(subject, kind, ...ACCEPTED_CONSENT_VERSIONS).first();
   return !!r;
 }
