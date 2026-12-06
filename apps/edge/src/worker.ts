@@ -1186,7 +1186,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(eh).first()) return json({ error: "You already have an Organizer account. Sign out and sign in again with your e-mail code to use it.", code: "has-organizer" }, 409);
     const b = await body(req);
     { const cm = consentMissing(b, "K2"); if (cm) return cm; }
-    const made = await createOrganizer(env, req, email, now, "host-to-organizer", true);
+    const made = await createOrganizer(env, req, email, now, "host-to-organizer", true, b?.consent?.v);
     if ("error" in made) return made.status === 503 ? BUSY() : json({ error: made.error }, made.status);
     return json({ ok: true, token: made.token, kind: "organizer", aiMessage: made.aiMessage });
   }

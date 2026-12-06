@@ -140,5 +140,11 @@ describe("fix round 4 (audit A4): every consent record carries the version the b
     const w = readFileSync(join(dir, "worker.ts"), "utf8");
     expect(w).toContain('createOrganizer(env, req, email, now, "start", true, b?.consent?.v)');
     expect(w).toContain('createOrganizer(env, req, email, now, "signin-google", true, b?.consent?.v)');
+    // audit A5: EVERY createOrganizer call that records a ticked K2 passes the sent version, whatever the sign-up route
+    const org = w.split(/?
+/).filter((l) => /createOrganizer\(env, req,/.test(l) && /,\s*true/.test(l));
+    expect(org.length).toBe(3);
+    expect(org.filter((l) => !/true,\s*b\?\.consent\?\.v\)/.test(l))).toEqual([]);
+    expect(w).toContain('createOrganizer(env, req, email, now, "host-to-organizer", true, b?.consent?.v)');
   });
 });
