@@ -5,7 +5,7 @@
 // FALSIFIED BY (each tried, then restored): cur.js ignoring the meta; the switch not written to localStorage; console links without ?currency; a US$ figure
 // taken from the rupee column; "USD" as the switch label; the GST note shown next to US$; the old "There is no refund after payment" sentence.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { newWorld, openPage, type Page } from "./harness";
 
@@ -91,6 +91,15 @@ describe("legal drafts (1.6.5)", () => {
     expect(refund).toContain("valid within 365 days");
     expect(read("tools/make-legal-pages.mjs")).not.toMatch(/there is no refund after payment/i);
     for (const f of ["refund-policy", "terms", "privacy", "legal-position"]) expect(read(`tools/legal/${f}.frag.html`)).not.toMatch(/no refund/i);
+    // fix round (audit A step 4): every public page and script, the consent text the server keeps, and the invoice terms
+    const pub = (d: string): string[] => readdirSync(join(ROOT, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? pub(d + "/" + e.name) : /\.(js|html)$/.test(e.name) ? [d + "/" + e.name] : []);
+    const files = [...pub("apps/web/public"), "apps/edge/src/consent-text.json", "packages/billing/src/index.ts"];
+    expect(files.length).toBeGreaterThan(40);
+    const blunt = /no refunds?(?![^"]*machinery)|there are no refunds|not refundable|non-refundable/i;
+    const hits = files.filter((f) => f !== "packages/billing/src/index.ts" ? blunt.test(read(f)) : blunt.test(read(f).replace(/^\s*(\/\/|\/\*\*?|\*).*$/gm, "")));
+    expect(hits).toEqual([]);
+    expect(read("apps/web/public/consent.js")).toContain("Moneypenny Credits in the same currency, usable within 365 days.");
+    expect(read("apps/edge/src/consent-text.json")).toContain("Moneypenny Credits in the same currency, usable within 365 days.");
     expect(read("tools/legal/terms.frag.html")).toContain("the payment comes back as Moneypenny Credits in the same currency, usable within 365 days.");
   });
   test("dispute clause (documents.ts) names New Delhi as the only seat and courts, with no address", () => {
