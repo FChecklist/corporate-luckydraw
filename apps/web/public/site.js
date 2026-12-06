@@ -132,7 +132,7 @@
       <button class="btn block big" style="margin-top:14px" type="submit" id="frGo" disabled aria-disabled="true">Create your game ${ic("arrow")}</button></form>
       <p class="trust">${ic("shield")}No password: a code is sent to your e-mail.</p>
       <p class="proto">Your console opens at once. Your email is used for your invoice and to sign you in later.</p><p class="proto"><a href="/demo.html">Want to see it first? Try the 70-second demo.</a></p>
-      <p class="spriv accept">Read the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy &amp; Data Policy</a> before you tick the box.</p></div>`);
+      <p class="spriv accept">Read the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy &amp; Data Policy</a> before you go ahead.</p></div>`);
     const k2 = $("k2wrap"), gw = $("gWrap");
     const refresh = CBConsent.gate(k2, "K2", $("frGo")), sync = () => { const ok = refresh(); if (gw) { gw.style.opacity = ok ? "" : ".45"; gw.style.pointerEvents = ok ? "" : "none"; } };
     k2.addEventListener("change", sync); sync();
