@@ -95,7 +95,7 @@ describe("legal drafts (1.6.5)", () => {
     const pub = (d: string): string[] => readdirSync(join(ROOT, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? pub(d + "/" + e.name) : /\.(js|html)$/.test(e.name) ? [d + "/" + e.name] : []);
     const files = [...pub("apps/web/public"), "apps/edge/src/consent-text.json", "packages/billing/src/index.ts"];
     expect(files.length).toBeGreaterThan(40);
-    const blunt = /no refunds?(?![^"]*machinery)|there are no refunds|not refundable|non-refundable/i;
+    const blunt = /no refunds?|there are no refunds|not refundable|non-refundable/i;
     const hits = files.filter((f) => f !== "packages/billing/src/index.ts" ? blunt.test(read(f)) : blunt.test(read(f).replace(/^\s*(\/\/|\/\*\*?|\*).*$/gm, "")));
     expect(hits).toEqual([]);
     expect(read("apps/web/public/consent.js")).toContain("Moneypenny Credits in the same currency, usable within 365 days.");
