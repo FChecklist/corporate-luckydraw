@@ -36,7 +36,7 @@ const COHOST_WORDS = "Welcome! Your Co-host role just needs to be accepted first
 const refusal = async (r: Response, kind: ConsentKind, error = "Please tick the box to continue.") => {
   expect(r.status).toBe(400);
   const b = await j(r);
-  expect(b).toEqual({ error, code: "consent-required", kind, version: TERMS_VERSION });
+  expect(b).toEqual({ error, code: "consent-required", kind, version: CONSENT_VERSION });
 };
 
 describe("1. refused without the tick (and with a missing box or an old version)", () => {

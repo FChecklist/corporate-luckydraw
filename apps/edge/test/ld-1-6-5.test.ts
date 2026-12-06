@@ -84,3 +84,18 @@ describe("payment only through the console (1.6.5)", () => {
     expect(readFileSync(join(ROOT, "apps/web/public/_headers"), "utf8")).not.toMatch(/razorpay/i);
   });
 });
+
+describe("fix round 2 (audit A2, BOSS rulings b and c)", () => {
+  test("the consent version is bumped to 2026-12-06 in both copies, and the server records and checks that version", async () => {
+    const { CONSENT_VERSION } = await import("../src/consent");
+    const json = JSON.parse(readFileSync(join(ROOT, "apps/edge/src/consent-text.json"), "utf8"));
+    expect(json.version).toBe("2026-12-06");
+    expect(CONSENT_VERSION).toBe("2026-12-06");
+    expect(readFileSync(join(ROOT, "apps/web/public/consent.js"), "utf8")).toContain('C.version = "2026-12-06";');
+  });
+  test("the credit e-mail line says the credits come back in the same currency", async () => {
+    const { NO_REFUND_LINE } = await import("../src/credit");
+    expect(NO_REFUND_LINE).toContain("Moneypenny Credits in the same currency, valid for 365 days.");
+    expect(NO_REFUND_LINE).not.toMatch(/no refund/i);
+  });
+});

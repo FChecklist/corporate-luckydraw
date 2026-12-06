@@ -68,7 +68,7 @@ export async function mailTeam(env: PayEnv, org: string | null, eid: string | nu
 }
 
 /** The rule in one sentence, for e-mails and pages. */
-export const NO_REFUND_LINE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day."; // 1.6.2: the owner's sentence (5 Dec 2026), exact
+export const NO_REFUND_LINE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits in the same currency, valid for 365 days. Unused credits end at the end of the 365th day."; // 1.6.2: the owner's sentence (5 Dec 2026), exact
 
 // ------------------------------------------------------------------------------------------------ making credit
 /**

@@ -5,14 +5,13 @@
 //   - every acceptance is one row in consent_log: who (an opaque id), which point, which game or payment, the Terms version, the boxes, a hash of the exact wording shown, the time.
 //     No IP address, no browser details and no phone number are ever stored here.
 //   - the rows of a participant (K4) are erased with the game's other participant data (lifecycle.ts); an organizer's rows are kept as the record of what they accepted.
-import { TERMS_VERSION } from "./brand";
 import TEXT from "./consent-text.json";
 import { NOTICE_TEXT } from "../../../vendor/game-core/packages/wording/src/consent";
 import type { D1 } from "./worker";
 
 export type ConsentKind = "K1" | "K2" | "K3" | "K4" | "K5" | "K6" | "K9";
-/** The current Terms version (one constant: brand.ts). */
-export const CONSENT_VERSION = TERMS_VERSION;
+/** 1.6.5: the consent wording version (consent-text.json "version"), bumped when a consent line changes (K3, 6 Dec 2026), so every stored consent record names the exact wording shown. The Terms document keeps its own TERMS_VERSION (brand.ts). */
+export const CONSENT_VERSION: string = (TEXT as { version: string }).version;
 export const CONSENT_TEXT = TEXT as Record<string, any>;
 
 /** The box ids of a point in order, e.g. K1 -> ["A", "B"]. */
