@@ -124,3 +124,21 @@ describe("fix round 3 (audit A3): no one is stopped by the consent version", () 
     expect(await hasConsent(db, "h:new", "K5")).toBe(true);
   });
 });
+
+describe("fix round 4 (audit A4): every consent record carries the version the browser sent", () => {
+  test("every recordConsent call in apps/edge/src passes the sent version (K1, K2, K3, K4, K5, K6 alike)", async () => {
+    const { readdirSync } = await import("node:fs");
+    const dir = join(ROOT, "apps/edge/src");
+    const calls: string[] = [];
+    for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts"))) {
+      for (const line of readFileSync(join(dir, f), "utf8").split(/\r?\n/)) {
+        if (/recordConsent\(/.test(line) && !/export async function recordConsent/.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line) && !/^import /.test(line)) calls.push(f + ": " + line.trim());
+      }
+    }
+    expect(calls.length).toBe(10);
+    expect(calls.filter((l) => !/version: (b|pb)\?\.consent\?\.v|version: consentV/.test(l))).toEqual([]);
+    const w = readFileSync(join(dir, "worker.ts"), "utf8");
+    expect(w).toContain('createOrganizer(env, req, email, now, "start", true, b?.consent?.v)');
+    expect(w).toContain('createOrganizer(env, req, email, now, "signin-google", true, b?.consent?.v)');
+  });
+});
