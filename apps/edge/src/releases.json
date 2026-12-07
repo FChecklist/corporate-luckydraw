@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.6.6",
+    "date": "2026-12-07",
+    "commit": "this release",
+    "title": "Small fixes from the full test",
+    "changes": [
+      "The rupee / US$ switch and the price cups now load on the home and pricing pages (two scripts were missing from the site)",
+      "The size list given to the AI assistant says US$ instead of USD",
+      "A visitor whose country is not known (code A1) sees prices in rupees, the same as in the console",
+      "The table of how long things are kept on the legal pages fits a small phone without sideways scrolling"
+    ]
+  },
+  {
     "version": "1.6.5",
     "date": "2026-12-06",
     "commit": "this release",
