@@ -10,7 +10,7 @@ UAT bug-fix batch (owner order 7 Dec 2026), built on 1.6.5 (live deploy fb244556
 - `pages/build.mjs`: `cur.js` and `cups.js` are now in the build list. They answered 404 (as text/html) before, so the INR / US$ switch and the cups script never ran on the home and pricing pages.
 - `apps/edge/src/ai-link.ts`: the size list says US$ instead of USD (text only; the price code is unchanged).
 - `apps/edge/src/visitor-currency.ts`: a country code that is not two letters (for example A1) is unknown and gives INR, the same as the console and Housie.
-- `apps/web/public/document.css`: the retention table on the legal pages wraps long words, so a 360 px phone does not scroll sideways.
+- `apps/web/public/site.css`: the retention table on the legal pages has fixed columns and wraps long words, so a 360 px phone does not scroll sideways (the UAT report named `document.css`, but no page links that file; the rule is also in document.css at its old place, unchanged).
 - The footer of every page and the shared site shell say "Version 1.6.6, released 7 Dec 2026" (`games-standard-1-6-0.test.ts` G-9 keeps footer = version.json).
 - No price, payment-flow or game-rule change. Tests: `apps/edge/test/ld-1-6-6.test.ts`.
 
