@@ -7,7 +7,9 @@ Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 ## 1.6.7 - 8 Dec 2026
 
 Not merged, not deployed at the time of writing.
-- `apps/web/public/brochure.pdf` and `apps/web/tools/brochure-pdf.sha256` made again with `tools/make-brochure.mjs`. The PDF was stale: it was last made from the print page of commit 738f0a0, and the page changed after that. This made CI red (`customer-text-1-6-0.test.ts`). No wording or price edited.
+- `apps/web/public/brochure.pdf` made again with `tools/make-brochure.mjs`. The PDF now matches the current live pages (the prices and the Moneypenny Credits sentence), which the old PDF did not. The old file was stale, which made CI red (`customer-text-1-6-0.test.ts`).
+- `apps/web/tools/brochure-print.html`: spacing and type size tightened (CSS only) so the whole footer, with the operator line, fits on the one A4 page. No wording or price edited.
+- New test `apps/web/test/brochure-pdf-text.test.ts`: every text of the print page, footer included, must be in the text of the PDF.
 - Footer version stamp 1.6.7 on every page.
 - NOT in this release: the one-game limit for console keys (CL-LUCKYDRAW-04). Porting the Corporate Bingo rule as it is would refuse "Add a Host" and "Add a Co-host" on the game screen.
 
