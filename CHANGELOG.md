@@ -6,6 +6,8 @@ Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 ## 1.6.6 - 7 Dec 2026
 
+**Live status (added 7 Dec 2026, docs only):** LIVE on 7 Dec 2026. Cloudflare Pages deploy `5200e4d7-5865-4c66-8afc-df946e80d326`, rollback `fb244556-156c-491f-9046-ebb4306de83c` (1.6.5). Live `/version.json` reads 1.6.6, commit `7a37b0395374` (PR #22, merge `a302c17`). Two independent PASS audits plus a replica re-test PASS. This live 1.6.6 is the UAT bug-fix release built on 1.6.5. It is NOT the older owner-held "1.6.6" plan (Razorpay hosts out of the CSP, partner-terms line 51 refund wording): that plan is unbuilt; gate G8 and UAT U07 stay open.
+
 UAT bug-fix batch (owner order 7 Dec 2026), built on 1.6.5 (live deploy fb244556). The earlier held "1.6.6" content is NOT in this release; the number is the next one by the records.
 - `pages/build.mjs`: `cur.js` and `cups.js` are now in the build list. They answered 404 (as text/html) before, so the INR / US$ switch and the cups script never ran on the home and pricing pages.
 - `apps/edge/src/ai-link.ts`: the size list says US$ instead of USD (text only; the price code is unchanged).
@@ -15,6 +17,8 @@ UAT bug-fix batch (owner order 7 Dec 2026), built on 1.6.5 (live deploy fb244556
 - No price, payment-flow or game-rule change. Tests: `apps/edge/test/ld-1-6-6.test.ts`.
 
 ## 1.6.5 - 6 Dec 2026
+
+**Live status (added 7 Dec 2026, docs only):** LIVE from 6 Dec 2026 08:44 IST to 7 Dec 2026. Deploy `fb244556-156c-491f-9046-ebb4306de83c` (PR #21, `a893c64`), rollback `20b078e1`; superseded live by 1.6.6.
 
 - Prices by country (the Corporate Housie 1.17.7 pattern): `apps/edge/src/visitor-currency.ts` + `pages/functions/_middleware.ts` put `<meta name="tb-cur">` on `/` and `/pricing` from `request.cf.country` (else `CF-IPCountry`): IN gives INR, any other country gives USD, unknown/XX/T1 gives INR. These pages get a per-request CSP nonce and `private, no-store`. `apps/web/public/cur.js` (copied from Housie) is the switch ("₹ INR" / "US$"), kept in localStorage `tb-cur`; `common.js` gains `TB.currency`, `TB.setCurrency`, `TB.consolePayUrl`; `cups.js` and `site.js` follow it. Prices come only from TB.PACKS (= the Housie table, 8 sizes). US$ is shown as "US$", never "USD", and the "No GST" note is hidden next to US$.
 - Console links on those pages carry `currency=INR|USD`; the old pay pages' 302 to the console carries it too.
