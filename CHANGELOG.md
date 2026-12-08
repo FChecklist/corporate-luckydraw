@@ -4,6 +4,13 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.7 - 8 Dec 2026
+
+Not merged, not deployed at the time of writing.
+- `apps/web/public/brochure.pdf` and `apps/web/tools/brochure-pdf.sha256` made again with `tools/make-brochure.mjs`. The PDF was stale: it was last made from the print page of commit 738f0a0, and the page changed after that. This made CI red (`customer-text-1-6-0.test.ts`). No wording or price edited.
+- Footer version stamp 1.6.7 on every page.
+- NOT in this release: the one-game limit for console keys (CL-LUCKYDRAW-04). Porting the Corporate Bingo rule as it is would refuse "Add a Host" and "Add a Co-host" on the game screen.
+
 ## 1.6.6 - 7 Dec 2026
 
 **Live status (added 7 Dec 2026, docs only):** LIVE on 7 Dec 2026. Cloudflare Pages deploy `5200e4d7-5865-4c66-8afc-df946e80d326`, rollback `fb244556-156c-491f-9046-ebb4306de83c` (1.6.5). Live `/version.json` reads 1.6.6, commit `7a37b0395374` (PR #22, merge `a302c17`). Two independent PASS audits plus a replica re-test PASS. This live 1.6.6 is the UAT bug-fix release built on 1.6.5. It is NOT the older owner-held "1.6.6" plan (Razorpay hosts out of the CSP, partner-terms line 51 refund wording): that plan is unbuilt; gate G8 and UAT U07 stay open.
