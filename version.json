@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.6",
-  "date": "2026-12-07",
-  "title": "Prices in rupees or US$ by country; refund as Moneypenny Credits",
+  "version": "1.6.7",
+  "date": "2026-12-08",
+  "title": "Brochure PDF made again from its current text",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
