@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.7",
-  "date": "2026-12-08",
-  "title": "Brochure PDF made again from its current text",
+  "version": "1.6.8",
+  "date": "2026-12-11",
+  "title": "Terms section 8 says the payment stays as credit",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

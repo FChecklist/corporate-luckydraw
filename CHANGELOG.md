@@ -4,6 +4,15 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.8 - 11 Dec 2026 - Terms section 8 says the payment stays as credit
+
+**What changed for you**
+- Section 8 of the Terms (a game stopped because it is outside these terms) said "keeps no credit". It now says "the payment stays as credit". File: `apps/web/public/terms.html`.
+- No other Terms text, price, payment or refund change. The consent box (K3) wording and its fingerprint are not changed in this release.
+
+**Still open**
+- The Terms version date (`data-version` on terms.html, 2026-11-01) is not changed. The owner should decide whether this text change needs a new Terms version.
+
 ## 1.6.7 - 8 Dec 2026
 
 Not merged, not deployed at the time of writing.
