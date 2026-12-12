@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.6.9",
+    "date": "2026-12-12",
+    "commit": "this release",
+    "title": "Claims must come from the card's own phone",
+    "changes": [
+      "A card can only record a claim from its own phone. The check was skipped before, so a claim could be stored with only the public card id. Now the check always runs."
+    ]
+  },
+  {
     "version": "1.6.8",
     "date": "2026-12-12",
     "commit": "this release",

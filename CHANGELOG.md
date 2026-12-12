@@ -4,6 +4,13 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.9 - 12 Dec 2026
+A card can only record a claim from its own phone. The device check on the claims route was skipped (the check that depends on check-in is always off in Lucky Draw), so a claim could be stored with only the public card id. The check now always runs, with a test that a wrong device is refused and the card's own device is accepted.
+- `apps/edge/src/worker.ts` (route POST /api/z/:id/claims): device check unconditional.
+- `apps/edge/test/claims-device.test.ts`: new test (wrong device refused, no device refused, own device accepted).
+- Version 1.6.9 in `version.json`, `package.json`, `apps/edge/src/releases.json`, the footer of every page and `apps/edge/src/site-shell.gen.ts`.
+- Rollback: Pages Production c119ec5f (1.6.8, commit 123df21).
+
 ## 1.6.8 - 12 Dec 2026
 Terms, Payment and credit (clause 2.3) now use the Corporate Housie (Tambola) wording, word for word, for the two sentences about a cancelled game and a stopped game. Nothing else on the pages changed.
 - `apps/web/public/terms.html`: the cancel sentence now reads: "A paid game can be cancelled until its start time. It then stays with the Organizer as Moneypenny Credits for a new game of the same kind, in the same currency, within the same 365 days from the date of payment. Unused Moneypenny Credits lapse at the end of day 365, and an e-mail is sent before it lapses."

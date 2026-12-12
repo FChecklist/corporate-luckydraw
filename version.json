@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.8",
+  "version": "1.6.9",
   "date": "2026-12-12",
-  "title": "Terms: the cancel and stopped-game sentences use the Corporate Housie (Tambola) wording",
+  "title": "Claims must come from the card's own phone (device check always on)",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
