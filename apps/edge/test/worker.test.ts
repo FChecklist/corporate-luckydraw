@@ -766,7 +766,7 @@ describe("rounds in the store", () => {
   test("erase removes every round's claims and results", async () => {
     await call("POST", "/api/z", { id: "RND05", startRound: FUT, callSeconds: 9, cap: 50 }, org); storeRounds("RND05", 2);
     const pid = ((await (await join(1, "RND05")).json()) as any).pid;
-    await call("POST", "/api/z/RND05/claims", { pid, claims: [{ pattern: "line", idx: 20, round: 2 }] });
+    await call("POST", "/api/z/RND05/claims", { pid, device: deviceOf(phone(1)), claims: [{ pattern: "line", idx: 20, round: 2 }] });
     await settleByPhones(call, "RND05", [{ pattern: "line", round: 2, idx: 20, pids: [pid] }], [pid]);
     await call("POST", "/api/z/RND05/erase", {}, org);
     for (const t of ["claim", "settled", "participant", "rvote", "rcand"]) expect((raw.query(`SELECT COUNT(*) c FROM ${t} WHERE eid='RND05'`).get() as any).c).toBe(0);
