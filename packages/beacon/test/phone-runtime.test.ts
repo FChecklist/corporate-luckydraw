@@ -177,7 +177,7 @@ describe("a crowd and the awkward cases", () => {
   });
   test("a phone cannot claim something it has not completed: the organizer's check rejects it", async () => {
     const a = mkPhone(70); await a.rt.boot(); await a.rt.join(a.phone);
-    await api()("POST", `/api/z/${EID}/claims`, { pid: a.rt.pid, claims: [{ pattern: "blackout", idx: 12 }] });
+    await api()("POST", `/api/z/${EID}/claims`, { pid: a.rt.pid, device: (a.rt as any).device(), claims: [{ pattern: "blackout", idx: 12 }] }); // 1.6.9: the claim carries the phone's own device id
     const claims = (await (await D.headCall("GET", `/api/z/${EID}/claims`, undefined, { "x-organizer": SECRET })).json() as any).claims;
     expect(checkClaims(EID, claims, reference()).bad.length).toBe(1);
     // and settlement never uses it
