@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.8",
+    "date": "2026-12-12",
+    "commit": "this release",
+    "title": "Terms: the cancel and stopped-game sentences use the Corporate Housie (Tambola) wording",
+    "changes": [
+      "Terms, Payment and credit (2.3): a cancelled paid game stays with the Organizer as Moneypenny Credits for a new game of the same kind, within the same 365 days, with an e-mail before it lapses (the Housie wording).",
+      "Deliberate change for customers: a game that is stopped because it is outside the terms (section 8) now keeps its payment as credit. The earlier wording said it keeps no credit."
+    ]
+  },
+  {
     "version": "1.6.7",
     "date": "2026-12-08",
     "commit": "this release",
