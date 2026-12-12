@@ -26,6 +26,7 @@ async function setup() {
   const ids = ["P2001", "P2002"];
   expect((await call(T, "POST", `/api/z/${eidOf}/people`, { people: ids.map((empId) => ({ empId })) }, key)).status).toBe(200);
   for (let i = 0; i < ids.length; i++) expect((await call(T, "POST", `/api/z/${eidOf}/join`, { empId: ids[i], device: dev(i + 1) })).status).toBe(200);
+  raw.run("UPDATE engagement SET pack=100 WHERE id=?", [eidOf]); // as draw-frozen-guards.test.ts: the game is paid for, so claims are not refused for an unpaid game
   return { key, pid: ids[0] };
 }
 
