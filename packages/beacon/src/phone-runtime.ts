@@ -337,7 +337,7 @@ export class PhoneRuntime {
         const idx = completionIndexKey(tk, p, log);
         if (idx < 0) continue;
         try {
-          if (this.trackClaims) await this.deps.api("POST", `/api/z/${this.eid}/claims`, { pid: this.pid, claims: [{ pattern: p, idx, ...(r > 1 ? { round: r } : {}) }] });
+          if (this.trackClaims) await this.deps.api("POST", `/api/z/${this.eid}/claims`, { pid: this.pid, device: this.device(), claims: [{ pattern: p, idx, ...(r > 1 ? { round: r } : {}) }] }); // 1.6.9: the server refuses a claim without the card's own device id
           this.claimedAll.add(id);
           this.deps.store.set(this.key("claimed"), JSON.stringify([...this.claimedAll]));
         } catch { this.unsent++; /* kept: the next tick sends it again; a claim is never lost because nothing is marked sent until it was */ }
