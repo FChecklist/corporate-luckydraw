@@ -4,6 +4,15 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.8 - 12 Dec 2026
+Terms, Payment and credit (clause 2.3) now use the Corporate Housie (Tambola) wording, word for word, for the two sentences about a cancelled game and a stopped game. Nothing else on the pages changed.
+- `apps/web/public/terms.html`: the cancel sentence now reads: "A paid game can be cancelled until its start time. It then stays with the Organizer as Moneypenny Credits for a new game of the same kind, in the same currency, within the same 365 days from the date of payment. Unused Moneypenny Credits lapse at the end of day 365, and an e-mail is sent before it lapses."
+- `vendor/game-core/packages/wording/src/documents.ts` (not used by the live page): only the stopped-game sentence was changed to match; the rest of that file's older text is listed in docs/KNOWN_ISSUES.md.
+- DELIBERATE CHANGE FOR CUSTOMERS: a game that is stopped because it is outside the terms (section 8) now keeps its payment as credit: "the payment stays as credit". The earlier Terms text said it keeps no credit.
+- The pre-existing first sentence of 2.3 ("Every game is paid only through the console...") is unchanged.
+- Version 1.6.8 in `version.json`, `package.json`, `apps/edge/src/releases.json`, the footer of every page and `docs/KNOWLEDGE.md`.
+- Rollback for the live 1.6.7: Pages Production c94357ba-da61-45e3-b4b9-e0ed1ec959ba is 1.6.7 (commit 960acd4). The 1.6.6 build is 5200e4d7-5865-4c66-8afc-df946e80d326.
+
 ## 1.6.7 - 8 Dec 2026
 
 Not merged, not deployed at the time of writing.

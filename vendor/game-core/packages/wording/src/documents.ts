@@ -69,7 +69,7 @@ export const DOCUMENT: DocSection[] = [
     sub("credit", "Credit instead of a refund",
       "Once the payment is made, it stays with the game as credit for 365 days rather than being refunded. A paid game can be moved to any date within 365 days of payment, free of charge.",
       "A paid game can be cancelled until its start time. It then stays with the Organizer as credit for a new game of the same kind within the same 365 days from the date of payment. Unused credit lapses at the end of day 365, and an e-mail is sent before it lapses.",
-      "Once the start time has passed, the game has started and keeps its time. A game that is stopped because it is not allowed (section 8) keeps no credit."),
+      "Once the start time has passed, the game has started and keeps its time. A game that is stopped because it is outside these terms (section 8): the payment stays as credit."),
     sub("wrong", "A failed, wrong or double payment",
       "If a payment fails or is cancelled, nothing is charged, the game stays unpaid and can be paid for again later. If money is taken but the game is not created, or a payment is taken twice or at a wrong amount, the extra or the whole amount is refunded in full.",
       `Write to ${CONTACT_EMAIL} with the subject Billing, the payment reference, the amount and the date. An approved refund is started within 7 working days to the original payment method.`,
