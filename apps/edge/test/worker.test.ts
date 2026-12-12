@@ -92,7 +92,8 @@ describe("joining", () => {
 describe("claims", () => {
   let pid: string;
   beforeEach(async () => { await create(); pid = ((await (await join(1)).json()) as any).pid; });
-  const claim = (b: unknown) => call("POST", "/api/z/ENG1/claims", b);
+  // 1.6.9: a claim carries the card's own device id (the phone that joined with it); the helper adds it for phone(1)
+  const claim = (b: unknown) => call("POST", "/api/z/ENG1/claims", { device: deviceOf(phone(1)), ...((b && typeof b === "object") ? b : {}) });
   test("a claim is stored once even if the phone sends it five times", async () => {
     for (let i = 0; i < 5; i++) await claim({ pid, claims: [{ pattern: "line", idx: 33 }] });
     expect(raw.query("SELECT COUNT(*) c FROM claim").get()).toEqual({ c: 1 });
