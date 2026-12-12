@@ -27,7 +27,9 @@ async function setup() {
   expect((await call(T, "POST", `/api/z/${eidOf}/people`, { people: ids.map((empId) => ({ empId })) }, key)).status).toBe(200);
   for (let i = 0; i < ids.length; i++) expect((await call(T, "POST", `/api/z/${eidOf}/join`, { empId: ids[i], device: dev(i + 1) })).status).toBe(200);
   raw.run("UPDATE engagement SET pack=100 WHERE id=?", [eidOf]); // as draw-frozen-guards.test.ts: the game is paid for, so claims are not refused for an unpaid game
-  return { key, pid: ids[0] };
+  // the card id the server stores is internal (for example "1001x..."), not the staff id we joined with: read it from the seat table
+  const pid = (raw.query("SELECT pid FROM seat WHERE eid=? ORDER BY seq LIMIT 1").get(eidOf) as any).pid as string;
+  return { key, pid };
 }
 
 beforeEach(() => { const d = makeD1(); raw = d.raw; env = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "https://luckydraw.test", PHONE_SALT: "salt" } as any; });
