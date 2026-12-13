@@ -418,7 +418,7 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
  *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 30 for claims), and the higher of the two counts.
  *  A normal phone never reaches these figures: claims are sent in batches of up to 7 and only when a pattern is won (about 10 posts a round at most), "over" is sent once per phone, and funnel events are a few per visit.
  *  The counter cannot be written: the write is let through (a broken counter never blocks a person). true = refuse this try. */
-export const WRITE_PER_IP_DAY: Record<"claims" | "over" | "stats" | "console", number> = { claims: 2000, over: 300, stats: 1000, console: 3000 };
+export const WRITE_PER_IP_DAY: Record<"claims" | "over" | "stats", number> = { claims: 2000, over: 300, stats: 1000 };
 async function writeOverLimit(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
   try {
     const ip = (await sha("jip|" + netGroup(req.headers.get("cf-connecting-ip")))).slice(0, 16); // the same network key as the join limit (an IPv6 address counts as its /64)
@@ -654,7 +654,7 @@ export async function handle(req: Request, env: Env, now = Date.now(), waitUntil
 async function handleCore(req: Request, env: Env, now = Date.now(), waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
   if (keysMissing(env)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   const pn = new URL(req.url).pathname;
-  if (pn.startsWith("/api/console/")) { if (await writeOverLimit(env, req, now, "console")) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429); if (pn === "/api/console/paid" && req.method === "POST" && (env as any).CONSOLE_PUBKEYS) await sweepStaleMarking(env.DB, now); const cr = await handleConsole(consoleAdapter(now), req, env); if (cr) return cr; } // the master console's bridge (console-adapter.ts); DARK (null) until the owner sets CONSOLE_PUBKEYS
+  if (pn.startsWith("/api/console/")) { if (pn === "/api/console/paid" && req.method === "POST" && (env as any).CONSOLE_PUBKEYS) await sweepStaleMarking(env.DB, now); const cr = await handleConsole(consoleAdapter(now), req, env); if (cr) return cr; } // the master console's bridge (console-adapter.ts); DARK (null) until the owner sets CONSOLE_PUBKEYS
   { const lr = legacyPayGate(req, env as any) ?? legacyLoginRedirect(req, effectiveFlag(env as any)); if (lr) return lr; } // with PAY_VIA_CONSOLE=1 every old payment page answers 302 to the console and every old pay route 410 with the console line (1.6.2; nothing is deleted)
   if (pn === "/ai" || pn.startsWith("/ai/")) return aiLink(req, env, now, waitUntil);
   if (req.method === "GET" && pn.startsWith("/j/")) return joinLinkPage(env, decodeURIComponent(pn.slice(3)).replace(/\/$/, ""), (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, (e) => cfgOf(e).name || e.id); // the short personal link (people.ts)
