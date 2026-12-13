@@ -92,7 +92,8 @@ describe("joining", () => {
 describe("claims", () => {
   let pid: string;
   beforeEach(async () => { await create(); pid = ((await (await join(1)).json()) as any).pid; });
-  const claim = (b: unknown) => call("POST", "/api/z/ENG1/claims", b);
+  // 1.6.9: a claim carries the card's own device id (the phone that joined with it); the helper adds it for phone(1)
+  const claim = (b: unknown) => call("POST", "/api/z/ENG1/claims", { device: deviceOf(phone(1)), ...((b && typeof b === "object") ? b : {}) });
   test("a claim is stored once even if the phone sends it five times", async () => {
     for (let i = 0; i < 5; i++) await claim({ pid, claims: [{ pattern: "line", idx: 33 }] });
     expect(raw.query("SELECT COUNT(*) c FROM claim").get()).toEqual({ c: 1 });
@@ -216,7 +217,7 @@ describe("free-plan guard and scale", () => {
     for (let i = 0; i < 10000; i++) pids.push(((await (await join(i)).json()) as any).pid);
     const pats = ["line", "twolines", "corners", "plus", "x", "frame", "blackout"];
     for (let round = 0; round < 2; round++)
-      await Promise.all(pids.slice(0, 2000).map((pid, i) => call("POST", "/api/z/ENG1/claims", { pid, claims: [{ pattern: pats[i % 7], idx: i % 75 }] })));
+      await Promise.all(pids.slice(0, 2000).map((pid, i) => call("POST", "/api/z/ENG1/claims", { pid, device: deviceOf(phone(i)), claims: [{ pattern: pats[i % 7], idx: i % 75 }] })));
     expect((raw.query("SELECT COUNT(*) c FROM claim").get() as any).c).toBe(0);
     expect((raw.query("SELECT writes w FROM usage").get() as any).w).toBe(79994); // 1 create + 1 entitlement-free + 10,000 joins at what a join really writes (about 8 units, the same figure Corporate Tambola counts)
   }, 300_000);
@@ -226,7 +227,7 @@ describe("free-plan guard and scale", () => {
     for (let i = 0; i < 300; i++) pids.push(((await (await join(i)).json()) as any).pid);
     const pats = ["line", "twolines", "corners", "plus", "x", "frame", "blackout"];
     for (let round = 0; round < 2; round++)
-      await Promise.all(pids.map((pid, i) => call("POST", "/api/z/ENG1/claims", { pid, claims: [{ pattern: pats[i % 7], idx: i % 75 }] })));
+      await Promise.all(pids.map((pid, i) => call("POST", "/api/z/ENG1/claims", { pid, device: deviceOf(phone(i)), claims: [{ pattern: pats[i % 7], idx: i % 75 }] })));
     expect((raw.query("SELECT COUNT(*) c FROM claim").get() as any).c).toBe(300);
   }, 120_000);
   test("the engagement tells phones whether claims are tracked", async () => {
@@ -276,7 +277,7 @@ describe("roster, history, erase and 365-day retention", () => {
   });
   test("erase removes the people, claims and results of one engagement and leaves the others alone", async () => {
     const pid = ((await (await join(1)).json()) as any).pid;
-    await call("POST", "/api/z/ENG1/claims", { pid, claims: [{ pattern: "line", idx: 4 }] });
+    await call("POST", "/api/z/ENG1/claims", { pid, device: deviceOf(phone(1)), claims: [{ pattern: "line", idx: 4 }] });
     await settleByPhones(call, "ENG1", [{ pattern: "line", idx: 4, pids: [pid] }], [pid]);
     await create({ id: "ENG2" }); await join(9, "ENG2");
     const r = await (await call("POST", "/api/z/ENG1/erase", {}, org)).json() as any;
@@ -746,7 +747,7 @@ describe("rounds in the store", () => {
   test("claims are kept per round, a round that does not exist is ignored, and the same claim in two rounds is two claims", async () => {
     await call("POST", "/api/z", { id: "RND03", startRound: FUT, callSeconds: 9, cap: 50 }, org); storeRounds("RND03", 2);
     const pid = ((await (await join(1, "RND03")).json()) as any).pid;
-    const claim = (c: unknown) => call("POST", "/api/z/RND03/claims", { pid, claims: [c] });
+    const claim = (c: unknown) => call("POST", "/api/z/RND03/claims", { pid, device: deviceOf(phone(1)), claims: [c] });
     await claim({ pattern: "line", idx: 20 }); await claim({ pattern: "line", idx: 25, round: 2 }); await claim({ pattern: "line", idx: 25, round: 2 }); await claim({ pattern: "line", idx: 30, round: 3 }); await claim({ pattern: "line", idx: 30, round: 0 });
     const c = (await (await call("GET", "/api/z/RND03/claims", undefined, org)).json() as any).claims;
     expect(c).toEqual([{ pid, pattern: "line", round: 1, idx: 20 }, { pid, pattern: "line", round: 2, idx: 25 }]);
@@ -765,7 +766,7 @@ describe("rounds in the store", () => {
   test("erase removes every round's claims and results", async () => {
     await call("POST", "/api/z", { id: "RND05", startRound: FUT, callSeconds: 9, cap: 50 }, org); storeRounds("RND05", 2);
     const pid = ((await (await join(1, "RND05")).json()) as any).pid;
-    await call("POST", "/api/z/RND05/claims", { pid, claims: [{ pattern: "line", idx: 20, round: 2 }] });
+    await call("POST", "/api/z/RND05/claims", { pid, device: deviceOf(phone(1)), claims: [{ pattern: "line", idx: 20, round: 2 }] });
     await settleByPhones(call, "RND05", [{ pattern: "line", round: 2, idx: 20, pids: [pid] }], [pid]);
     await call("POST", "/api/z/RND05/erase", {}, org);
     for (const t of ["claim", "settled", "participant", "rvote", "rcand"]) expect((raw.query(`SELECT COUNT(*) c FROM ${t} WHERE eid='RND05'`).get() as any).c).toBe(0);

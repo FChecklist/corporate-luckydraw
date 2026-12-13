@@ -487,8 +487,9 @@ describe("F. exceptions: what can go wrong", () => {
   });
   test("UC-52 claims for patterns, positions or rounds that do not exist, or from non-participants, are not stored", async () => {
     const o = await organizer(); await call("POST", "/api/z", eng("CLAIM-1"), o.h); await call("POST", "/api/z/CLAIM-1/publish", contact, o.h);
-    const pid = (await j(await call("POST", "/api/z/CLAIM-1/join", { phone: phone(1) }))).pid;
-    const send = (claims: unknown[], p = pid) => call("POST", "/api/z/CLAIM-1/claims", { pid: p, claims });
+    const dv = "a1".repeat(16); // 1.6.9: a claim must carry the card's own device id (the phone joined with it)
+    const pid = (await j(await call("POST", "/api/z/CLAIM-1/join", { phone: phone(1), device: dv }))).pid;
+    const send = (claims: unknown[], p = pid) => call("POST", "/api/z/CLAIM-1/claims", { pid: p, device: dv, claims });
     expect((await j(await send([{ pattern: "nonsense", idx: 3 }, { pattern: "blackout", idx: 999 }, { pattern: "blackout", idx: -1 }, { pattern: "blackout", idx: 5, round: 9 }]))).stored).toBe(0);
     expect((await call("POST", "/api/z/CLAIM-1/claims", { pid: "ffffffffffffffff", claims: [{ pattern: "blackout", idx: 5 }] })).status).toBe(403);
     expect((await j(await send([{ pattern: "blackout", idx: 5 }, { pattern: "blackout", idx: 5 }]))).stored).toBe(1); // sent twice, stored once

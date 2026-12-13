@@ -147,9 +147,13 @@ describe("one refund sentence: the owner's", () => {
   test("credit.ts: the rule line used in every cancel mail (NO_REFUND_LINE) is the owner's sentence", () => {
     expect(readFileSync(join(ROOT, "apps/edge/src/credit.ts"), "utf8")).toContain(`export const NO_REFUND_LINE = "${OWNER.replace("Moneypenny Credits, valid", "Moneypenny Credits in the same currency, valid")}";`); // 1.6.5 (BOSS ruling A2-c): the mail line adds "in the same currency"
   });
+  // DEC-P05-010 (1.6.8, owner rule "use similar wording as in housie"): the Terms page (clause 2.3) now states the live Corporate Housie (Tambola) cancel sentence instead of the owner sentence.
+  // The other 12 pages keep the owner sentence (recorded as an owner item in docs/KNOWN_ISSUES.md). The test still checks one wording per page.
+  const HOUSIE_23_CANCEL = "A paid game can be cancelled until its start time. It then stays with the Organizer as Moneypenny Credits for a new game of the same kind, in the same currency, within the same 365 days from the date of payment. Unused Moneypenny Credits lapse at the end of day 365, and an e-mail is sent before it lapses.";
   for (const f of files) test(f, () => {
     const s = readFileSync(join(ROOT, f), "utf8");
     expect([f, OLD.exec(s)?.[0] ?? null]).toEqual([f, null]);
-    expect([f, s.includes(OWNER)]).toEqual([f, true]);
+    if (f === "apps/web/public/terms.html") expect([f, s.includes(HOUSIE_23_CANCEL)]).toEqual([f, true]);
+    else expect([f, s.includes(OWNER)]).toEqual([f, true]);
   });
 });
