@@ -420,6 +420,9 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
  *  The counter cannot be written: the write is let through (a broken counter never blocks a person). true = refuse this try. */
 export const WRITE_PER_IP_DAY: Record<"claims" | "over" | "stats", number> = { claims: 2000, over: 300, stats: 3000 };
 /** Where one network's count for a route lives today. The network key is the join limit's (an IPv6 address counts as its /64). */
+async function overvoteCount(env: Env, eid: string): Promise<number> { // how many over reports this game holds; a repeat adds none
+  try { return Number((await env.DB.prepare("SELECT COUNT(*) AS c FROM overvote WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0); } catch { return 0; }
+}
 async function writeKey(req: Request, now: number, route: string): Promise<string> {
   const ip = (await sha("jip|" + netGroup(req.headers.get("cf-connecting-ip")))).slice(0, 16);
   return `wlim/${route}/${new Date(now).toISOString().slice(0, 10)}/${ip}`;
@@ -2158,9 +2161,9 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   if (action === "won" && req.method === "POST") return acceptWon(env, e, eid!, await body(req), now, json, spend);
   if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
     if (await writeOverFull(env, req, now, "over", (e.pack ?? 0) * 3)) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429);
+    const ovBefore = await overvoteCount(env, eid!);
     const res = await acceptOver(env, e, eid!, await body(req), now, json, spend);
-    const counted = res.ok ? (await res.clone().json().catch(() => null))?.counted === true : false;
-    if (counted) await writeCharge(env, req, now, "over"); // charged only when the report was really counted (not before the game ended, not a repeat)
+    if (res.ok && (await overvoteCount(env, eid!)) > ovBefore) await writeCharge(env, req, now, "over"); // charged only when a new over report was written: not before the game ended, not a repeat
     return res;
   }
   if (action === "settle" && req.method === "POST") return json({ error: "Winners are decided by the software, from the public numbers, when several phones agree. Nobody can post or change them." }, 403);
