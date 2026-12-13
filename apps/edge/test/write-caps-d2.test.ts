@@ -1,6 +1,6 @@
 // P05 Lucky Draw 1.6.10 (change CHG-P05-20261213-D2, route review D2 of 12 Dec 2026): the open writes claims, over and the funnel events (/stats/e) had only the shared daily write budget.
-// Now each network has its own daily allowance per route (an IPv6 address is counted by its /64), and a refusal is a calm 429 "busy". A request is charged only after it passed its own checks,
-// so junk posts never use an office's allowance. The master console bridge is not capped (server to server, keyed).
+// Now each network has its own daily allowance per route (the join limit's network key: an IPv6 address is cut to its /64, net-key.ts), and a refusal is a calm 429 "busy".
+// A request is charged only after it passed its own checks, so junk posts never use an office's allowance. The master console bridge is not capped (server to server, keyed).
 import { beforeEach, describe, expect, test } from "bun:test";
 import { deviceOf, withDevice } from "./device";
 import { type Env, WRITE_PER_IP_DAY, writeOverLimit, writeOverFull, writeCharge } from "../src/worker";
@@ -9,6 +9,7 @@ import type { PayEnv } from "../src/pay";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
+const H = 3_600_000;
 const DAY = 86_400_000;
 const DEFAULT_CAPS = { ...WRITE_PER_IP_DAY };
 let env: PayEnv;
@@ -18,8 +19,9 @@ const call = (method: string, path: string, body?: unknown, headers: Record<stri
 const j = async (r: Response) => (await r.json()) as any;
 const roundAt = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
 const req = (ip: string) => new Request("http://x/", { headers: { "cf-connecting-ip": ip } });
+const BUSY = { error: "It is busy right now. Please try again in a few minutes.", code: "busy" };
 
-// A published game that is not yet locked, so the writes below reach their own checks.
+// A published game that is not yet locked (it starts an hour after T), so the joins below reach their own checks.
 async function published(id: string) {
   const x = await j(await call("POST", "/api/start", { email: "boss" + id + "@acme.com" }, { "cf-connecting-ip": "10.1.0." + id.length }));
   const h = { "x-organizer": x.token as string };
@@ -63,31 +65,50 @@ describe("the counter: the office floor, no count on a refusal, the day rollover
     expect(await writeOverLimit(broken, req("7.7.7.7"), T, "claims")).toBe(false);
     await writeCharge(broken, req("7.7.7.7"), T, "claims"); // must not throw
   });
+
+  test("the network key: an IPv6 address is counted by its /64, so a new address in the same /64 does not get a fresh allowance", async () => {
+    WRITE_PER_IP_DAY.claims = 1;
+    expect(await writeOverLimit(env, req("2001:db8:1:2:aaaa::1"), T, "claims")).toBe(false);
+    expect(await writeOverLimit(env, req("2001:db8:1:2:bbbb::2"), T, "claims")).toBe(true);
+  });
 });
 
-describe("claims: a calm refusal on the real route, charged only after the card passed its checks", () => {
-  test("junk posts (unknown card) are refused as before and use none of the allowance; the real card is counted", async () => {
+describe("claims: a calm refusal on the real route, charged only after the card and its device passed their checks", () => {
+  test("junk posts use none of the allowance; the real card is counted; a second network is not affected; the next post from the first network gets the calm 429", async () => {
     WRITE_PER_IP_DAY.claims = 1;
     await published("WRC-1");
-    const join = await call("POST", "/api/z/WRC-1/join", { phone: "9811111111", name: "Asha" }, { "cf-connecting-ip": "1.1.1.1" });
+    const join = await call("POST", "/api/z/WRC-1/join", { phone: "9811111111", name: "Asha", device: deviceOf("9811111111") }, { "cf-connecting-ip": "1.1.1.1" });
     const pid = (await j(join)).pid as string;
     expect(typeof pid).toBe("string");
-    const junk = () => call("POST", "/api/z/WRC-1/claims", { pid: "nobody", claims: [] }, { "cf-connecting-ip": "2.2.2.2" });
+    const dev = deviceOf("9811111111");
+    const junk = () => call("POST", "/api/z/WRC-1/claims", { pid: "nobody", device: dev, claims: [] }, { "cf-connecting-ip": "2.2.2.2" });
     for (let i = 0; i < 3; i++) expect((await junk()).status).toBe(403); // never 429: junk is not charged
-    const real = () => call("POST", "/api/z/WRC-1/claims", { pid, device: deviceOf("9811111111"), claims: [] }, { "cf-connecting-ip": "2.2.2.2" }); // 1.6.9: the card's own device is required
-    expect((await real()).status).toBe(200); // the first real post is counted
-    const r = await real();
+    const real = (ip: string) => call("POST", "/api/z/WRC-1/claims", { pid, device: dev, claims: [] }, { "cf-connecting-ip": ip });
+    expect((await real("2.2.2.2")).status).toBe(200); // the first real post from this network is counted
+    expect((await real("3.3.3.3")).status).toBe(200); // another network is not affected
+    const r = await real("2.2.2.2");
     expect(r.status).toBe(429);
     expect(await j(r)).toEqual({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" });
   });
 });
 
 describe("over: the same rule on the real route", () => {
-  test("junk 'over' posts use none of the allowance; a refusal on the second accepted call is the calm 429", async () => {
+  test("one accepted over is counted; the second from the same network is refused with the calm 429 and the count stays at the cap", async () => {
     WRITE_PER_IP_DAY.over = 1;
     await published("WRC-2");
-    const junk = () => call("POST", "/api/z/WRC-2/over", { pid: "nobody" }, { "cf-connecting-ip": "8.8.8.8" });
-    for (let i = 0; i < 2; i++) expect((await junk()).status).not.toBe(429);
+    const dev = deviceOf("9822222222");
+    const join = await call("POST", "/api/z/WRC-2/join", { phone: "9822222222", name: "Ravi", device: dev }, { "cf-connecting-ip": "4.4.4.4" });
+    const pid = (await j(join)).pid as string;
+    expect(typeof pid).toBe("string");
+    const later = T + 2 * H; // the game has started by then, so acceptOver counts the report
+    const over = () => call("POST", "/api/z/WRC-2/over", { pid, device: dev }, { "cf-connecting-ip": "4.4.4.4" }, later);
+    const first = await over();
+    expect(first.status).toBe(200);
+    expect(await j(first)).toEqual({ ok: true, counted: true });
+    const second = await over();
+    expect(second.status).toBe(429);
+    expect(await j(second)).toEqual(BUSY);
+    expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/over/%'").get()).toEqual({ v: "1" });
   });
 });
 
