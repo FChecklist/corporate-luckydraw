@@ -7,11 +7,12 @@ Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 ## 1.6.10 - 13 Dec 2026
 
 Not merged, not deployed at the time of writing. Stacked on the 1.6.9 release (live).
-- Route review D2 (12 Dec 2026): the open writes `claims`, `over`, the funnel events (`/stats/e`, only when `FUNNEL=1`) and the master console bridge (`/api/console/`) had only the shared daily write budget, so one script could use it up and block joins.
-- New `writeOverLimit` in `apps/edge/src/worker.ts`, the same counter table and network key as the join limit (an IPv6 address counts by its /64). Base allowance per network per day: claims 2000, over 300, funnel events 1000, console bridge 3000. A paid game raises the claims floor to pack x 30 and the over floor to pack x 3.
-- A refusal is the calm "busy" answer a join gets (HTTP 429, `code: "busy"`); funnel events get the empty 204 they already return. A counter that cannot be written lets the write through.
+- Route review D2 (12 Dec 2026): the open writes `claims`, `over` and the funnel events (`/stats/e`, only when `FUNNEL=1`) had only the shared daily write budget, so one script could use it up and block joins.
+- New `writeOverLimit` in `apps/edge/src/worker.ts`, the same counter table and network key as the join limit (an IPv6 address counts by its /64). Base allowance per network per day: claims 2000, over 300, funnel events 1000. A paid game raises the claims floor to pack x 30 and the over floor to pack x 3.
+- The master console bridge (`/api/console/`) is NOT capped: its calls come server to server and are authenticated by their own key, so a per-network cap would share one allowance between all customers.
+- A refusal is the calm "busy" answer a join gets (HTTP 429, `code: "busy"`); funnel events get the empty 204 they already return, and nothing is counted or logged for a refused event. A counter that cannot be written lets the write through.
 - Why these numbers: a phone sends claims in batches of up to 7 and only when a pattern is won (about 10 posts a round at most); "over" is sent once per phone; funnel events are a few per visit. The base figures sit well above one phone's real rate.
-- Tests: `apps/edge/test/write-caps-d2.test.ts` (claims, over, IPv6 /64, funnel 204, master console bridge: over the allowance refused calmly, under it not refused).
+- Tests: `apps/edge/test/write-caps-d2.test.ts` (claims, over, IPv6 /64, funnel events: counter row and one log line under the allowance).
 
 ## 1.6.9 - 12 Dec 2026
 A card can only record a claim from its own phone. The device check on the claims route was skipped (the check that depends on check-in is always off in Lucky Draw), so a claim could be stored with only the public card id. The check now always runs, with a test that a wrong device is refused and the card's own device is accepted.
