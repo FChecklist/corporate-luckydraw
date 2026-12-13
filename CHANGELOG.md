@@ -6,13 +6,15 @@ Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 ## 1.6.10 - 13 Dec 2026
 
-Not merged, not deployed at the time of writing. Stacked on the 1.6.9 release (live).
+Not merged and not deployed; the PR holds the status. Stacked on the 1.6.9 release (live).
 - Route review D2 (12 Dec 2026): the open writes `claims`, `over` and the funnel events (`/stats/e`, only when `FUNNEL=1`) had only the shared daily write budget, so one script could use it up and block joins.
 - New `writeOverLimit` in `apps/edge/src/worker.ts`, the same counter table and network key as the join limit (an IPv6 address counts by its /64). Base allowance per network per day: claims 2000, over 300, funnel events 3000. A paid game raises the claims floor to pack x 30 and the over floor to pack x 3.
 - The master console bridge (`/api/console/`) is NOT capped: its calls come server to server and are authenticated by their own key, so a per-network cap would share one allowance between all customers.
 - A refusal is the calm "busy" answer a join gets (HTTP 429, `code: "busy"`); funnel events get the empty 204 they already return, and nothing is counted or logged for a refused event. A counter that cannot be written lets the write through.
 - Why these numbers: one claim per POST (the route accepts up to 7 in one POST), and a phone posts only when a pattern is won (about 10 posts a round at most); "over" is sent once per phone; funnel events are a few per visit. The base figures sit well above one phone's real rate.
 - A request is charged only when it changed something: a claim only when it stored a new claim, an over only when the report was counted (not before the game ended, not a repeat), a funnel event only when it is a valid event. Junk and repeats never use an office's allowance.
+- Counter scope (documented): the counter is per route, day and network, not per game. A free game on the same office address as a large paid game can hit 429 once the paid game's traffic passes the base; the floor only applies to the game that raises it. Accepted for this release; the fix (a per-network maximum floor across games) is for a later release.
+- Funnel (documented): the funnel base of 3000 per network per day has no pack floor, so a very large office can have funnel events dropped once the day passes 3000.
 - Not done and documented: a per-device sub-limit; the wlim rows (one per network, route and day) are not purged (a few rows a day, documented here). A claim refused by the shared daily budget (503) is still counted once against the network's allowance: documented, not changed.
 - Tests: `apps/edge/test/write-caps-d2.test.ts` (the office floor, no count on a refusal, the day rollover, fail-open, the real claims and over routes, funnel counter and log).
 - The service worker cache moves to cb-game-v38 (zsw.js) because offline.html, which is in the pre-save list, changed its footer.
