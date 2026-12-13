@@ -89,7 +89,8 @@ describe("claims: a calm refusal on the real route, charged only when a claim is
     expect(await j(first)).toEqual({ ok: true, stored: 1 }); // the claim is new: charged once
     for (let i = 0; i < 5; i++) expect(await j(await post("2.2.2.2", 3))).toEqual({ ok: true, stored: 0 }); // the same claim again: no-op, not charged
     expect((await post("3.3.3.3", 3)).status).toBe(200); // another network is not affected
-    const r = await post("2.2.2.2", 4); // a new claim from the first network: the allowance of 2 is used up
+    expect((await post("2.2.2.2", 4)).status).toBe(200); // a second new claim from the first network: the allowance of 2 is now used up
+    const r = await post("2.2.2.2", 5); // a third new claim: refused calmly
     expect(r.status).toBe(429);
     expect(await j(r)).toEqual({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" });
   });
