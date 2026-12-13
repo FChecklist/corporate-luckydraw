@@ -1,4 +1,4 @@
-// P05 Lucky Draw 1.6.10 (change CHG-P05-20261213-D2, route review D2 of 12 Dec 2026): the open writes claims, over, the funnel events (/stats/e) and the master console bridge
+// P05 Lucky Draw 1.6.10 (change CHG-P05-20261213-D2, route review D2 of 12 Dec 2026): the open writes claims, over and the funnel events (/stats/e). The master console bridge is not capped (server to server, keyed)
 // had only the shared daily write budget, so one script could use the whole budget up and block joins. Now each network has its own daily allowance per route
 // (an IPv6 address is counted by its /64, as for joins), and a refusal is the same calm "busy" answer that a join gets. A network under its allowance is not affected.
 import { beforeEach, describe, expect, test } from "bun:test";
@@ -10,6 +10,7 @@ import { makeD1 } from "./d1-sqlite";
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
 const DEFAULT_CAPS = { ...WRITE_PER_IP_DAY };
 let env: PayEnv;
+let raw: ReturnType<typeof makeD1>["raw"];
 const call = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}, now = T) =>
   handle(new Request("http://x" + path, { method, headers: { "content-type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }), env as Env, now);
 const j = async (r: Response) => (await r.json()) as any;
@@ -27,6 +28,7 @@ async function published(id: string) {
 beforeEach(() => {
   Object.assign(WRITE_PER_IP_DAY, DEFAULT_CAPS); // every test starts from the real figures
   const d = makeD1();
+  raw = d.raw;
   env = { DB: d.db, TEST_OPEN_JOIN: "1", ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "https://luckydraw.test", DATA_KEY: "k" } as PayEnv;
 });
 
@@ -64,25 +66,17 @@ describe("over: one network has its own daily allowance", () => {
   });
 });
 
-describe("funnel events (/stats/e): always the same empty answer, even when a network is over its allowance", () => {
-  test("with the funnel switched on, a flood from one network still gets 204 and nothing breaks", async () => {
+describe("funnel events (/stats/e): one network has its own daily allowance, and a refused event is neither counted nor logged", () => {
+  test("under the allowance the event is counted and logged once; over it the answer is still 204, with no further count and no log", async () => {
     (env as any).FUNNEL = "1";
     WRITE_PER_IP_DAY.stats = 1;
-    for (let i = 0; i < 3; i++) {
-      const r = await call("POST", "/stats/e", { event: "x", at: T, visit: "v" }, { "cf-connecting-ip": "8.8.8.8" });
-      expect(r.status).toBe(204);
-    }
-  });
-});
-
-describe("the master console bridge: one network has its own daily allowance", () => {
-  test("a request over the console allowance gets the calm busy answer; one under it is not refused by the allowance", async () => {
-    WRITE_PER_IP_DAY.console = 1;
-    const post = (ip: string) => call("POST", "/api/console/ping", {}, { "cf-connecting-ip": ip });
-    expect((await post("3.3.3.3")).status).not.toBe(429); // under the allowance: the request goes on to the bridge
-    const r = await post("3.3.3.3");
-    expect(r.status).toBe(429);
-    expect((await j(r)).code).toBe("busy");
-    expect((await post("4.4.4.4")).status).not.toBe(429); // another network is not affected
+    const logs: string[] = [];
+    const realLog = console.log;
+    console.log = (...a: unknown[]) => { logs.push(a.map(String).join(" ")); };
+    try {
+      for (let i = 0; i < 3; i++) expect((await call("POST", "/stats/e", { event: "viewed", at: T, visit: "v" }, { "cf-connecting-ip": "8.8.8.8" })).status).toBe(204);
+    } finally { console.log = realLog; }
+    expect(logs.filter((l) => l.startsWith("funnel")).length).toBe(1); // only the first event was accepted and logged
+    expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/stats/%'").get()).toEqual({ v: "1" }); // the counter stopped at the allowance
   });
 });
