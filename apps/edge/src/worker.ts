@@ -1971,7 +1971,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (who.blocked) return json({ error: "You were removed from this game by the organizer.", code: "removed", removed: true }, 403); // the seat stays in the public list, the phone stops
     if (checkinRequired(e)) { const st = seatOfPidText(b.pid); if (!st || (await presentMsOf(env.DB, eid!, st)) === null) return json({ error: "Mark yourself present first: the check-in is on your card page.", code: "not-present" }, 403); } if (!(await deviceMatches(env, eid!, b.pid, b.device))) return json({ error: "This card belongs to another phone.", code: "other-phone" }, 403); // 1.6.9: checked always (checkinRequired is false here, so the device was never checked before) // the participant id is public: only the card's own phone may act for it
     // D2: charged only now, after the card and its device passed their checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 30)
-    if (await writeOverLimit(env, req, now, "claims", (e.pack ?? 0) * 30)) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" }, 429);
+    if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 30)) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" }, 429); // read only: charged below, when a claim is really stored
     // only a person who checked in can win
     if (!tracks(e)) return json({ ok: true, stored: 0, tracked: false }); // large engagement: winners are worked out from the public numbers, nothing is stored per claim
     let stored = 0;
@@ -1983,6 +1983,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
     }
+    if (stored > 0) await writeCharge(env, req, now, "claims"); // charged only when this post changed the store (a repeat of a stored claim is a no-op)
     return json({ ok: true, stored });
   }
   if (action === "results" && req.method === "GET") {
@@ -2158,7 +2159,8 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
     if (await writeOverFull(env, req, now, "over", (e.pack ?? 0) * 3)) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429);
     const res = await acceptOver(env, e, eid!, await body(req), now, json, spend);
-    if (res.ok) await writeCharge(env, req, now, "over"); // charged only for a request that was accepted
+    const counted = res.ok ? (await res.clone().json().catch(() => null))?.counted === true : false;
+    if (counted) await writeCharge(env, req, now, "over"); // charged only when the report was really counted (not before the game ended, not a repeat)
     return res;
   }
   if (action === "settle" && req.method === "POST") return json({ error: "Winners are decided by the software, from the public numbers, when several phones agree. Nobody can post or change them." }, 403);
