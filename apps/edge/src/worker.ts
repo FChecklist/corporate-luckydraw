@@ -1974,15 +1974,15 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (who.blocked) return json({ error: "You were removed from this game by the organizer.", code: "removed", removed: true }, 403); // the seat stays in the public list, the phone stops
     if (checkinRequired(e)) { const st = seatOfPidText(b.pid); if (!st || (await presentMsOf(env.DB, eid!, st)) === null) return json({ error: "Mark yourself present first: the check-in is on your card page.", code: "not-present" }, 403); } if (!(await deviceMatches(env, eid!, b.pid, b.device))) return json({ error: "This card belongs to another phone.", code: "other-phone" }, 403); // 1.6.9: checked always (checkinRequired is false here, so the device was never checked before) // the participant id is public: only the card's own phone may act for it
     // D2: charged only now, after the card and its device passed their checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 30)
-    if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 30)) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" }, 429); // read only: charged below, when a claim is really stored
     // only a person who checked in can win
     if (!tracks(e)) return json({ ok: true, stored: 0, tracked: false }); // large engagement: winners are worked out from the public numbers, nothing is stored per claim
+    if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 30)) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" }, 429); // read only: charged below, when a claim is really stored
     let stored = 0;
     const maxRound = cfgOf(e).rounds;
     for (const c of list) {
       const round = c?.round === undefined ? 1 : c.round;
       if (!PATTERNS.has(c?.pattern) || !Number.isInteger(c?.idx) || c.idx < 0 || c.idx > 74 || !Number.isInteger(round) || round < 1 || round > maxRound) continue;
-      if (!(await spend(env, now))) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503);
+      if (!(await spend(env, now))) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // a refusal from the shared budget still charges the rows stored before it
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
     }
