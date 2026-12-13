@@ -96,25 +96,48 @@ describe("claims: a calm refusal on the real route, charged only when a claim is
   });
 });
 
-describe("over: the same rule on the real route", () => {
-  test("a no-op over (before the game ended) is not charged; one accepted over is counted; the second from the same network is refused with the calm 429 and the count stays at the cap", async () => {
-    WRITE_PER_IP_DAY.over = 1;
-    await published("WRC-2");
-    const dev = deviceOf("9822222222");
-    const join = await call("POST", "/api/z/WRC-2/join", { phone: "9822222222", name: "Ravi", device: dev }, { "cf-connecting-ip": "4.4.4.4" });
-    const pid = (await j(join)).pid as string;
+describe("claims: an empty list or only invalid entries is a no-op and is not charged", () => {
+  test("a post with claims [] or only invalid entries stores nothing and uses none of the allowance; a real claim is still counted once", async () => {
+    WRITE_PER_IP_DAY.claims = 1;
+    await published("WRC-4");
+    const dev = deviceOf("9855555555");
+    const pid = (await j(await call("POST", "/api/z/WRC-4/join", { phone: "9855555555", name: "Deepa", device: dev }, { "cf-connecting-ip": "5.5.5.5" }))).pid as string;
     expect(typeof pid).toBe("string");
-    for (let i = 0; i < 5; i++) expect(await j(await call("POST", "/api/z/WRC-2/over", { pid, device: dev }, { "cf-connecting-ip": "4.4.4.4" }, T))).toEqual({ ok: true, counted: false }); // before the game ended: a no-op, not charged
-    expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/over/%'").get()).toBe(null);
-    const later = T + 2 * H; // the game has started by then, so acceptOver counts the report
-    const over = () => call("POST", "/api/z/WRC-2/over", { pid, device: dev }, { "cf-connecting-ip": "4.4.4.4" }, later);
-    const first = await over();
-    expect(first.status).toBe(200);
-    expect(await j(first)).toEqual({ ok: true, counted: true });
-    const second = await over();
-    expect(second.status).toBe(429);
-    expect(await j(second)).toEqual(BUSY);
-    expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/over/%'").get()).toEqual({ v: "1" });
+    const post = (claims: unknown[]) => call("POST", "/api/z/WRC-4/claims", { pid, device: dev, claims }, { "cf-connecting-ip": "5.5.5.5" });
+    for (let i = 0; i < 4; i++) { const r = await post([]); expect(r.status).toBe(200); expect((await j(r)).stored).toBe(0); }
+    for (let i = 0; i < 4; i++) { const r = await post([{ pattern: "nope", idx: 999 }]); expect(r.status).toBe(200); expect((await j(r)).stored).toBe(0); }
+    expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/claims/%'").get()).toBe(null);
+    const real = await post([{ pattern: "line", idx: 3 }]);
+    expect((await j(real)).stored).toBe(1);
+    expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/claims/%'").get()).toEqual({ v: "1" });
+  });
+});
+
+describe("over: no-op reports are free; a new counted report uses the allowance; the refusal is calm", () => {
+  test("over before the game ended and repeats of a counted report are not charged; a second phone's counted report is; a third phone is refused calmly", async () => {
+    WRITE_PER_IP_DAY.over = 2;
+    await published("WRC-2");
+    const phone = async (p: string) => {
+      const dev = deviceOf(p);
+      const pid = (await j(await call("POST", "/api/z/WRC-2/join", { phone: p, name: "P" + p.slice(-2), device: dev }, { "cf-connecting-ip": "4.4.4.4" }))).pid as string;
+      expect(typeof pid).toBe("string");
+      return { pid, dev };
+    };
+    const one = await phone("9822222222"), two = await phone("9833333333"), three = await phone("9844444444");
+    const ov = (who: { pid: string; dev: string }, now: number) => call("POST", "/api/z/WRC-2/over", { pid: who.pid, device: who.dev }, { "cf-connecting-ip": "4.4.4.4" }, now);
+    const count = () => raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/over/%'").get();
+    for (let i = 0; i < 5; i++) expect(await j(await ov(one, T))).toEqual({ ok: true, counted: false }); // before the game ended: a no-op
+    expect(count()).toBe(null);
+    const later = T + 2 * H; // the game has started by then
+    expect(await j(await ov(one, later))).toEqual({ ok: true, counted: true }); // the first counted report: charged
+    expect(count()).toEqual({ v: "1" });
+    for (let i = 0; i < 5; i++) expect(await j(await ov(one, later))).toEqual({ ok: true, counted: true }); // repeats: no new row, not charged
+    expect(count()).toEqual({ v: "1" });
+    expect(await j(await ov(two, later))).toEqual({ ok: true, counted: true }); // a second phone: charged, the allowance of 2 is used up
+    expect(count()).toEqual({ v: "2" });
+    const r = await ov(three, later);
+    expect(r.status).toBe(429);
+    expect(await j(r)).toEqual(BUSY);
   });
 });
 
