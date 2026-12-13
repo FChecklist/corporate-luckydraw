@@ -13,6 +13,11 @@ Not merged and not deployed; the PR holds the status. Stacked on the 1.6.9 relea
 - A refusal is the calm "busy" answer a join gets (HTTP 429, `code: "busy"`); funnel events get the empty 204 they already return, and nothing is counted or logged for a refused event. A counter that cannot be written lets the write through.
 - Why these numbers: one claim per POST (the route accepts up to 7 in one POST), and a phone posts only when a pattern is won (about 10 posts a round at most); "over" is sent once per phone; funnel events are a few per visit. The base figures sit well above one phone's real rate.
 - A request is charged only when it changed something: a claim only when it stored a new claim, an over only when the report was counted (not before the game ended, not a repeat), a funnel event only when it is a valid event. Junk and repeats never use an office's allowance.
+- Charge by rows: a POST is charged by the number of claims it stores (up to 7 per POST), in one atomic statement.
+- The cap is soft: the read happens before the store and the charge after it, so concurrent posts from one network can each pass the read before a charge lands; the overshoot is bounded by the concurrent posts. The charge itself is atomic, so no charge is lost.
+- A fabricated claim from one joined card (a new pid, pattern, round and idx row) is counted: the server cannot know whether the card won. Accepted; documented.
+- The sizing of the claims floor (pack x 30, about 10 posts per round per phone) is not measured.
+- The wlim/ rows sit outside the usage table and are never purged (one row per network, route and day).
 - Counter scope (documented): the counter is per route, day and network, not per game. A free game on the same office address as a large paid game can hit 429 once the paid game's traffic passes the base; the floor only applies to the game that raises it. Accepted for this release; the fix (a per-network maximum floor across games) is for a later release.
 - Funnel (documented): the funnel base of 3000 per network per day has no pack floor, so a very large office can have funnel events dropped once the day passes 3000.
 - Not done and documented: a per-device sub-limit; the wlim rows (one per network, route and day) are not purged (a few rows a day, documented here). A claim refused by the shared daily budget (503) is still counted once against the network's allowance: documented, not changed.
@@ -37,7 +42,7 @@ Terms, Payment and credit (clause 2.3) now use the Corporate Housie (Tambola) wo
 
 ## 1.6.7 - 8 Dec 2026
 
-Not merged, not deployed at the time of writing.
+Not merged and not deployed; the PR holds the status.
 - `apps/web/public/brochure.pdf` made again with `tools/make-brochure.mjs`. The PDF now matches the current live pages (the prices and the Moneypenny Credits sentence), which the old PDF did not. The old file was stale, which made CI red (`customer-text-1-6-0.test.ts`).
 - `apps/web/tools/brochure-print.html`: spacing and type size tightened (CSS only) so the whole footer, with the operator line, fits on the one A4 page. No wording or price edited.
 - New test `apps/web/test/brochure-pdf-text.test.ts`: every text of the print page, footer included, must be in the text of the PDF.
