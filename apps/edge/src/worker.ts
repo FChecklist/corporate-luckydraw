@@ -413,6 +413,43 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
     return (await bump(`jbm/${iso.slice(0, 16)}/${ip}`, perMin)) || (await bump(`jlim/${iso.slice(0, 10)}/${ip}`, perDay));
   } catch { return false; }
 }
+/** D2 (route review of 12 Dec 2026, Lucky Draw 1.6.10): the open writes below had only the shared daily write budget, so one script could use the whole budget up and block joins.
+ *  Each network now has its own daily allowance per route, kept in the same counter table as the join limit. The base allowance is the figure in WRITE_PER_IP_DAY below (the tests lower it through that object).
+ *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 30 for claims), and the higher of the two counts.
+ *  A normal phone never reaches these figures: a claim POST carries one claim (the route accepts up to 7 in one POST), and a phone posts only when a pattern is won (about 10 posts a round at most), "over" is sent once per phone, and funnel events are a few per visit.
+ *  The counter cannot be written: the write is let through (a broken counter never blocks a person). true = refuse this try. */
+export const WRITE_PER_IP_DAY: Record<"claims" | "over" | "stats", number> = { claims: 2000, over: 300, stats: 3000 };
+/** Where one network's count for a route lives today. The network key is the join limit's (an IPv6 address counts as its /64). */
+async function overvoteCount(env: Env, eid: string): Promise<number> { // how many over reports this game holds; a repeat adds none
+  try { return Number((await env.DB.prepare("SELECT COUNT(*) AS c FROM overvote WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0); } catch { return 0; }
+}
+async function writeKey(req: Request, now: number, route: string): Promise<string> {
+  const ip = (await sha("jip|" + netGroup(req.headers.get("cf-connecting-ip")))).slice(0, 16);
+  return `wlim/${route}/${new Date(now).toISOString().slice(0, 10)}/${ip}`;
+}
+/** Read only: true when this network has used up its allowance for the route today (or the office floor). Counts nothing. A counter that cannot be read lets the request through. */
+export async function writeOverFull(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
+  try {
+    const k = await writeKey(req, now, route);
+    const max = Math.max(WRITE_PER_IP_DAY[route], floor);
+    const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
+    return n >= max;
+  } catch { return false; }
+}
+/** Counts one request against this network's allowance. Call it only after the request has passed its own checks, so junk never uses an office's allowance. A counter that cannot be written never blocks a person. */
+export async function writeCharge(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, n = 1): Promise<void> {
+  try {
+    const k = await writeKey(req, now, route);
+    // one statement adds n to the stored count, so two concurrent posts cannot read the same value and lose a charge
+    await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+? AS TEXT)").bind(k, String(n), n).run();
+  } catch { /* a counter that cannot be written never blocks a person */ }
+}
+/** Reads, then counts. The read and the write are two separate statements, so two requests racing for the last place can both pass: the cap is a soft limit, which is enough for a daily abuse guard. true = refuse (over the allowance; nothing is counted); false = counted and let through. */
+export async function writeOverLimit(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
+  if (await writeOverFull(env, req, now, route, floor)) return true;
+  await writeCharge(env, req, now, route);
+  return false;
+}
 /** Wrong employee IDs typed at one game: at most ID_MISS_PER_10MIN from one network (an IPv6 address counts as its /64, see net-key.ts) and at most ID_MISS_PER_GAME_10MIN from everywhere, per 10 minutes.
  *  Each count is one statement that only succeeds while the count is under the limit, so guesses sent at the same moment cannot all slip under it. Only WRONG IDs are counted: a right ID is never counted
  *  and never limited, because a whole office shares one address. true = refuse this try. A counter that cannot be written never blocks a person. */
@@ -911,7 +948,9 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
 
   if (req.method === "POST" && p === "/stats/e") { // funnel events (core 0.9.8): only when FUNNEL=1; fixed fields only, nothing stored, logged for the statistics reader
     if ((env as any).FUNNEL !== "1") return new Response(null, { status: 204 });
-    try { const b = (await req.json()) as any; if ((FUNNEL_EVENTS as readonly string[]).includes(b?.event)) console.log("funnel", JSON.stringify({ event: b.event, at: Number(b.at) || now, visit: String(b.visit ?? "").slice(0, 16), ...cleanProps(b) })); } catch { /* ignore */ }
+    // D2: a network over its daily allowance gets the same empty answer, so a script learns nothing and the write budget is kept
+    if (await writeOverFull(env, req, now, "stats")) return new Response(null, { status: 204 });
+    try { const b = (await req.json()) as any; if ((FUNNEL_EVENTS as readonly string[]).includes(b?.event)) { await writeCharge(env, req, now, "stats"); console.log("funnel", JSON.stringify({ event: b.event, at: Number(b.at) || now, visit: String(b.visit ?? "").slice(0, 16), ...cleanProps(b) })); } } catch { /* ignore */ }
     return new Response(null, { status: 204 });
   }
   if (req.method === "GET" && p === "/api/game-manifest") return json({ game: "luckydraw", enabled: true, core: "0.3.0", manifest: MANIFESTS.luckydraw, funnel: (env as any).FUNNEL === "1", demo: demoOn(env) }); // what the master console reads: the engine manifest for this game, and that the site is on
@@ -1934,17 +1973,20 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!who) return json({ error: "Not a participant of this game." }, 403);
     if (who.blocked) return json({ error: "You were removed from this game by the organizer.", code: "removed", removed: true }, 403); // the seat stays in the public list, the phone stops
     if (checkinRequired(e)) { const st = seatOfPidText(b.pid); if (!st || (await presentMsOf(env.DB, eid!, st)) === null) return json({ error: "Mark yourself present first: the check-in is on your card page.", code: "not-present" }, 403); } if (!(await deviceMatches(env, eid!, b.pid, b.device))) return json({ error: "This card belongs to another phone.", code: "other-phone" }, 403); // 1.6.9: checked always (checkinRequired is false here, so the device was never checked before) // the participant id is public: only the card's own phone may act for it
+    // D2: charged only now, after the card and its device passed their checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 30)
     // only a person who checked in can win
     if (!tracks(e)) return json({ ok: true, stored: 0, tracked: false }); // large engagement: winners are worked out from the public numbers, nothing is stored per claim
+    if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 30)) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" }, 429); // read only: charged below, when a claim is really stored
     let stored = 0;
     const maxRound = cfgOf(e).rounds;
     for (const c of list) {
       const round = c?.round === undefined ? 1 : c.round;
       if (!PATTERNS.has(c?.pattern) || !Number.isInteger(c?.idx) || c.idx < 0 || c.idx > 74 || !Number.isInteger(round) || round < 1 || round > maxRound) continue;
-      if (!(await spend(env, now))) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503);
+      if (!(await spend(env, now))) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // a refusal from the shared budget still charges the rows stored before it
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
     }
+    if (stored > 0) await writeCharge(env, req, now, "claims", stored); // one charge per stored row: a POST of 7 new claims adds 7 // charged only when this post changed the store (a repeat of a stored claim is a no-op)
     return json({ ok: true, stored });
   }
   if (action === "results" && req.method === "GET") {
@@ -2117,7 +2159,13 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ ...(await endedAtOf(env, e, now)), endMs: end, endSrc: l?.end_src ?? "schedule", reportSent: !!l?.report_ms, reportState: l?.report_state ?? null, purged: !!l?.purged_ms, personalDeleteAtMs: personalDeleteAt(end), fullDeleteAtMs: fullDeleteAt(end), started: now >= roundMs(e.start_round + GRACE_ROUNDS) });
   }
   if (action === "won" && req.method === "POST") return acceptWon(env, e, eid!, await body(req), now, json, spend);
-  if (action === "over" && req.method === "POST") return acceptOver(env, e, eid!, await body(req), now, json, spend);
+  if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
+    if (await writeOverFull(env, req, now, "over", (e.pack ?? 0) * 3)) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429);
+    const ovBefore = await overvoteCount(env, eid!);
+    const res = await acceptOver(env, e, eid!, await body(req), now, json, spend);
+    if (res.ok && (await overvoteCount(env, eid!)) > ovBefore) await writeCharge(env, req, now, "over"); // charged only when a new over report was written: not before the game ended, not a repeat
+    return res;
+  }
   if (action === "settle" && req.method === "POST") return json({ error: "Winners are decided by the software, from the public numbers, when several phones agree. Nobody can post or change them." }, 403);
   if (action === "reportlink" && req.method === "POST") { // the organizer replaces the report link (lost it, shared it by mistake): the old link stops at once. Never an AI or a co-host.
     if (!can(a, e, true)) return deny(a);

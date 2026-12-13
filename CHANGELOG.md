@@ -4,6 +4,29 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.10 - 13 Dec 2026
+
+Not merged and not deployed; the PR holds the status. Stacked on the 1.6.9 release (live).
+- Route review D2 (12 Dec 2026): the open writes `claims`, `over` and the funnel events (`/stats/e`, only when `FUNNEL=1`) had only the shared daily write budget, so one script could use it up and block joins.
+- New `writeOverLimit` in `apps/edge/src/worker.ts`, the same counter table and network key as the join limit (an IPv6 address counts by its /64). Base allowance per network per day: claims 2000, over 300, funnel events 3000. A paid game raises the claims floor to pack x 30 and the over floor to pack x 3.
+- The master console bridge (`/api/console/`) is NOT capped: its calls come server to server and are authenticated by their own key, so a per-network cap would share one allowance between all customers.
+- A refusal is the calm "busy" answer a join gets (HTTP 429, `code: "busy"`); funnel events get the empty 204 they already return, and nothing is counted or logged for a refused event. A counter that cannot be written lets the write through.
+- Why these numbers: one claim per POST (the route accepts up to 7 in one POST), and a phone posts only when a pattern is won (about 10 posts a round at most); "over" is sent once per phone; funnel events are a few per visit. The base figures sit well above one phone's real rate.
+- A request is charged only when it changed something: a claim only when it stored a new claim, an over only when the report was counted (not before the game ended, not a repeat), a funnel event only when it is a valid event. Junk and repeats never use an office's allowance.
+- Charge by rows: a POST is charged by the number of claims it stores (up to 7 per POST), in one atomic statement.
+- The cap is soft: the read happens before the store and the charge after it, so concurrent posts from one network can each pass the read before a charge lands; the overshoot is bounded by the concurrent posts. The charge itself is atomic, so no charge is lost.
+- A fabricated claim from one joined card (a new pid, pattern, round and idx row) is counted: the server cannot know whether the card won. Accepted; documented.
+- The sizing of the claims floor (pack x 30, about 10 posts per round per phone) is not measured.
+- The wlim/ rows sit outside the usage table and are never purged (one row per network, route and day).
+- Counter scope (documented): the counter is per route, day and network, not per game. A free game on the same office address as a large paid game can hit 429 once the paid game's traffic passes the base; the floor only applies to the game that raises it. Accepted for this release; the fix (a per-network maximum floor across games) is for a later release.
+- Funnel (documented): the funnel base of 3000 per network per day has no pack floor, so a very large office can have funnel events dropped once the day passes 3000.
+- Per-card bound (not a per-card sub-limit): the claim table's primary key is (eid, pid, pattern, round), so one card can store at most one row per pattern per round, that is at most 9 x rounds rows for the whole game (9 = the 8 claimable houses plus lucky, for Lucky Draw and Bingo). Many cards on one address each use their own rows, about 9 x rounds each; for a free game of up to 10 cards that is far below the base 2000 per network per day.
+- Known residual (existed at base; D2 does not make it worse): a duplicate claim, or a repeat over, spends the shared daily write budget before its INSERT OR IGNORE (base e830b3e: worker.ts:1944-1945 (claims), lifecycle.ts:136-137 (acceptOver)). So one card can resend the same request without a 429 and push the shared budget up; the shared 503 is the backstop for everyone. Follow-up: a per-network attempts counter at about 10x the stored allowance, or moving the spend after the insert.
+- Funnel (off by default in the repo): Lucky Draw: the /stats/e route returns 204 before any count when FUNNEL !== "1" (worker.ts, /stats/e). The production value is not verifiable from the repo. When it is on, the funnel counter write is a kv upsert and is not counted in the usage table.
+- A claim refused by the shared daily write budget (503) counts only the rows stored before the refusal: those rows are charged, and the refused rows are not.
+- Tests: `apps/edge/test/write-caps-d2.test.ts` (the office floor, no count on a refusal, the day rollover, fail-open, the real claims and over routes, funnel counter and log).
+- The service worker cache moves to cb-game-v38 (zsw.js) because offline.html, which is in the pre-save list, changed its footer.
+
 ## 1.6.9 - 12 Dec 2026
 A card can only record a claim from its own phone. The device check on the claims route was skipped (the check that depends on check-in is always off in Lucky Draw), so a claim could be stored with only the public card id. The check now always runs, with a test that a wrong device is refused and the card's own device is accepted.
 - `apps/edge/src/worker.ts` (route POST /api/z/:id/claims): device check unconditional.
@@ -22,7 +45,7 @@ Terms, Payment and credit (clause 2.3) now use the Corporate Housie (Tambola) wo
 
 ## 1.6.7 - 8 Dec 2026
 
-Not merged, not deployed at the time of writing.
+Not merged and not deployed; the PR holds the status.
 - `apps/web/public/brochure.pdf` made again with `tools/make-brochure.mjs`. The PDF now matches the current live pages (the prices and the Moneypenny Credits sentence), which the old PDF did not. The old file was stale, which made CI red (`customer-text-1-6-0.test.ts`).
 - `apps/web/tools/brochure-print.html`: spacing and type size tightened (CSS only) so the whole footer, with the operator line, fits on the one A4 page. No wording or price edited.
 - New test `apps/web/test/brochure-pdf-text.test.ts`: every text of the print page, footer included, must be in the text of the PDF.
