@@ -413,6 +413,24 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
     return (await bump(`jbm/${iso.slice(0, 16)}/${ip}`, perMin)) || (await bump(`jlim/${iso.slice(0, 10)}/${ip}`, perDay));
   } catch { return false; }
 }
+/** D2 (route review of 12 Dec 2026, Lucky Draw 1.6.10): the open writes below had only the shared daily write budget, so one script could use the whole budget up and block joins.
+ *  Each network now has its own daily allowance per route, kept in the same counter table as the join limit. The base allowance is the figure in WRITE_PER_IP_DAY below (the tests lower it through that object).
+ *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 30 for claims), and the higher of the two counts.
+ *  A normal phone never reaches these figures: claims are sent in batches of up to 7 and only when a pattern is won (about 10 posts a round at most), "over" is sent once per phone, and funnel events are a few per visit.
+ *  The counter cannot be written: the write is let through (a broken counter never blocks a person). true = refuse this try. */
+export const WRITE_PER_IP_DAY: Record<"claims" | "over" | "stats" | "console", number> = { claims: 2000, over: 300, stats: 1000, console: 3000 };
+async function writeOverLimit(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
+  try {
+    const ip = (await sha("jip|" + netGroup(req.headers.get("cf-connecting-ip")))).slice(0, 16); // the same network key as the join limit (an IPv6 address counts as its /64)
+    const base = WRITE_PER_IP_DAY[route];
+    const max = Math.max(base, floor);
+    const k = `wlim/${route}/${new Date(now).toISOString().slice(0, 10)}/${ip}`;
+    const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
+    if (n >= max) return true;
+    await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(k, String(n + 1), String(n + 1)).run();
+    return false;
+  } catch { return false; }
+}
 /** Wrong employee IDs typed at one game: at most ID_MISS_PER_10MIN from one network (an IPv6 address counts as its /64, see net-key.ts) and at most ID_MISS_PER_GAME_10MIN from everywhere, per 10 minutes.
  *  Each count is one statement that only succeeds while the count is under the limit, so guesses sent at the same moment cannot all slip under it. Only WRONG IDs are counted: a right ID is never counted
  *  and never limited, because a whole office shares one address. true = refuse this try. A counter that cannot be written never blocks a person. */
@@ -636,7 +654,7 @@ export async function handle(req: Request, env: Env, now = Date.now(), waitUntil
 async function handleCore(req: Request, env: Env, now = Date.now(), waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
   if (keysMissing(env)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   const pn = new URL(req.url).pathname;
-  if (pn.startsWith("/api/console/")) { if (pn === "/api/console/paid" && req.method === "POST" && (env as any).CONSOLE_PUBKEYS) await sweepStaleMarking(env.DB, now); const cr = await handleConsole(consoleAdapter(now), req, env); if (cr) return cr; } // the master console's bridge (console-adapter.ts); DARK (null) until the owner sets CONSOLE_PUBKEYS
+  if (pn.startsWith("/api/console/")) { if (await writeOverLimit(env, req, now, "console")) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429); if (pn === "/api/console/paid" && req.method === "POST" && (env as any).CONSOLE_PUBKEYS) await sweepStaleMarking(env.DB, now); const cr = await handleConsole(consoleAdapter(now), req, env); if (cr) return cr; } // the master console's bridge (console-adapter.ts); DARK (null) until the owner sets CONSOLE_PUBKEYS
   { const lr = legacyPayGate(req, env as any) ?? legacyLoginRedirect(req, effectiveFlag(env as any)); if (lr) return lr; } // with PAY_VIA_CONSOLE=1 every old payment page answers 302 to the console and every old pay route 410 with the console line (1.6.2; nothing is deleted)
   if (pn === "/ai" || pn.startsWith("/ai/")) return aiLink(req, env, now, waitUntil);
   if (req.method === "GET" && pn.startsWith("/j/")) return joinLinkPage(env, decodeURIComponent(pn.slice(3)).replace(/\/$/, ""), (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, (e) => cfgOf(e).name || e.id); // the short personal link (people.ts)
@@ -911,6 +929,8 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
 
   if (req.method === "POST" && p === "/stats/e") { // funnel events (core 0.9.8): only when FUNNEL=1; fixed fields only, nothing stored, logged for the statistics reader
     if ((env as any).FUNNEL !== "1") return new Response(null, { status: 204 });
+    // D2: a network over its daily allowance gets the same empty answer, so a script learns nothing and the write budget is kept
+    if (await writeOverLimit(env, req, now, "stats")) return new Response(null, { status: 204 });
     try { const b = (await req.json()) as any; if ((FUNNEL_EVENTS as readonly string[]).includes(b?.event)) console.log("funnel", JSON.stringify({ event: b.event, at: Number(b.at) || now, visit: String(b.visit ?? "").slice(0, 16), ...cleanProps(b) })); } catch { /* ignore */ }
     return new Response(null, { status: 204 });
   }
@@ -1930,6 +1950,8 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const b = await body(req);
     const list = Array.isArray(b?.claims) ? b.claims.slice(0, 7) : null;
     if (!b || typeof b.pid !== "string" || !list) return json({ error: "Bad claim." }, 400);
+    // D2: claims are capped per network per day (a paid game raises the cap to pack x 30 for its office)
+    if (await writeOverLimit(env, req, now, "claims", (e.pack ?? 0) * 30)) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429);
     const who = await env.DB.prepare("SELECT p.pid AS pid, s.blocked AS blocked FROM participant p LEFT JOIN seat s ON s.eid=p.eid AND s.pid=p.pid WHERE p.eid=? AND p.pid=?").bind(eid, b.pid).first<{ pid: string; blocked: number | null }>();
     if (!who) return json({ error: "Not a participant of this game." }, 403);
     if (who.blocked) return json({ error: "You were removed from this game by the organizer.", code: "removed", removed: true }, 403); // the seat stays in the public list, the phone stops
@@ -2117,7 +2139,10 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ ...(await endedAtOf(env, e, now)), endMs: end, endSrc: l?.end_src ?? "schedule", reportSent: !!l?.report_ms, reportState: l?.report_state ?? null, purged: !!l?.purged_ms, personalDeleteAtMs: personalDeleteAt(end), fullDeleteAtMs: fullDeleteAt(end), started: now >= roundMs(e.start_round + GRACE_ROUNDS) });
   }
   if (action === "won" && req.method === "POST") return acceptWon(env, e, eid!, await body(req), now, json, spend);
-  if (action === "over" && req.method === "POST") return acceptOver(env, e, eid!, await body(req), now, json, spend);
+  if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
+    if (await writeOverLimit(env, req, now, "over", (e.pack ?? 0) * 3)) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429);
+    return acceptOver(env, e, eid!, await body(req), now, json, spend);
+  }
   if (action === "settle" && req.method === "POST") return json({ error: "Winners are decided by the software, from the public numbers, when several phones agree. Nobody can post or change them." }, 403);
   if (action === "reportlink" && req.method === "POST") { // the organizer replaces the report link (lost it, shared it by mistake): the old link stops at once. Never an AI or a co-host.
     if (!can(a, e, true)) return deny(a);
