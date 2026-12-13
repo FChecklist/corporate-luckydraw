@@ -437,11 +437,11 @@ export async function writeOverFull(env: Env, req: Request, now: number, route: 
   } catch { return false; }
 }
 /** Counts one request against this network's allowance. Call it only after the request has passed its own checks, so junk never uses an office's allowance. A counter that cannot be written never blocks a person. */
-export async function writeCharge(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY): Promise<void> {
+export async function writeCharge(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, n = 1): Promise<void> {
   try {
     const k = await writeKey(req, now, route);
-    const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
-    await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(k, String(n + 1), String(n + 1)).run();
+    // one statement adds n to the stored count, so two concurrent posts cannot read the same value and lose a charge
+    await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+? AS TEXT)").bind(k, String(n), n).run();
   } catch { /* a counter that cannot be written never blocks a person */ }
 }
 /** Reads, then counts. The read and the write are two separate statements, so two requests racing for the last place can both pass: the cap is a soft limit, which is enough for a daily abuse guard. true = refuse (over the allowance; nothing is counted); false = counted and let through. */
@@ -1986,7 +1986,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
     }
-    if (stored > 0) await writeCharge(env, req, now, "claims"); // charged only when this post changed the store (a repeat of a stored claim is a no-op)
+    if (stored > 0) await writeCharge(env, req, now, "claims", stored); // one charge per stored row: a POST of 7 new claims adds 7 // charged only when this post changed the store (a repeat of a stored claim is a no-op)
     return json({ ok: true, stored });
   }
   if (action === "results" && req.method === "GET") {
