@@ -20,7 +20,7 @@ Not merged and not deployed; the PR holds the status. Stacked on the 1.6.9 relea
 - The wlim/ rows sit outside the usage table and are never purged (one row per network, route and day).
 - Counter scope (documented): the counter is per route, day and network, not per game. A free game on the same office address as a large paid game can hit 429 once the paid game's traffic passes the base; the floor only applies to the game that raises it. Accepted for this release; the fix (a per-network maximum floor across games) is for a later release.
 - Funnel (documented): the funnel base of 3000 per network per day has no pack floor, so a very large office can have funnel events dropped once the day passes 3000.
-- Not done and documented: a per-device sub-limit; the wlim rows (one per network, route and day) are not purged (a few rows a day, documented here). A claim refused by the shared daily budget (503) is still counted once against the network's allowance: documented, not changed.
+- A claim refused by the shared daily write budget (503) counts only the rows stored before the refusal: those rows are charged, and the refused rows are not.
 - Tests: `apps/edge/test/write-caps-d2.test.ts` (the office floor, no count on a refusal, the day rollover, fail-open, the real claims and over routes, funnel counter and log).
 - The service worker cache moves to cb-game-v38 (zsw.js) because offline.html, which is in the pre-save list, changed its footer.
 
