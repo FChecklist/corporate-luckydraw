@@ -12,7 +12,7 @@ Not merged, not deployed at the time of writing. Stacked on the 1.6.9 release (l
 - The master console bridge (`/api/console/`) is NOT capped: its calls come server to server and are authenticated by their own key, so a per-network cap would share one allowance between all customers.
 - A refusal is the calm "busy" answer a join gets (HTTP 429, `code: "busy"`); funnel events get the empty 204 they already return, and nothing is counted or logged for a refused event. A counter that cannot be written lets the write through.
 - Why these numbers: one claim per POST (the route accepts up to 7 in one POST), and a phone posts only when a pattern is won (about 10 posts a round at most); "over" is sent once per phone; funnel events are a few per visit. The base figures sit well above one phone's real rate.
-- A request is charged only after it passed its own checks: a claim after the card and its device, an over after the card check, a funnel event only when it is a valid event. Junk posts never use an office's allowance.
+- A request is charged only after it passed its own checks: a claim after the card and its device, an over only when the game accepted it, a funnel event only when it is a valid event. Junk posts never use an office's allowance. A claim refused by the shared daily budget (503) is still counted once against the network's allowance: documented, not changed.
 - Tests: `apps/edge/test/write-caps-d2.test.ts` (the office floor, no count on a refusal, the day rollover, fail-open, the real claims and over routes, funnel counter and log).
 - The service worker cache moves to cb-game-v38 (zsw.js) because offline.html, which is in the pre-save list, changed its footer.
 
