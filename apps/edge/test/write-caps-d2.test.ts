@@ -90,7 +90,7 @@ describe("claims: a calm refusal on the real route, charged only when a claim is
     expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/claims/%'").get()).toEqual({ v: "1" }); // the stored count, not just the status
     for (let i = 0; i < 5; i++) expect(await j(await post("2.2.2.2", 3))).toEqual({ ok: true, stored: 0 }); // the same claim again: no-op, not charged
     expect(await j(await post("3.3.3.3", 3))).toEqual({ ok: true, stored: 0 }); // the same claim from another network is a no-op for the store, so it is not charged
-    expect((await post("3.3.3.3", 6)).status).toBe(200); // a new claim from another network: its own allowance is charged
+    expect(await j(await post("3.3.3.3", 6))).toEqual({ ok: true, stored: 1 }); // a new claim from another network is really stored, so its own allowance is charged
     expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/claims/%' ORDER BY v").all()).toEqual([{ v: "1" }, { v: "1" }]); // each network holds one charge so far
     expect((await post("2.2.2.2", 4)).status).toBe(200); // a second new claim from the first network
     expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/claims/%' ORDER BY v").all()).toEqual([{ v: "1" }, { v: "2" }]); // the first network holds two charges, the second one // the allowance of 2 is now used up (both networks share the same kv table)
