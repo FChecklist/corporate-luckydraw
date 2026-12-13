@@ -441,7 +441,7 @@ export async function writeCharge(env: Env, req: Request, now: number, route: ke
     await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(k, String(n + 1), String(n + 1)).run();
   } catch { /* a counter that cannot be written never blocks a person */ }
 }
-/** Read and count in one step: true = refuse (over the allowance; nothing is counted); false = counted and let through. */
+/** Reads, then counts. The read and the write are two separate statements, so two requests racing for the last place can both pass: the cap is a soft limit, which is enough for a daily abuse guard. true = refuse (over the allowance; nothing is counted); false = counted and let through. */
 export async function writeOverLimit(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
   if (await writeOverFull(env, req, now, route, floor)) return true;
   await writeCharge(env, req, now, route);
