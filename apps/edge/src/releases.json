@@ -2,7 +2,7 @@
   {
     "version": "1.6.10",
     "date": "2026-12-13",
-    "commit": "this release",
+    "commit": "unverified",
     "title": "Per-network daily caps on claims, over and funnel events",
     "changes": [
       "Each network has its own daily allowance for claims, over and funnel events, so one script cannot use up the shared write budget and block joins",
