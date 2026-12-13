@@ -2,7 +2,7 @@
 // Now each network has its own daily allowance per route (an IPv6 address is counted by its /64), and a refusal is a calm 429 "busy". A request is charged only after it passed its own checks,
 // so junk posts never use an office's allowance. The master console bridge is not capped (server to server, keyed).
 import { beforeEach, describe, expect, test } from "bun:test";
-import { withDevice } from "./device";
+import { deviceOf, withDevice } from "./device";
 import { type Env, WRITE_PER_IP_DAY, writeOverLimit, writeOverFull, writeCharge } from "../src/worker";
 import { handle } from "./with-terms";
 import type { PayEnv } from "../src/pay";
@@ -74,7 +74,7 @@ describe("claims: a calm refusal on the real route, charged only after the card 
     expect(typeof pid).toBe("string");
     const junk = () => call("POST", "/api/z/WRC-1/claims", { pid: "nobody", claims: [] }, { "cf-connecting-ip": "2.2.2.2" });
     for (let i = 0; i < 3; i++) expect((await junk()).status).toBe(403); // never 429: junk is not charged
-    const real = () => call("POST", "/api/z/WRC-1/claims", { pid, claims: [] }, { "cf-connecting-ip": "2.2.2.2" });
+    const real = () => call("POST", "/api/z/WRC-1/claims", { pid, device: deviceOf("9811111111"), claims: [] }, { "cf-connecting-ip": "2.2.2.2" }); // 1.6.9: the card's own device is required
     expect((await real()).status).toBe(200); // the first real post is counted
     const r = await real();
     expect(r.status).toBe(429);
