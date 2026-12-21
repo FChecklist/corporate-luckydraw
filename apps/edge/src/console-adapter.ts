@@ -56,29 +56,36 @@ export async function markPaid(env: Env, o: { eid: string; sub: string; item: st
   const size = sizeOf(e.cap);
   if (size === null) throw refuse("This game needs no payment.");
   if (String(size) !== o.item) throw refuse("The size paid for is not the size of this game.");
-  // X-01 (21 Dec 2026): a game that is already paid answers to ONE order: the order its paid-by note names.
-  // A game with a pack and no note (paid by another route, or the note was lost) cannot be told apart from a second payment, so it is refused.
-  // A refusal writes nothing, so the credits go back. The same order again finishes (only the publish note is written, if it is missing).
+  // X-01 (21 Dec 2026): a game that is already paid answers to ONE order: the order it was paid for.
+  // That order is kept in its own row (paidorder/<game>), written in the same batch as the size. A game paid before that row existed answers through its paid-by note.
+  // A game with a pack and no record naming this order cannot be told apart from a second payment, so it is refused. A refusal writes nothing, so the credits go back.
   const already = async () => {
+    const idRow = (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`paidorder/${e.id}`).first<{ v: string }>())?.v;
     const rec = (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`paidby/${e.id}`).first<{ v: string }>())?.v;
-    let order: string | null = null; try { order = rec ? (JSON.parse(rec).order ?? null) : null; } catch { order = null; }
-    if (!rec || order !== o.orderRef) throw refuse("This game is already paid.");
+    let noteOrder: string | null = null; try { noteOrder = rec ? (JSON.parse(rec).order ?? null) : null; } catch { noteOrder = null; }
+    const paidFor = idRow ?? noteOrder;
+    if (paidFor !== o.orderRef) throw refuse("This game is already paid.");
+    // the same order again (a repeat, or a call that stopped after the size was saved): finish what is missing; nothing else moves
     await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${e.id}`, String(o.nowMs)).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`paidorder/${e.id}`, o.orderRef).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`paidby/${e.id}`, JSON.stringify({ by: "organizer", ms: o.nowMs, via: "console", order: o.orderRef })).run();
   };
   if ((e.pack ?? 0) > 0) return already();
   if (e.cancelled_ms || e.unplayed_ms) throw refuse("This game was cancelled or did not start, so it cannot be paid.");
   if ((await drawRow(env.DB, e.id))?.drawn_ms) throw refuse("The draw is already done.");
   const late = roundMs(e.start_round) <= o.nowMs; // it was held because it was not paid at its start time: the draw now comes 2 minutes after the payment
   const restart = late ? Math.floor((o.nowMs / 1000 - GEN) / 3) + 2 + LATE_PAY_LEAD_ROUNDS - GRACE_ROUNDS : null;
-  // The size and its two notes go in ONE batch. D1 runs a batch as one transaction, so the size is never saved without its paid-by note.
-  // The two notes carry the same guard as the size (no pack yet, not cancelled, not started), so they are written only when the size is really set.
+  // The size and its order records go in ONE batch. D1 runs a batch as one transaction, so the size is never saved without them.
+  // The records carry the same guard as the size (no pack yet, not cancelled, not started), so they are written only when the size is really set.
+  // paidorder/<game> holds the order that paid (the record the refusal above reads); paidby/<game> holds the same order in the readable note.
   const guard = "id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL";
   const res = await env.DB.batch([
     env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?, ? FROM engagement WHERE ${guard}`).bind(`pub/${e.id}`, String(o.nowMs), e.id, e.org), // paying also publishes, as with every other way of paying
-    env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?, ? FROM engagement WHERE ${guard}`).bind(`paidby/${e.id}`, JSON.stringify({ by: "organizer", ms: o.nowMs, via: "console", order: o.orderRef }), e.id, e.org),
+    env.DB.prepare(`INSERT OR REPLACE INTO kv(k,v) SELECT ?, ? FROM engagement WHERE ${guard}`).bind(`paidorder/${e.id}`, o.orderRef, e.id, e.org),
+    env.DB.prepare(`INSERT OR REPLACE INTO kv(k,v) SELECT ?, ? FROM engagement WHERE ${guard}`).bind(`paidby/${e.id}`, JSON.stringify({ by: "organizer", ms: o.nowMs, via: "console", order: o.orderRef }), e.id, e.org),
     env.DB.prepare("UPDATE engagement SET pack=?, cap=MIN(cap, ?), start_round=COALESCE(?, start_round) WHERE id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(size, size, restart, e.id, e.org),
   ]);
-  if ((res[2]?.meta?.changes ?? 0) < 1) { // somebody else (the same order, called twice at once) got there first: it is paid now, or it was cancelled meanwhile
+  if ((res[3]?.meta?.changes ?? 0) < 1) { // somebody else (the same order, called twice at once) got there first: it is paid now, or it was cancelled meanwhile
     const now = await env.DB.prepare("SELECT pack FROM engagement WHERE id=?").bind(e.id).first<{ pack: number }>();
     if ((now?.pack ?? 0) > 0) return already();
     throw refuse("This game could not be marked paid. Nothing was changed.");
@@ -152,7 +159,7 @@ export function consoleAdapter(now: number): Adapter<Env> & { payInfo: typeof pa
     /** THE PAID NOTICE, safe to repeat. The bridge has already checked the signature, the audience, the purpose, the 60-second life and the one-time id.
      *  Here the game decides from its own tables, EVERY time it is called (a repeat too): the game exists, it belongs to the person who paid, the size paid is its own size.
      *  Wrong owner or wrong size is a `definite` refusal (nothing was changed), so the console can return the credits.
-     *  The work is ONE batch (one transaction): the size, the people limit, the new time for a late payment, and the two notes. A game with a pack and no paid-by note is refused (X-01).
+     *  The work is ONE batch (one transaction): the size, the people limit, the new time for a late payment, the order record and the paid-by note. A game with a pack whose record does not name this order is refused (X-01).
      *  The same order again finishes, and an already paid game is never touched again (its time is never moved on a repeat). */
     markPaid: async (env, o) => markPaid(env, o),
   };
