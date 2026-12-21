@@ -212,6 +212,19 @@ describe("markPaid: repeatable, recoverable, never resets", () => {
   });
 });
 
+// X-01 (21 Dec 2026): a game with a pack and NO paid-by note cannot be paid again through the console. The note is what names the order that paid.
+describe("X-01: a paid game with no paid-by note refuses a console order", () => {
+  test("a game with a pack and no paid-by note refuses a console order (definite, the plain already-paid words); nothing is written", async () => {
+    const g = await game("nonote1@acme.com", { id: "NN-1" });
+    raw.run("UPDATE engagement SET pack=100 WHERE id='NN-1'"); // paid through another route: the console has no note of it
+    const before = JSON.stringify(raw.prepare("SELECT * FROM engagement WHERE id='NN-1'").get()) + JSON.stringify(raw.prepare("SELECT k,v FROM kv ORDER BY k").all());
+    const err = await consoleAdapter(T).markPaid!(env as any, { eid: "NN-1", sub: g.sub, item: "100", orderRef: "ord-n001", nowMs: T }).then(() => null, (e: any) => e);
+    expect(err?.definite).toBe(true); expect(err?.message).toBe("This game is already paid.");
+    expect(JSON.stringify(raw.prepare("SELECT * FROM engagement WHERE id='NN-1'").get()) + JSON.stringify(raw.prepare("SELECT k,v FROM kv ORDER BY k").all())).toBe(before);
+    expect(raw.prepare("SELECT COUNT(*) AS c FROM kv WHERE k='paidby/NN-1'").get()).toEqual({ c: 0 });
+  });
+});
+
 describe("payInfo: read only, owner, item (the size), paid", () => {
   test("the owner sees {owner:true, item, paid}; a stranger and a missing game both see the same nothing; nothing is written", async () => {
     const g = await game("pi1@acme.com", { id: "PI-1" }), s = await game("pi2@acme.com", { id: "PI-2" });
