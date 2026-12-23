@@ -4,6 +4,15 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.6.11 - 23 Dec 2026
+
+Not merged and not deployed; the PR holds the status. Built on 1.6.10 (commit 449cebf, the audited base). Fixes for the independent audit of 23 Dec 2026. Point_ids fixed: REG-S1300, REG-S1472.
+- REG-S1300 (rules): Lucky Draw has no "Change winner". The winners come only from the draw (same entries + same public beacon value = same winners). `POST /api/z/:id/override`, a leftover of the shared engine, let the Organizer or a Host give a prize to another claimant or to nobody; it now answers 403 `no-override` for everyone, and `GET /api/z/:id/prizes` no longer offers the choice (`canOverride`, `claimants`). `apps/edge/src/worker.ts`; the shared `overridePrize` stays in `winners.ts` for parity, unused. Test: `apps/edge/test/join-gaps.test.ts` ("no Change winner in Lucky Draw").
+- REG-S1472 (records/caching): every local picture a page names (icons in `<link href>`, `<img src>`) now gets `?v=<commit>` at build time, as scripts and styles already did. Before, the icons kept a fixed `?v=3` from the Bingo start (or none: `/favicon.svg`, `/favicon.ico`), so new art did not change their addresses and a returning browser could keep an old icon for up to 4 hours. `pages/cache-bust.mjs`. Test: `apps/web/test/cache-versioning.test.ts`.
+- Not changed (owner decision or already true; see the PR): REG-S0573 (already true: the 1.6.0 "Notify me when this game begins" of PR 5 is not merged; the pwa.js "Notify me" button is the older news notice), REG-S1464 (100,000 people and an e-mail to every winner need a new pack price and a new field), REG-S1318 (name and location conflict with the ID-only rule of 20 Nov 2026), REG-S1341 (the on-screen privacy line is the owner's 20 Nov 2026 wording).
+- The service worker cache moves to cb-game-v39 (zsw.js) because offline.html, which is in the pre-save list, changed its footer.
+- Version 1.6.11 in `version.json`, `package.json`, `apps/edge/src/releases.json`, the footer of every page, `apps/edge/src/site-shell.gen.ts` and `docs/KNOWLEDGE.md`.
+
 ## 1.6.10 - 13 Dec 2026
 
 Not merged and not deployed; the PR holds the status. Stacked on the 1.6.9 release (live).
