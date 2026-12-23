@@ -127,7 +127,7 @@
     { m: ["That game no longer exists", "This game did not start. Your details have been auto-deleted", "This game did not start and is closed", "This game was cancelled", "That game was cancelled", "This game was cancelled by the organizer"], k: "blocked", t: "This game is not going ahead", w: "The game was cancelled, or it did not start and was closed. Names and numbers are auto-deleted within a day.", d: ["Nothing more to do here.", "If you are the Organizer, you can make a new game like this one from your games."], g: { href: "/zc.html", label: "Go to your games" } },
     { m: ["Please open this from the phone that holds", "This is not the phone that holds this", "Your ticket link is the one you were sent", "Not a participant of this game", "Not a participant of this game"], k: "blocked", t: "Please use the phone that holds your ticket", w: "For privacy, only the phone that holds a ticket can ask about it or change it.", d: ["Open your ticket link on the same phone you joined with."], g: { none: true } },
     { m: ["Many people are waiting for an answer right now", "This game could not add you"], k: "wait", t: "Please try once more in a little while", w: "Many people are asking to join at once. Your request is safe.", d: ["Wait a minute, then press Try again.", "If it still does not work, tell the person who invited you."], g: { retry: true } },
-    { m: ["Please refresh this page", "Please tap Allow to agree", "Please agree to join Refer & earn"], k: "field", t: "A fresh copy of the page is needed", w: "This page is a little out of date. A quick refresh brings the latest version.", d: ["Refresh this page.", "Then press the button again."], g: { field: "button", label: "the button you pressed" } },
+    { m: ["Please refresh this page", "Please press Allow to go on", "Please press the button again to join Refer & earn"], k: "field", t: "A fresh copy of the page is needed", w: "This page is a little out of date. A quick refresh brings the latest version.", d: ["Refresh this page.", "Then press the button again."], g: { field: "button", label: "the button you pressed" } },
     { m: ["Your game link is the one you were sent", "Your card link is the one you were sent"], k: "blocked", t: "Please use the link you were sent", w: "Your own link is the one that opens your place in the game.", d: ["Open the message you were sent and tap the link in it."], g: { none: true } },
     { m: ["No prize recorded for this board"], k: "blocked", t: "No prize has been recorded for that ticket", w: "A prize only appears once the game has recorded it.", d: ["Check the ticket number, or look at the list of winners again."], g: { none: true } },
     { m: ["Please type your name"], k: "field", t: "Please type your name", w: "A name is needed so the game can show who you are.", d: ["Type your name in the box, then continue."], g: { field: "input" } },
@@ -308,7 +308,7 @@
     if (go.step || go.field || go.href) btns += '<button type="button" class="ctg-btn main" data-ctg="go">Take me there' + (label ? ": " + label : "") + "</button>";
     if (go.retry && ctx && ctx.retry) btns += '<button type="button" class="ctg-btn' + (btns ? "" : " main") + '" data-ctg="retry">Try again</button>';
     if (go.wa || g.kind === "unexpected") btns += '<a class="ctg-btn wa" target="_blank" rel="noopener" href="' + waLink(g) + '">Message on WhatsApp</a>';
-    if (mode === "dialog") btns += '<button type="button" class="ctg-btn" data-ctg="close">' + (btns ? "Close" : "OK, I understand") + "</button>";
+    if (mode === "dialog") btns += '<button type="button" class="ctg-btn" data-ctg="close">' + (btns ? "Close" : "Continue") + "</button>";
     return steps + '<div class="ctg-btns">' + btns + "</div>" + (g.kind === "unexpected" || go.wa ? '<p class="ctg-ref">Reference: <b>' + esc(g.ref) + "</b> (quote this when sending a message; it holds no personal details).</p>" : "");
   }
   function act(g, ctx, how) {
@@ -437,15 +437,16 @@
   if (window.MutationObserver) { new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(later); if (m.type === "characterData" && m.target.parentNode) later(m.target.parentNode); }); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true }); }
 
   // ---------- a greyed-out button says why ----------
-  // A primary button that cannot be pressed yet explains what is still needed (empty boxes, unticked agreements) right under it, and updates as the person fills things in.
+  // A primary button that cannot be pressed yet explains what is still needed (an empty box, a mistyped e-mail or number) right under it, and updates as the person fills things in.
   var BTN = "button.zc-btn, button.btn, button.zbtn, #pubgo, #go, #paygo, #lgGo, #cdGo";
   function label(el) { var id = el.id, l = id && document.querySelector('label[for="' + id + '"]'); var t = (l && l.textContent) || el.getAttribute("aria-label") || el.getAttribute("placeholder") || ""; return t.replace(/\s+/g, " ").trim().replace(/[:*].*$/, "").slice(0, 40); }
   function needs(btn) {
     var box = btn.closest("form,.zcard,.zc-card,.sheet,section,.zc-secb") || btn.parentNode, out = [], seen = {};
     box.querySelectorAll("input,select,textarea").forEach(function (i) {
       if (i.offsetParent === null || i.disabled || i.type === "hidden") return;
-      if (i.type === "checkbox") { if (!i.checked && (i.hasAttribute("data-box") || i.required)) { var l = (i.closest("label") && i.closest("label").textContent || "").replace(/\s+/g, " ").trim(); var k = "tick:" + (i.getAttribute("data-box") || l.slice(0, 20)); if (!seen[k]) { seen[k] = 1; out.push({ tick: l.slice(0, 80) || "the agreement" }); } } }
-      else if (i.required || i.hasAttribute("data-need")) {
+      // A tick box here is a choice (a prize, "Prize given"), never something still needed: there are no agreement boxes (owner rule, 23 Dec 2026).
+      if (i.type === "checkbox") return;
+      if (i.required || i.hasAttribute("data-need")) {
         var v = String(i.value || "").trim(), lb = label(i) || "a box above";
         if (!v) { if (!seen[lb]) { seen[lb] = 1; out.push({ fill: lb }); } }
         else if (i.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { if (!seen["bad" + lb]) { seen["bad" + lb] = 1; out.push({ fix: lb, what: "has a typing slip" }); } }
@@ -459,7 +460,7 @@
       var off = b.disabled || b.getAttribute("aria-disabled") === "true"; var hint = b.nextElementSibling && b.nextElementSibling.classList && b.nextElementSibling.classList.contains("ctg-needs") ? b.nextElementSibling : null;
       if (!off || b.offsetParent === null) { if (hint) hint.remove(); return; }
       var n = needs(b); if (!n.length) { if (hint) hint.remove(); return; }
-      var txt = "Still needed before this button works: " + n.map(function (x) { return x.tick ? "tick the agreement" + (n.filter(function (y) { return y.tick; }).length > 1 ? "s" : "") : x.fix ? "check \u201c" + x.fix + "\u201d (it " + x.what + ")" : "fill in " + x.fill; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("; ") + ".";
+      var txt = "Still needed before this button works: " + n.map(function (x) { return x.fix ? "check \u201c" + x.fix + "\u201d (it " + x.what + ")" : "fill in " + x.fill; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("; ") + ".";
       if (!hint) { ensureStyle(); hint = document.createElement("p"); hint.className = "ctg-needs"; hint.setAttribute("role", "status"); b.insertAdjacentElement("afterend", hint); }
       if (hint.textContent !== txt) hint.textContent = txt;
     });
