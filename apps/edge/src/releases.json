@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.7.1",
+    "date": "2026-12-23",
+    "commit": "unverified",
+    "title": "No tick-box confirmations: the help says Continue and never asks anyone to tick an agreement (owner decision, 23 Dec 2026, answer A)",
+    "changes": [
+      "The help panel's one acknowledge button says Continue (it said OK, I understand)",
+      "The help under a greyed-out button no longer says 'tick the agreement': there are no agreement boxes; the Prize given tick box is a choice and is never listed as still needed",
+      "When the go-ahead is missing, the Help Desk and Refer & earn answers say press the button (they said tap Allow to agree / agree to join); the check itself is unchanged",
+      "A new guard test reads every product page and script for tick-box confirmations and agree wording; payment consent, Terms, refund wording, prices and switches are not changed"
+    ]
+  },
+  {
     "version": "1.7.0",
     "date": "2026-12-23",
     "commit": "unverified",

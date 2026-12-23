@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "date": "2026-12-23",
-  "title": "Owner UX decisions: Quick start, a prize dropdown for each winner, the e-mail from the console sign-in",
+  "title": "No tick-box confirmations: the help says Continue and never asks anyone to tick an agreement",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
