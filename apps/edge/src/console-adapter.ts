@@ -8,6 +8,7 @@ import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { DEMO_CAP, GRACE_ROUNDS } from "../../../packages/beacon/src/config";
 import { LATE_PAY_LEAD_ROUNDS } from "./pay";
 import type { Adapter, KeyAuth, KeyKind } from "./console-bridge/bridge";
+import { normEmail } from "./console-bridge/email";
 import { drawRow } from "./draw";
 import { sealText, openText } from "./pii";
 import releases from "./releases.json";
@@ -108,7 +109,13 @@ export function consoleAdapter(now: number): Adapter<Env> & { payInfo: typeof pa
     pubkeys: (env) => (env as any).CONSOLE_PUBKEYS,
     db: (env) => env.DB as any,
     organizerOf: async (env, h) => { const r = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(h).first<{ org: string }>(); return r ? { org: r.org } : null; },
-    createOrganizer: async (env, _email, h) => { const org = hex(8); await env.DB.prepare("INSERT OR IGNORE INTO organizer_email(email_hash,org) VALUES(?,?)").bind(h, org).run(); const r = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(h).first<{ org: string }>(); return { org: r!.org }; },
+    createOrganizer: async (env, email, h) => {
+      const org = hex(8); await env.DB.prepare("INSERT OR IGNORE INTO organizer_email(email_hash,org) VALUES(?,?)").bind(h, org).run(); const r = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(h).first<{ org: string }>();
+      // 1.7.0 OD-6 (owner, 23 Dec 2026): the e-mail the console just proved is kept sealed as the account's address, so the organizer console prefills it at
+      // "Check and publish" (GET /api/whoami gives it back to the organizer only). An address already kept is never replaced. The mobile number stays typed.
+      try { await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`orgmail/${r!.org}`, await sealText(env as any, normEmail(email))).run(); } catch { /* the field is then typed, as before */ }
+      return { org: r!.org };
+    },
     mintKey: async (env, k: { kind: KeyKind; org: string; eid: string | null; expiresMs: number; createdBy: string }) => {
       if (k.kind !== "master") throw new Error("Host and Co-host keys through the console are not wired in this game yet."); // gap, see docs/STATE.md
       const key = "cbk_" + hex(24);
