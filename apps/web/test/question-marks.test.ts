@@ -19,6 +19,11 @@ const draft = (o: O, id: string) => o.api("POST", "/api/z", { id, startRound: ST
 async function consolePage(o: O, url: string) { const p = await openPage(o.world, { url: "http://localhost" + url, html: "zc.html", scripts: ["control.js", "zc.js"], session: { "cbz-org": o.token } }); open.push(p); return p; }
 const until = async (cond: () => boolean, ms = 8000) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ms) throw new Error("timed out"); await new Promise((r) => setTimeout(r, 40)); } };
 const type = (p: Page, sel: string, v: string) => { const el = p.$(sel); el.value = v; el.dispatchEvent(new p.win.Event("input", { bubbles: true })); };
+// 1.7.0 OD-5: prizes are one row per winner (a dropdown plus "Other", typed only then). These tests used to type the prize lines in one text box;
+// they now choose Other on that place and write the same words, so every check below still sees the same prize words reach the Worker.
+const prize = (p: Page, i: number, v: string) => { const s = p.$("#f-pz-" + i); s.value = "__other"; s.dispatchEvent(new p.win.Event("change", { bubbles: true })); type(p, "#f-po-" + i, v); };
+/** 1.7.0 OD-1: a new draw opens on Quick start; these tests are about the step-by-step path, so they take it. */
+const stepByStep = async (p: Page) => { await p.waitFor((t) => /Quick start/.test(t)); p.click("#qs-steps"); await p.waitFor((t) => /Name of the draw/.test(t)); };
 
 describe("question marks in the organizer steps", () => {
   test("wrong answer + Save -> maroon mark and line on that question; changing it clears the mark; a good Save -> Completed", async () => {
@@ -107,12 +112,12 @@ describe("audit A round 1: no false Completed, no silent change", () => {
 
   test("3: a new draw whose first Save is refused keeps the typed answers and marks the right one; brand and message typed before the first Save are saved", async () => {
     const o = await organizer();
-    const p = await consolePage(o, "/zc.html?new=1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    const p = await consolePage(o, "/zc.html?new=1"); await stepByStep(p);
     await toStep(p, 4, /Number of winners/);
-    type(p, "#f-winners", "200"); type(p, "#f-prizes", "Watch");
+    type(p, "#f-winners", "200"); prize(p, 0, "Watch");
     await saveAndWait(p, () => !!p.$("#qbad-winners"));
     expect(p.$("#f-winners").value).toBe("200");
-    expect(p.$("#f-prizes").value).toBe("Watch");
+    expect(p.$("#f-po-0").value).toBe("Watch"); expect(p.$("#f-pz-0").value).toBe("__other");
     expect(mark(p, "winners")).toBe("bad");
     type(p, "#f-winners", "1");
     await toStep(p, 5, /Brand colour/);
@@ -132,7 +137,7 @@ describe("audit A round 1: no false Completed, no silent change", () => {
     await saveAndWait(p, () => !!p.$("#qbad-day"));
     expect(p.text()).toContain("How does the game start");
     expect(p.$("#qbad-day").textContent).toContain("at most 30 days ahead");
-    const q = await consolePage(o, "/zc.html?new=1"); await q.waitFor((t) => /Name of the draw/.test(t));
+    const q = await consolePage(o, "/zc.html?new=1"); await stepByStep(q);
     await toStep(q, 3, /How does the game start/);
     type(q, "#f-day", dayPlus(45)); type(q, "#f-time", "18:00");
     q.click("#next"); await until(() => !!q.$("#qbad-day"));
@@ -225,7 +230,7 @@ describe("audit B round 2", () => {
 
   test("R2-1c: a new draw with a colour tapped by mistake, then No colour, publishes", async () => {
     const o = await organizer();
-    const p = await consolePage(o, "/zc.html?new=1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    const p = await consolePage(o, "/zc.html?new=1"); await stepByStep(p);
     await toStep(p, 5, /Brand colour/);
     p.click('[data-color="#6A1B9A"]'); p.click('[data-color=""]');
     await toStep(p, 6, /Your e-mail/);
@@ -235,7 +240,7 @@ describe("audit B round 2", () => {
 
   test("R2-1d: a colour with an empty name is still refused, with the mark (new draw)", async () => {
     const o = await organizer();
-    const p = await consolePage(o, "/zc.html?new=1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    const p = await consolePage(o, "/zc.html?new=1"); await stepByStep(p);
     await toStep(p, 5, /Brand colour/);
     p.click('[data-color="#6A1B9A"]');
     await saveAndWait(p, () => !!p.$("#qbad-brandColor"));
@@ -260,10 +265,10 @@ describe("audit B round 2", () => {
     const o = await organizer(); await draft(o, "QB-3");
     const p = await consolePage(o, "/zc.html?e=QB-3"); await p.waitFor((t) => /Name of the draw/.test(t));
     await toStep(p, 4, /Number of winners/);
-    type(p, "#f-winners", "2"); type(p, "#f-prizes", "Watch\n<<>>");
+    type(p, "#f-winners", "2"); prize(p, 0, "Watch"); prize(p, 1, "<<>>");
     await saveAndWait(p, () => !!p.$("#qbad-prizes"));
     expect(p.$("#qbad-prizes").textContent).toContain("a line of signs alone cannot be saved");
-    type(p, "#f-prizes", "Watch\n" + "X".repeat(90));
+    prize(p, 0, "Watch"); prize(p, 1, "X".repeat(90));
     await saveAndWait(p, () => /Brand colour/.test(p.text()));
     await toStep(p, 4, /Number of winners/);
     expect(p.$("#qnote-prizes").textContent).toContain("it was cut to 80 characters");
@@ -286,7 +291,7 @@ const colourOn = (p: Page) => (p.$('[data-q="brandColor"] .zc-chip.on') as any)?
 describe("audit C round 3", () => {
   test("R3-1: new draw shows No colour; red tapped, a letter typed and erased, Save -> the cross (not silent), focus on the name; typing the name clears it", async () => {
     const o = await organizer();
-    const p = await consolePage(o, "/zc.html?new=1"); await p.waitFor((t) => /Name of the draw/.test(t));
+    const p = await consolePage(o, "/zc.html?new=1"); await stepByStep(p);
     await toStep(p, 5, /Brand colour/);
     expect(colourOn(p)).toBe("");
     p.click('[data-color="#B3261E"]'); type(p, "#f-bn", "A"); type(p, "#f-bn", "");
@@ -324,7 +329,7 @@ describe("audit C round 3", () => {
     const o = await organizer(); await draft(o, "QC-4");
     const p = await consolePage(o, "/zc.html?e=QC-4"); await p.waitFor((t) => /Name of the draw/.test(t));
     await toStep(p, 4, /Number of winners/);
-    type(p, "#f-prizes", "A".repeat(79) + " " + "B".repeat(10));
+    prize(p, 0, "A".repeat(79) + " " + "B".repeat(10));
     await saveAndWait(p, () => /Brand colour/.test(p.text()));
     await toStep(p, 4, /Number of winners/);
     expect(mark(p, "prizes")).toBe("ok");
@@ -370,7 +375,7 @@ describe("audit D round 4", () => {
     const p = await consolePage(o, "/zc.html?e=QD-2"); await p.waitFor((t) => /Name of the draw/.test(t));
     type(p, "#f-name", "Annual"); await saveAndWait(p, () => /How many people can register/.test(p.text()));
     await toStep(p, 1, /Name of the draw/); type(p, "#f-name", "Bonus");
-    await toStep(p, 4, /Number of winners/); type(p, "#f-winners", "1"); type(p, "#f-prizes", "Watch\nMug");
+    await toStep(p, 4, /Number of winners/); type(p, "#f-winners", "2"); prize(p, 0, "Watch"); prize(p, 1, "Mug"); type(p, "#f-winners", "1"); // two prizes kept on screen, one winner
     await saveAndWait(p, () => !!p.$("#qbad-prizes"));
     expect((await summary(o, "QD-2")).name).toBe("Bonus");
     await toStep(p, 1, /Name of the draw/); type(p, "#f-name", "Annual");
