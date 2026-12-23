@@ -2302,7 +2302,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
 /** Deletes engagements (and their people, claims and results) older than the 365-day retention period. */
 /**
  * Housekeeping for everything that is not an engagement (see docs/RETENTION.md for the schedule). Runs with the daily purge. Never throws.
- * network-address hashes (start/, linkfail/, plim/): 2 days; sign-in codes: 1 day after they expire; partner sign-up codes (penr/): 1 day;
+ * network-address hashes (start/, linkfail/, plim/, jlim/, jbm/, and since 1.7.3 the write-limit counters wlim/, the test sign-in counters tlg/ and the demo-game counters demo/): 2 days; sign-in codes: 1 day after they expire; partner sign-up codes (penr/): 1 day;
  * "new place" records (seen/, alert/): when their key is no longer live; e-mailed 24-hour keys: 7 days after they expire; retired keys: 90 days; daily counters: 90 days.
  */
 export async function retentionSweep(env: Env, now: number): Promise<void> {
@@ -2313,6 +2313,11 @@ export async function retentionSweep(env: Env, now: number): Promise<void> {
     const r = await db.prepare("SELECT k FROM kv WHERE k LIKE 'start/%' OR k LIKE 'linkfail/%' OR k LIKE 'plim/%' OR k LIKE 'jlim/%' OR k LIKE 'jbm/%' LIMIT 2000").all<{ k: string }>();
     for (const x of r.results ?? []) { const d = x.k.match(/\d{4}-\d{2}-\d{2}/)?.[0]; if (d && d < cutoff) await db.prepare("DELETE FROM kv WHERE k=?").bind(x.k).run(); }
   });
+  // 1.7.3 (WO-17, AUD-LKD-02): three more daily counters hold a hash of the visitor's network address and were never deleted:
+  // the per-route write limits (wlim/<route>/<day>/...), the test sign-in limit (tlg/<day>/...) and the demo-game limit (demo/<day>/...).
+  // Each is only needed on its own day, so it goes after the same 2 days as the others. The day sits at a fixed place in the key,
+  // so one range delete per prefix removes every older key, however many there are (no 2000-row cap that fresh keys could fill).
+  for (const p of [...Object.keys(WRITE_PER_IP_DAY).map((r) => `wlim/${r}/`), "tlg/", "demo/"]) await safe(() => db.prepare("DELETE FROM kv WHERE k >= ? AND k < ?").bind(p, p + cutoff).run());
   await safe(() => db.prepare("DELETE FROM login_code WHERE expires_ms < ?").bind(now - DAY).run());
   await safe(async () => {
     const r = await db.prepare("SELECT k, v FROM kv WHERE k LIKE 'penr/%' OR k LIKE 'delreq/%' LIMIT 2000").all<{ k: string; v: string }>();

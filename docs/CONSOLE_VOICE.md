@@ -10,7 +10,7 @@
 3. Polite, never blunt or threatening: "Please pay in your console", not "You must pay now".
 4. No jargon: no "payload", "token", "endpoint", "hash", "bridge".
 5. Keep the owner's approved texts word for word (the ID-invite text and the two start options below).
-6. Consent tick-boxes are the person's own sentence ("I agree ...") and the owner's approved legal text. They are not rewritten here.
+6. The consent point texts (K1 to K9 in `apps/edge/src/consent-text.json`; recorded by their version, not shown on the screen, and there are no tick boxes) are the person's own sentence ("I agree ...") and the owner's approved legal text. They are not rewritten here.
 7. A test (`apps/web/test/console-voice.test.ts`) fails if `zc.js` contains "I", "my", "me" or "myself", or a blunt phrase.
 
 **Approved wording (start options, exactly two)**

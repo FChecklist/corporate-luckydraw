@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.2",
-  "date": "2026-12-23",
-  "title": "Terms 2.1 true to the code, the owner refund sentence in the partner terms, no we/us in the legal page builder, no mobile number in the footer",
+  "version": "1.7.3",
+  "date": "2026-12-24",
+  "title": "Every network-address counter auto-deleted after 2 days, the retention table matches the code, the consent record written as it is (no tick box)",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

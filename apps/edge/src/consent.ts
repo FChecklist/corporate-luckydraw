@@ -1,10 +1,12 @@
-// Terms boxes. A person ticks a box that is never ticked in advance; the page keeps its button disabled until every box of that point is ticked,
-// and THIS file makes the server refuse the request without the tick, so a script cannot skip it.
-//   - the request carries   consent: { v: "<Terms version>", boxes: ["A", "B"] }
-//   - without the current version and every box of the point the answer is HTTP 400 { error, code: "consent-required", kind, version }
-//   - every acceptance is one row in consent_log: who (an opaque id), which point, which game or payment, the Terms version, the boxes, a hash of the exact wording shown, the time.
-//     No IP address, no browser details and no phone number are ever stored here.
-//   - the rows of a participant (K4) are erased with the game's other participant data (lifecycle.ts); an organizer's rows are kept as the record of what they accepted.
+// The agreement proof for each point (sign-in K2, publish K1, a list of people K6, pay K3, join K4, co-host role K5, data request K9). No tick boxes (owner rule of 1 Nov 2026,
+// D-24 answer A of 23 Dec 2026): going ahead (signing in, publishing, paying, joining) is the agreement, and the page shows ONE line below the button,
+// NOTICE_TEXT ("By continuing, you agree to ..."), with three links. Nothing on the page is ticked and no button waits for a box.
+//   - the request carries   consent: { v: "<consent wording version>", boxes: [...] }; the page fills `boxes` itself with every point the notice covers (consent.js)
+//   - without an accepted version and the points the answer is HTTP 400 { error: "Please refresh this page.", code: "consent-required", kind, version }, so a script cannot skip the record
+//   - every agreement is one row in consent_log: who (an opaque id), which point, which game or payment, the consent wording version, the points, the sha256 of the line shown
+//     on the screen (NOTICE_TEXT, the same line for every point) and the time. No IP address, no browser details and no phone number are ever stored here.
+//   - the point texts in consent-text.json (K1 to K9) are recorded by their version but not shown on the screen (owner answer A, 23 Dec 2026: they stay as they are for now).
+//   - the rows of a participant (K4) are auto-deleted with the game's other participant data (lifecycle.ts erasePersonal); an organizer's rows are kept as the record of what they agreed to.
 import TEXT from "./consent-text.json";
 import { NOTICE_TEXT } from "../../../vendor/game-core/packages/wording/src/consent";
 import type { D1 } from "./worker";
@@ -34,7 +36,7 @@ export const CONSENT_SCHEMA: string[] = [
 
 const encoder = new TextEncoder();
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
-/** The proof of what was shown: sha256 of the notice line (no tick-boxes since 1 Nov 2026: going ahead is the agreement). Same line for every point. */
+/** The proof of what was shown: sha256 of the one notice line on the screen (NOTICE_TEXT; no tick boxes since 1 Nov 2026: going ahead is the agreement). Same line for every point, so the kind does not change the hash. */
 export const wordingHash = async (_kind: ConsentKind): Promise<string> => hex(await crypto.subtle.digest("SHA-256", encoder.encode(NOTICE_TEXT)));
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
