@@ -4,6 +4,19 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.1 - 23 Dec 2026
+
+Not merged and not deployed; the PR holds the status. Built on 1.7.0 (commit ebf151a, the base branch with PRs 33 and 34 merged). Owner decision of 23 Dec 2026 (answer A): the owner rule "No tick boxes or agree buttons anywhere; only a Terms link" covers the confirmation boxes in the console and the join flow. Branch `feat/no-tickbox-confirmations-2026-12-23-luckydraw`.
+- Help panel (`apps/web/public/guide.js`): the one button that closes a help panel with nothing else to do says "Continue" (it said "OK, I understand").
+- Help under a greyed-out button (`guide.js`, `needs()`): it no longer says "tick the agreement". There are no agreement boxes (the Terms are a link and going ahead is the agreement), and the "Prize given" tick box in the run bar is a choice, never listed as still needed.
+- Server answers when the go-ahead is missing (`apps/edge/src/helpdesk.ts`, `apps/edge/src/partners.ts`): "Please press Allow to go on." and "Please press the button again to join Refer & earn." (they said "Please tap Allow to agree." and "Please agree to join Refer & earn."), the same words as Corporate Bingo. The check is unchanged: without `consent: true` the answer is still HTTP 400 and nothing is recorded. The help knows the new words.
+- `apps/web/public/google.js`: a comment only.
+- Already true, checked again: the console (`zc.js`) and the join page (`z.js`) have no confirmation tick box; the cancel steps are plain buttons.
+- Not changed: payment, payment consent (K3, `apps/edge/src/pay.ts`), refund wording, Terms, prices, seller identity, `PAY_VIA_CONSOLE`, `TEST_MODE`, switches, and what the server records (consent version, points, wording hash). The K4 record sentence in `consent.js` ("I am happy ... I understand ...") is not shown on screen and must equal `apps/edge/src/consent-text.json`; it waits for the owner (OD-TB-1 in the PR).
+- New guard: `apps/web/test/no-tickbox-confirmations.test.ts` reads every product script and page under `apps/web/public` for confirmation tick boxes and agree wording, with an explicit allow-list (only the K4 record sentence, pending the owner).
+- The service worker cache moves to cb-game-v41 (zsw.js) because offline.html, which is in the pre-save list, changed its footer.
+- Version 1.7.1 in `version.json`, `package.json`, `apps/edge/src/releases.json`, the footer of every page, `apps/edge/src/site-shell.gen.ts` and `docs/KNOWLEDGE.md`.
+
 ## 1.7.0 - 23 Dec 2026
 
 Not merged and not deployed; the PR holds the status. Built on 1.6.11 (commit d6d23e7, the default branch with PR 33 merged). The owner accepted option A of the UX review on 23 Dec 2026 (rows G1, G2, R1 to R6 of `governance/UX-STANDARD-2026-12-23.md` in the registry); this release builds the decisions given to Lucky Draw. OD-3 does not apply (Lucky Draw already prefills the date three days ahead).
