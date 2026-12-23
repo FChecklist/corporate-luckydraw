@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.6.11",
+  "version": "1.7.0",
   "date": "2026-12-23",
-  "title": "Audit fixes: no Change winner in Lucky Draw; every icon address carries the release",
+  "title": "Owner UX decisions: Quick start, a prize dropdown for each winner, the e-mail from the console sign-in",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

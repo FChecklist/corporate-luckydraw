@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.7.0",
+    "date": "2026-12-23",
+    "commit": "unverified",
+    "title": "Owner UX decisions: Quick start, a prize dropdown for each winner, the e-mail from the console sign-in",
+    "changes": [
+      "A new draw opens on Quick start: choose how many people take part, and every other step is filled in for you; Check and publish opens next, with every step open to change. The six steps stay as Set up step by step",
+      "Prizes are one row per winner: choose a usual prize from a list, or Other to write your own",
+      "The e-mail at Check and publish is filled in from your console sign-in; the mobile number is still typed"
+    ]
+  },
+  {
     "version": "1.6.11",
     "date": "2026-12-23",
     "commit": "unverified",
