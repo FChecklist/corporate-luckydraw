@@ -20,6 +20,13 @@
   const GEN = 1692803367;
   const MAX_SIZE = 10000; // owner ruling 3 Dec 2026: no size above 10,000 is offered; a larger group is invited to get in touch
   const BIGGER = "Planning a group of more than 10,000 people? Please get in touch at hello@corporatetambola.com and a size can be arranged for you.";
+  /* 1.7.0 OD-5 (owner, 23 Dec 2026): one row per winner, a dropdown of usual prizes plus "Other" (typed only then). The list is the same one the other
+     Corporate Games offer (no cash). What is stored does not change: a list of prize words, one per place, in place order; an empty word is "No prize". */
+  const GIFTS = ["Gift card", "Gift hamper", "Smartphone", "Smart watch", "Earbuds or headphones", "Tablet or laptop", "Holiday or weekend stay", "Restaurant gift card", "Movie tickets", "Extra day off"]; // word for word the Bingo labels (corporate-bingo zc.js PT)
+  const OTHER = "__other"; // the dropdown value of "Other": the prize is then typed in the box under it
+  const MAX_WINNERS = 1000; // the server's own limit (apps/edge/src/draw.ts): never more rows than that
+  const wholeN = (x) => /^\d+$/.test(String(x).trim()) && Number(x) >= 1;
+  const placeName = (i) => { const n = i + 1, t = n % 100; return n + (t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); }; // 1st, 2nd, 3rd, 4th ... 11th, 21st
   let secret = ss.get("cbz-org") || "";
   { const m = location.hash.match(/^#(?:host|cohost)=(cb[hc]_[0-9a-f]{48})$/); if (m) { secret = m[1]; ss.set("cbz-org", secret); history.replaceState(null, "", location.pathname + location.search); } }
   { const k = q.get("k"); if (k && /^cb[hca]_[0-9a-f]{48}$/.test(k)) { secret = k; ss.set("cbz-org", secret); q.delete("k"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q.toString() : "")); } }
@@ -98,6 +105,27 @@
     return frame(`<div class="zc-block"><h3>Your Lucky Draws</h3><div class="zc-chips"><button class="zc-btn" id="new" style="min-height:48px">Make a new draw</button>${S.demoOn ? `<button class="zc-btn zc-btn-alt" id="demo" style="min-height:48px">Free up to 10 people</button>` : ""}</div></div>${rows || `<p class="zc-small">No draws yet.</p>`}${isOrg() ? `<div class="zc-block"><h3>Your account</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="closeacct" style="min-height:44px">Close your account</button><p class="zc-small">Deletes your sign-in and your details. Please let a running draw finish first.</p></div>` : ""}`);
   }
 
+  /* ---------------- 1.7.0 OD-1 (owner, 23 Dec 2026, row G1): Quick start, the first screen of a new draw ----------------
+     The organizer answers only how many people take part (a Lucky Draw has one entry for each person, so there are no tickets to choose).
+     Everything else is filled in by the system: the name "Lucky Draw", only the people on the ID list, a date three days ahead, the game starts by itself,
+     1 winner, no brand. One tap saves the draft and lands on "Check and publish", where every step stays open to change. "Set up step by step"
+     keeps today's six steps (the customized path, row G2). Nothing new is stored: the draft is the same as one made step by step. */
+  function quickView() {
+    const f = S.f;
+    return frame(`<div class="zc-block" id="quick"><h3>Quick start</h3><p class="zc-small">One answer, and everything else is filled in for you. You can change any step before you publish.</p>
+      <span class="zc-lbl">How many people will take part?</span><div class="zc-chips" data-q="cap" role="group" aria-label="How many people will take part?">${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div><p class="zc-small">${BIGGER}</p>
+      <p class="zc-small">Each person gets one entry, so there are no tickets to choose.</p>
+      <div class="zc-chips" style="margin-top:10px"><button type="button" class="zc-btn" id="qs-go" style="min-height:48px">Continue to Check and publish</button><button type="button" class="zc-btn zc-btn-alt" id="qs-steps" style="min-height:48px">Set up step by step instead</button></div></div>`);
+  }
+  async function quickGo() {
+    if (S.busy) return; S.busy = true; S.err = "";
+    const f = S.f; if (!f.name) f.name = "Lucky Draw"; // the system fills the name; it can be changed in step 1
+    S.quick = false; S.step = 6;
+    try { await save(); S.note = "Saved."; S.quickDone = true; await load(); qSaved(5, false); } // steps 1 to 5 are saved as filled in; Check and publish is next
+    catch (e) { return failSave(e); }
+    S.busy = false; paint();
+  }
+
   /* ---------------- the six steps ---------------- */
   function formFromSum(s) {
     const d = s.draw || {};
@@ -152,12 +180,14 @@
     return list(why);
   };
   const qLines = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean);
-  const qNorm = (k, v) => (k === "prizes" ? qLines(v).join("\n") : typeof v === "string" ? v.trim() : v);
+  /** 1.7.0 OD-5: the prizes in place order. A "No prize" place between two prizes stays empty (so the 3rd prize stays with the 3rd place); empty places at the end are dropped. */
+  const qPlaces = (t) => { const a = String(t || "").split("\n").map((x) => x.trim()); while (a.length && !a[a.length - 1]) a.pop(); return a; };
+  const qNorm = (k, v) => (k === "prizes" ? qPlaces(v).join("\n") : typeof v === "string" ? v.trim() : v);
   /** What the server really kept for a question (undefined: the summary does not say, so only the saved form is compared). */
   const keptOf = (k) => {
     const s = S.sum; if (!s) return undefined; const d = s.draw || {};
     if (k === "name") return s.name || ""; if (k === "brandName") return (s.brand && s.brand.name) || ""; if (k === "brandColor") return s.brand ? s.brand.color : null;
-    if (k === "message") return (s.opening && s.opening[0] && s.opening[0].title) || ""; if (k === "prizes") return (d.prizes || []).map((x) => String(x).trim()).join("\n");
+    if (k === "message") return (s.opening && s.opening[0] && s.opening[0].title) || ""; if (k === "prizes") return qPlaces((d.prizes || []).map((x) => String(x)).join("\n")).join("\n");
     if (k === "cap") return s.limit; if (k === "winners") return d.winners; if (k === "mode") return d.mode;
     if (k === "day" || k === "time") { const t = d.drawMs || s.startMs; if (!t) return undefined; const dt = new Date(t); return k === "day" ? `${dt.getFullYear()}-${two(dt.getMonth() + 1)}-${two(dt.getDate())}` : `${two(dt.getHours())}:${two(dt.getMinutes())}`; } // the saved start, as the form shows it
     return undefined;
@@ -186,20 +216,52 @@
     const w = document.getElementById("qbad-" + k); if (!w) return;
     try { if (w.scrollIntoView) w.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) { /* not every browser */ }
     const t = k === "brandColor" ? (S.bad.brandColor === ADD_NAME ? document.getElementById("f-bn") : document.querySelector('[data-q="brandColor"] button[data-color]:not([data-color=""])')) // the control that fixes it: the name, or a colour
+      : k === "prizes" ? document.querySelector("input[data-po]:not([hidden])") || document.querySelector("select[data-pz]") // a typed Other prize, else the first place
       : document.querySelector(`input[data-q="${k}"],textarea[data-q="${k}"]`) || document.querySelector(`[data-q="${k}"] button`);
     if (t && t.focus) { try { t.focus(); } catch (e) { /* not focusable here */ } }
   };
   const stepNav = () => `<nav class="zc-chips" aria-label="Steps">${STEPS.map((n, i) => chip(S.step === i + 1, `data-step="${i + 1}"`, `${i + 1} ${n}${qHead(i + 1)}`)).join("")}</nav>`;
   const field = (id, label, val, attrs) => { const k = QID[id]; return k ? `${qLabel(k, label, id)}<input class="zc-in${qBadCls(k)}" id="${id}" data-q="${k}"${qAria(k)} value="${esc(val)}" ${attrs || ""}>` : `<label class="zc-lbl" for="${id}">${label}</label><input class="zc-in" id="${id}" value="${esc(val)}" ${attrs || ""}>`; };
+  /** 1.7.0 OD-5: one row per winner (1st place, 2nd place ...). Each row is a dropdown of usual prizes, "No prize" and "Other"; the box to write a prize shows only for Other.
+      A saved prize that is not in the list (older draws typed every prize) opens as Other with its words in the box, so nothing saved is lost. */
+  function prizeRows(f) {
+    const lines = String(f.prizes || "").split("\n").map((x) => x.trim()), pick = f.pzSel || [];
+    let last = 0; lines.forEach((l, i) => { if (l) last = i + 1; }); // a saved prize is never hidden, even when the number of winners went down
+    const n = Math.max(wholeN(f.winners) ? Math.min(Number(f.winners), MAX_WINNERS) : 1, last, 1);
+    let h = "";
+    for (let i = 0; i < n; i++) {
+      const v = lines[i] || "", sel = v ? (GIFTS.includes(v) ? v : OTHER) : pick[i] === OTHER ? OTHER : "", pl = placeName(i);
+      h += `<div class="zc-prow" style="margin:6px 0"><label class="zc-lbl" for="f-pz-${i}">${pl} place</label><select class="zc-in" id="f-pz-${i}" data-pz="${i}" data-v="${esc(sel)}" data-q="prizes" style="min-height:44px"><option value=""${sel ? "" : " selected"}>No prize</option>${GIFTS.map((g) => `<option value="${esc(g)}"${sel === g ? " selected" : ""}>${esc(g)}</option>`).join("")}<option value="${OTHER}"${sel === OTHER ? " selected" : ""}>Other</option></select>`
+        + `<input class="zc-in" id="f-po-${i}" data-po="${i}" data-q="prizes" maxlength="80" aria-label="Write the ${pl} place prize" placeholder="Write the prize" value="${esc(sel === OTHER ? v : "")}"${sel === OTHER ? "" : " hidden"} style="min-height:44px;margin-top:6px${sel === OTHER ? "" : ";display:none"}"></div>`;
+    }
+    return h;
+  }
+  /** Reads the prize rows on the screen into the form: the chosen prize, or the words typed under Other, for each place in order. */
+  function readPrizes() {
+    const sels = document.querySelectorAll("select[data-pz]"); if (!sels.length) return;
+    const lines = [], pick = [];
+    sels.forEach((s) => { const i = Number(s.dataset.pz), o = document.getElementById("f-po-" + i); pick[i] = s.value; lines[i] = s.value === OTHER ? (o ? o.value : "") : s.value; });
+    S.f.pzSel = pick; S.f.prizes = lines.join("\n");
+  }
+  /** The prize rows react at once: Other shows its box (and puts the cursor in it); any change clears the mark on the question. */
+  function wirePrizes() {
+    document.querySelectorAll("select[data-pz]").forEach((s) => { s.value = s.dataset.v || ""; }); // the row shows the prize drawn for it (also where "selected" in the markup is not read)
+    document.querySelectorAll("select[data-pz]").forEach((s) => (s.onchange = () => {
+      const o = document.getElementById("f-po-" + s.dataset.pz);
+      if (o) { const show = s.value === OTHER; o.hidden = !show; o.style.display = show ? "" : "none"; if (show && o.focus) { try { o.focus(); } catch (e) { /* not focusable here */ } } }
+      qClear("prizes");
+    }));
+    document.querySelectorAll("input[data-po]").forEach((o) => (o.oninput = () => qClear("prizes")));
+  }
   function stepBody() {
     const f = S.f;
     if (S.step === 1) return `<h3>1 Game</h3>${field("f-name", "Name of the draw", f.name, 'maxlength="60" placeholder="Annual day lucky draw"')}<p class="zc-small">${f.idKind === "email" ? "People register with their Email ID. Winners are told by e-mail." : "People register with just an ID: employee ID, associate ID, vendor ID or customer ID, whichever you use. No names or personal details are needed."} Each person gets one entry. Winners see the result on the page.</p>`;
     if (S.step === 2) return `<h3>2 People</h3>${qLabel("cap", "How many people can register?")}<div class="zc-chips${qBadCls("cap")}" data-q="cap" role="group"${qAria("cap")}>${LIMITS.map((n) => chip(f.cap === n, `data-cap="${n}"`, n.toLocaleString("en-IN"))).join("")}</div><label class="zc-lbl" for="f-cap">Or type a number</label><input class="zc-in${qBadCls("cap")}" id="f-cap" data-q="cap"${qAria("cap")} value="${esc(f.cap)}" inputmode="numeric" maxlength="5"><p class="zc-small">${BIGGER}</p><span class="zc-lbl">Who can register?</span><p class="zc-small"><b>Only the people on your ID list.</b> This game is by invitation. Each person registers once with just an ID. The list of entries closes at the time the game starts. Try it first: up to 10 people, no prizes.</p>${linkBlock()}${inviteBlock()}${hostsBlock()}`;
     if (S.step === 3) return `<h3>3 Time</h3><div class="zc-row">${field("f-day", "Date", f.day, 'type="date"')}${field("f-time", "Time (" + esc(tz.replace(/_/g, " ")) + ")", f.time, 'type="time"')}</div>${qLabel("mode", "How does the game start?")}<div class="zc-chips${qBadCls("mode")}" data-q="mode" role="group"${qAria("mode")}>${chip(f.mode === "auto", 'data-dmode="auto"', "The game starts by itself")}${chip(f.mode === "manual", 'data-dmode="manual"', "You start the game")}</div><p class="zc-small">${f.mode === "auto" ? "The game begins at the time you set. You do nothing. It can begin a few minutes after that time." : "The game waits for you. Press Start when you are ready. Registration closes then."} Pause and Resume stay with you and your Host.</p>`;
-    if (S.step === 4) return `<h3>4 Prizes</h3>${field("f-winners", "Number of winners", f.winners, 'inputmode="numeric" maxlength="4"')}${qLabel("prizes", "Prize for each place, one per line (1st, 2nd, 3rd...)", "f-prizes")}<textarea class="zc-in${qBadCls("prizes")}" id="f-prizes" data-q="prizes"${qAria("prizes")} rows="5" maxlength="4000" placeholder="Smart watch&#10;Gift voucher&#10;Coffee mug">${esc(f.prizes)}</textarea><p class="zc-small">One entry cannot win twice. If there are fewer entries than winners, every entry wins.</p>`;
+    if (S.step === 4) return `<h3>4 Prizes</h3>${field("f-winners", "Number of winners", f.winners, 'inputmode="numeric" maxlength="4"')}${qLabel("prizes", "The prize for each winner")}<div class="zc-prizes${qBadCls("prizes")}" id="f-prizes" data-q="prizes" role="group" aria-label="The prize for each winner"${qAria("prizes")}>${prizeRows(f)}</div><p class="zc-small">Choose a prize for each place, or Other to write your own. One entry cannot win twice. If there are fewer entries than winners, every entry wins.</p>`;
     if (S.step === 5) return `<h3>5 Brand and Breaks</h3>${field("f-bn", "Company or brand name (optional)", f.brandName, 'maxlength="40"')}${qLabel("brandColor", "Brand colour")}<div class="zc-chips${qBadCls("brandColor")}" data-q="brandColor" role="group"${qAria("brandColor")}>${chip(!f.brandColor, 'data-color=""', "No colour")}${COLORS.map((c) => `<button type="button" class="zc-chip${f.brandColor === c ? " on" : ""}" data-color="${c}" aria-label="Colour ${c}" style="min-height:44px;min-width:44px"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${c}"></span></button>`).join("")}</div>${field("f-msg", "A short message while people wait (optional)", f.message, 'maxlength="80"')}<p class="zc-small">There are no breaks in a Lucky Draw: people register, wait, and see the result.</p>`;
     const sm = S.sum || {}, ps = f.prizes.split("\n").map((x) => x.trim()).filter(Boolean);
-    return `<h3>6 Check and publish</h3><div class="zc-block"><p><b>${esc(f.name || sm.id)}</b></p><p class="zc-small">${esc(f.idKind === "email" ? "Email ID" : "Employee ID")} · up to ${typeof f.cap === "number" ? f.cap.toLocaleString("en-IN") : esc(f.cap)} people · ${esc(f.winners)} winner${f.winners == 1 ? "" : "s"}${ps.length ? " · " + esc(ps.join(", ")) : ""} · ${f.mode === "auto" ? "the game starts by itself" : "you start the game"}${f.who === "list" ? " · only the people on your ID list" : ""}</p><p class="zc-small">Draw time: ${esc(fmt(new Date(`${f.day}T${f.time}`).getTime()))}${f.mode === "auto" ? " (the game can begin a few minutes later)" : ""}</p></div>
+    return `<h3>6 Check and publish</h3><div class="zc-block"><p><b>${esc(f.name || sm.id)}</b></p><p class="zc-small">${esc(f.idKind === "email" ? "Email ID" : "Employee ID")} · up to ${typeof f.cap === "number" ? f.cap.toLocaleString("en-IN") : esc(f.cap)} people · ${esc(f.winners)} winner${f.winners == 1 ? "" : "s"}${ps.length ? " · " + esc(ps.join(", ")) : ""} · ${f.mode === "auto" ? "the game starts by itself" : "you start the game"}${f.who === "list" ? " · only the people on your ID list" : ""}</p><p class="zc-small">Draw time: ${esc(fmt(new Date(`${f.day}T${f.time}`).getTime()))}${f.mode === "auto" ? " (the game can begin a few minutes later)" : ""}</p></div>${S.quickDone ? `<p class="zc-small" id="qs-note">Filled in for you. Tap any step above to change it. To invite people, open 2 People and paste or upload their IDs.</p>` : ""}
       ${field("f-email", "Your e-mail (the result is sent here)", f.email, 'type="email" autocomplete="email"')}${field("f-phone", "Your mobile number", f.phone, 'type="tel" inputmode="tel" autocomplete="tel"')}<div id="k1"></div>
       <button class="zc-btn" id="pub" data-needs="K1" style="min-height:48px;margin-top:10px">Publish</button><p class="zc-small">The game starts only after you have paid in your console.</p>`;
   }
@@ -257,7 +319,7 @@
     if (S.step === 2 && v("f-cap") !== null) { const r = v("f-cap").trim(); f.cap = /^\d+$/.test(r) ? Number(r) : r; } // kept as typed: Save says what to fix (never changed silently)
     if (S.step === 2 && v("f-ids") !== null) S.ids = v("f-ids");
     if (S.step === 3 && v("f-day") !== null) { f.day = v("f-day"); f.time = v("f-time"); }
-    if (S.step === 4 && v("f-winners") !== null) { { const r = v("f-winners").trim(); f.winners = /^\d+$/.test(r) ? Number(r) : r; } f.prizes = v("f-prizes") || ""; }
+    if (S.step === 4 && v("f-winners") !== null) { { const r = v("f-winners").trim(); f.winners = /^\d+$/.test(r) ? Number(r) : r; } readPrizes(); }
     if (S.step === 5 && v("f-bn") !== null) { f.brandName = v("f-bn").trim(); f.message = v("f-msg").trim(); }
     if (S.step === 6 && v("f-email") !== null) { f.email = v("f-email").trim(); f.phone = v("f-phone").trim(); }
   }
@@ -270,6 +332,7 @@
     if (!Number.isFinite(startMs)) bad.push([!f.day || !Number.isFinite(new Date(`${f.day}T00:00`).getTime()) ? "day" : "time", "Pick the date and time of the draw."]);
     if (!whole(f.winners)) bad.push(["winners", "Please type the number of winners as a whole number, 1 or more."]);
     if (qLines(f.prizes).some((l) => !l.replace(/[<>`]/g, "").trim())) bad.push(["prizes", "Please write each prize in letters or numbers: a line of signs alone cannot be saved."]);
+    else if ((f.pzSel || []).some((s, i) => s === OTHER && !String(String(f.prizes || "").split("\n")[i] || "").trim())) bad.push(["prizes", "Please write the prize where Other is chosen, or choose a prize from the list."]); // Other with nothing written is never saved as "No prize" silently
     // the colour row always shows what the server will keep: a colour needs a name, a name needs a colour, "No colour" means no brand
     // removing a saved brand: the name left empty and its colour not touched since -> no brand (the row then shows No colour, and "Brand removed.").
     // Decided here, applied only once nothing else refuses the Save (a refusal elsewhere leaves the colour row as it was).
@@ -289,7 +352,7 @@
     { // every Save sends every answer, the first one too (brand and message typed before the first Save are kept)
       await api("PATCH", `/api/z/${eid}/settings`, { startRound: roundOf(startMs), callSeconds: 12, cap, name: f.name || "", verify: "id", idKind: f.idKind, whoCanJoin: f.who, invites: { on: f.who === "list" && !!f.family, per: FAMILY, cats: ["family"] }, brand: f.brandName ? { name: f.brandName, color: f.brandColor } : null, opening: f.message ? [{ kind: "speech", title: f.message }] : [] });
     }
-    const prizes = f.prizes.split("\n").map((x) => x.trim()).filter(Boolean);
+    const prizes = qPlaces(f.prizes); // in place order; "No prize" between two prizes is sent as "" so each prize stays with its place (the stored list keeps its shape)
     await api("POST", `/api/z/${eid}/drawset`, { winners, prizes, mode: f.mode });
   }
 
@@ -321,6 +384,7 @@
   function view() {
     if (!secret) return signinView();
     if (!S.who) return frame(`<p class="zmsg" style="margin:20px 0">Loading…</p>`);
+    if (!eid && S.f && S.quick) return quickView(); // 1.7.0 OD-1: a new draw opens on Quick start
     if (!eid) return S.f ? frame(stepNav() + `<div class="zc-block" id="stepbody">${stepBody()}</div>${navButtons()}`) : homeView();
     if (!S.sum) return frame(`<p class="zmsg" style="margin:20px 0">Loading…</p>`);
     if (S.sum.status === "draft" || S.editing) return frame(stepNav() + `<div class="zc-block" id="stepbody">${stepBody()}</div>${navButtons()}`);
@@ -328,12 +392,16 @@
   }
   const navButtons = () => `<div class="zc-chips" style="margin-top:10px">${S.step > 1 ? `<button class="zc-btn zc-btn-alt" id="back" style="min-height:48px">Back</button>` : ""}${S.step < 6 ? `<button class="zc-btn" id="next" style="min-height:48px">Save and continue</button>` : ""}</div>`;
 
-  window.ctzFocus = (n) => { try { if (n >= 1 && n <= 6) { S.step = Number(n); paint(); } } catch (e) { /* the guide only moves the view */ } };
+  window.ctzFocus = (n) => { try { if (n >= 1 && n <= 6) { S.quick = false; S.step = Number(n); paint(); } } catch (e) { /* the guide only moves the view */ } };
   function paint() {
     $app.className = "zapp zc";
     $app.innerHTML = view();
     const $ = (id) => document.getElementById(id), on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
-    on("new", () => { S.f = formFromSum({}); S.step = 1; S.note = ""; S.err = ""; paint(); });
+    on("new", () => { S.f = formFromSum({}); S.step = 1; S.quick = true; S.note = ""; S.err = ""; paint(); }); // 1.7.0 OD-1: Quick start first
+    on("qs-go", quickGo);
+    on("qs-steps", () => { S.quick = false; S.step = 1; S.err = ""; paint(); }); // the step-by-step (customized) path, as before
+    wirePrizes();
+    { const w = $("f-winners"), box = $("f-prizes"); if (w && box) w.addEventListener("input", () => { readPrizes(); const r = w.value.trim(); S.f.winners = /^\d+$/.test(r) ? Number(r) : r; box.innerHTML = prizeRows(S.f); wirePrizes(); }); } // one row per winner, redrawn in place so the cursor stays in the number
     on("demo", startDemo);
     document.querySelectorAll("[data-clone]").forEach((b) => (b.onclick = () => cloneGame(b.dataset.clone)));
     on("cloneme", () => cloneGame(eid));
@@ -425,7 +493,7 @@
     catch (e) { if (e.status === 401 || e.status === 403) { secret = ""; ss.set("cbz-org", ""); } else S.err = e.message; return paint(); }
     try { S.demoOn = !!(await api("GET", "/api/game-manifest")).demo; } catch (e) { S.demoOn = false; }
     if (q.get("demo") === "1" && !S.demoOn) S.note = "The demo is not switched on yet." + (eid ? "" : " You can still make a draw for up to 10 people.");
-    try { if (!eid) { S.list = (await api("GET", "/api/history")).engagements || []; if (q.get("new") === "1" || q.get("demo") === "1") { S.f = formFromSum({}); if (q.get("demo") === "1") S.f.cap = 10; } } else await load(); } catch (e) { S.err = e.message; }
+    try { if (!eid) { S.list = (await api("GET", "/api/history")).engagements || []; if (q.get("new") === "1" || q.get("demo") === "1") { S.f = formFromSum({}); if (q.get("demo") === "1") S.f.cap = 10; else S.quick = true; } } else await load(); } catch (e) { S.err = e.message; }
     if (q.get("demo") === "1" && !eid && S.demoOn && !S.err) await startDemo(); // asked for a free game: it is made here (the demo button is only on the list screen, which this address does not show)
     paint();
     setInterval(async () => { if (eid && S.sum && S.sum.status !== "draft" && !document.hidden && !S.busy) { try { await load(); paint(); } catch (e) { /* next time */ } } }, 15000);

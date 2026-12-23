@@ -77,7 +77,7 @@ Every action that writes something (join, consent, claim, start, pause, console 
 
 | Field | Why | Where stored | Who | How long |
 |---|---|---|---|---|
-| Organizer e-mail (sealed, plus a hash for sign-in), sign-in keys, terms version accepted, the lasting AI key (sealed) | Sign-in, invoices, mail | `organizer_key`, `organizer_email`, `kv orgmail/ aikey/`, `organizer_terms` | CF; Resend sends the mail; optionally Google if "Continue with Google" is switched on | While the account exists (the organizer can close it) |
+| Organizer e-mail (sealed, plus a hash for sign-in), sign-in keys, terms version accepted, the lasting AI key (sealed); since 1.7.0 also the console sign-in address (sealed, `consolemail/`) | Sign-in, invoices, mail; `consolemail/` only prefills the e-mail at publish (no mail reads it) | `organizer_key`, `organizer_email`, `kv orgmail/ aikey/ consolemail/`, `organizer_terms` | CF; Resend sends the mail; optionally Google if "Continue with Google" is switched on | While the account exists (the organizer can close it) |
 | Organizer's e-mail and mobile number, confirmed at Publish | Contact for the game and the report e-mail | `kv contact/<id>` | CF | End of day 365 |
 | Game settings the organizer chose: occasion name, start time, size limit, invite-only, invitation policy, time zone, brand name, accent colour and small logo (not personal) | To run the game | `engagement` (`config` column) | CF | End of day 365 (a draft nobody published: 30 days) |
 | Host name, e-mail or mobile (sealed), label | A Host runs the game | `organizer_key` (`email_sealed`, `pii`, `label`) | CF, Resend | Host: while the key lives. A Co-host's name and mobile are deleted with the players' data (23 h after the end) |

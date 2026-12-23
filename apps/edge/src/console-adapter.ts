@@ -8,6 +8,7 @@ import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { DEMO_CAP, GRACE_ROUNDS } from "../../../packages/beacon/src/config";
 import { LATE_PAY_LEAD_ROUNDS } from "./pay";
 import type { Adapter, KeyAuth, KeyKind } from "./console-bridge/bridge";
+import { normEmail } from "./console-bridge/email";
 import { drawRow } from "./draw";
 import { sealText, openText } from "./pii";
 import releases from "./releases.json";
@@ -108,7 +109,15 @@ export function consoleAdapter(now: number): Adapter<Env> & { payInfo: typeof pa
     pubkeys: (env) => (env as any).CONSOLE_PUBKEYS,
     db: (env) => env.DB as any,
     organizerOf: async (env, h) => { const r = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(h).first<{ org: string }>(); return r ? { org: r.org } : null; },
-    createOrganizer: async (env, _email, h) => { const org = hex(8); await env.DB.prepare("INSERT OR IGNORE INTO organizer_email(email_hash,org) VALUES(?,?)").bind(h, org).run(); const r = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(h).first<{ org: string }>(); return { org: r!.org }; },
+    createOrganizer: async (env, email, h) => {
+      const org = hex(8); await env.DB.prepare("INSERT OR IGNORE INTO organizer_email(email_hash,org) VALUES(?,?)").bind(h, org).run(); const r = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(h).first<{ org: string }>();
+      // 1.7.0 OD-6 (owner, 23 Dec 2026): the e-mail the console just proved is kept sealed as `kv consolemail/<org>`, ONLY so the organizer page can prefill
+      // "Your e-mail" at Check and publish (GET /api/whoami gives it back to this organizer alone, and only when nothing else is known). It is NOT `orgmail/`:
+      // no mail, reminder or pay link reads it, so the address typed at publish still decides where the result, credit and reminder mails go, exactly as before.
+      // It is deleted by the console's purge (purgePerson below) and by closing the account. An address already kept is never replaced. The mobile stays typed.
+      try { await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`consolemail/${r!.org}`, await sealText(env as any, normEmail(email))).run(); } catch { /* the field is then typed, as before */ }
+      return { org: r!.org };
+    },
     mintKey: async (env, k: { kind: KeyKind; org: string; eid: string | null; expiresMs: number; createdBy: string }) => {
       if (k.kind !== "master") throw new Error("Host and Co-host keys through the console are not wired in this game yet."); // gap, see docs/STATE.md
       const key = "cbk_" + hex(24);
@@ -142,7 +151,21 @@ export function consoleAdapter(now: number): Adapter<Env> & { payInfo: typeof pa
     },
     billing: async () => ({ rows: [], credit: null, next: null }), // billing lives in Moneypenny; this game keeps no wallet
     invitedCards: async () => [], // a Lucky Draw invites by ID: nobody has an e-mail address on a guest list, so there is no card to show
-    purgePerson: async (env, h) => (await env.DB.prepare("DELETE FROM organizer_email WHERE email_hash=? AND NOT EXISTS (SELECT 1 FROM engagement WHERE org=organizer_email.org)").bind(h).run()).meta?.changes ?? 0,
+    /* The console erases this person (POST /api/console/purge-email, "Close my account" in the console). 1.7.0 (audit of PR 34, M1): the sealed addresses go too.
+       - `consolemail/<org>` (the prefill copy kept since 1.7.0) is always deleted: it is only a convenience, so nothing needs it after an erase.
+       - When the account itself is removed (no game left under it), its sealed mail address `orgmail/<org>` is deleted with it, so no address stays behind with
+         nothing pointing at it. This also covers accounts made through the console before 1.7.0 that later signed in at the game (that sign-in writes orgmail).
+       - An account that still has games keeps `orgmail/` and its e-mail hash, as before: its games' result and invoice mails still need an address.
+       The count returned is unchanged (e-mail hash rows removed). */
+    purgePerson: async (env, h) => {
+      const acct = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(h).first<{ org: string }>();
+      const n = (await env.DB.prepare("DELETE FROM organizer_email WHERE email_hash=? AND NOT EXISTS (SELECT 1 FROM engagement WHERE org=organizer_email.org)").bind(h).run()).meta?.changes ?? 0;
+      if (acct) {
+        await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`consolemail/${acct.org}`).run();
+        if (n > 0) await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`orgmail/${acct.org}`).run();
+      }
+      return n;
+    },
     live: async (env) => {
       const rows = (await env.DB.prepare("SELECT e.id, e.start_round FROM draw d JOIN engagement e ON e.id=d.eid WHERE d.drawn_ms IS NULL AND e.cancelled_ms IS NULL AND e.unplayed_ms IS NULL AND e.pack>0").all<any>()).results ?? [];
       let playing = 0, soon = 0;
