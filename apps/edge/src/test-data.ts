@@ -47,7 +47,7 @@ export async function purgeTestData(env: Env, now: number): Promise<Record<strin
   // 5. the accounts themselves: sign-in codes, key bookkeeping, then the keys and e-mail rows
   await each(db, orgs, (m) => `DELETE FROM login_code WHERE email_hash IN (SELECT email_hash FROM organizer_email WHERE org IN (${m}))`);
   await each(db, orgs, (m) => `DELETE FROM kv WHERE k IN (SELECT 'seen/'||substr(hash,1,10) FROM organizer_key WHERE org IN (${m})) OR k IN (SELECT 'alert/'||substr(hash,1,10) FROM organizer_key WHERE org IN (${m}))`, 2);
-  for (const o of orgs) await db.prepare("DELETE FROM kv WHERE k=? OR k=?").bind(`orgmail/${o}`, `aikey/${o}`).run();
+  for (const o of orgs) await db.prepare("DELETE FROM kv WHERE k=? OR k=? OR k=?").bind(`orgmail/${o}`, `aikey/${o}`, `consolemail/${o}`).run(); // consolemail/: the 1.7.0 prefill copy
   await each(db, orgs, (m) => `DELETE FROM ai_audit WHERE org IN (${m})`);
   await each(db, orgs, (m) => `DELETE FROM organizer_terms WHERE org IN (${m})`);
   await each(db, orgs, (m) => `DELETE FROM suggestion_vote WHERE org IN (${m}) OR sid IN (SELECT id FROM suggestion WHERE org IN (${m}))`, 2);

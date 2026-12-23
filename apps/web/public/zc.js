@@ -22,7 +22,7 @@
   const BIGGER = "Planning a group of more than 10,000 people? Please get in touch at hello@corporatetambola.com and a size can be arranged for you.";
   /* 1.7.0 OD-5 (owner, 23 Dec 2026): one row per winner, a dropdown of usual prizes plus "Other" (typed only then). The list is the same one the other
      Corporate Games offer (no cash). What is stored does not change: a list of prize words, one per place, in place order; an empty word is "No prize". */
-  const GIFTS = ["Gift voucher", "Gift hamper", "Smartphone", "Smart watch", "Earbuds or headphones", "Tablet or laptop", "Holiday or weekend stay", "Dinner or restaurant voucher", "Movie tickets", "Extra day off"];
+  const GIFTS = ["Gift card", "Gift hamper", "Smartphone", "Smart watch", "Earbuds or headphones", "Tablet or laptop", "Holiday or weekend stay", "Restaurant gift card", "Movie tickets", "Extra day off"]; // word for word the Bingo labels (corporate-bingo zc.js PT)
   const OTHER = "__other"; // the dropdown value of "Other": the prize is then typed in the box under it
   const MAX_WINNERS = 1000; // the server's own limit (apps/edge/src/draw.ts): never more rows than that
   const wholeN = (x) => /^\d+$/.test(String(x).trim()) && Number(x) >= 1;

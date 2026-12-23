@@ -90,7 +90,7 @@ describe("OD-5: one row per winner, a dropdown of usual prizes plus Other", () =
     expect(p.$('label[for="f-pz-2"]').textContent).toBe("3rd place");
     const opts = Array.from(p.$("#f-pz-0").querySelectorAll("option")).map((x: any) => x.textContent);
     expect(opts[0]).toBe("No prize"); expect(opts[opts.length - 1]).toBe("Other");
-    for (const g of ["Gift voucher", "Smart watch", "Movie tickets"]) expect(opts).toContain(g);
+    expect(opts.slice(1, -1)).toEqual(["Gift card", "Gift hamper", "Smartphone", "Smart watch", "Earbuds or headphones", "Tablet or laptop", "Holiday or weekend stay", "Restaurant gift card", "Movie tickets", "Extra day off"]); // the Bingo labels, word for word
     expect(p.$("#f-pz-0").getAttribute("style")).toContain("min-height:44px");
     expect(p.$("#f-po-0").hidden).toBe(true); // typed only for Other
     choose(p, "#f-pz-2", "__other"); expect(p.$("#f-po-2").hidden).toBe(false);
@@ -107,12 +107,12 @@ describe("OD-5: one row per winner, a dropdown of usual prizes plus Other", () =
 
   test("an older draw whose prizes were typed loads every word: a usual prize is chosen, any other word opens as Other with its words", async () => {
     const o = await organizer(); await draft(o, "OD5-2");
-    expect((await o.api("POST", "/api/z/OD5-2/drawset", { winners: 2, prizes: ["Coffee mug", "Gift voucher"], mode: "auto" }, o.token)).status).toBe(200);
+    expect((await o.api("POST", "/api/z/OD5-2/drawset", { winners: 2, prizes: ["Coffee mug", "Gift card"], mode: "auto" }, o.token)).status).toBe(200);
     const p = await consolePage(o, "/zc.html?e=OD5-2"); await p.waitFor((t) => /Name of the draw/.test(t));
     p.click('[data-step="4"]'); await p.waitFor((t) => /Number of winners/.test(t));
-    expect([p.$("#f-pz-0").value, p.$("#f-po-0").value, p.$("#f-pz-1").value, p.$("#f-po-1").hidden]).toEqual(["__other", "Coffee mug", "Gift voucher", true]);
+    expect([p.$("#f-pz-0").value, p.$("#f-po-0").value, p.$("#f-pz-1").value, p.$("#f-po-1").hidden]).toEqual(["__other", "Coffee mug", "Gift card", true]);
     p.click("#next"); await p.waitFor((t) => /Brand colour/.test(t));
-    expect((await summary(o, "OD5-2")).draw.prizes).toEqual(["Coffee mug", "Gift voucher"]); // saved again unchanged
+    expect((await summary(o, "OD5-2")).draw.prizes).toEqual(["Coffee mug", "Gift card"]); // saved again unchanged
   });
 
   test("Other chosen with nothing written is marked Please recheck and nothing is sent", async () => {

@@ -475,6 +475,11 @@ export const aiMessage = (origin: string, key: string) => aiPaste(origin, key);
 async function recordTerms(env: Env, org: string, now: number, via: string): Promise<void> {
   try { await env.DB.prepare("INSERT OR IGNORE INTO organizer_terms(org,version,at_ms,via) VALUES(?,?,?,?)").bind(org, TERMS_VERSION, now, via).run(); } catch { /* never block a request on this */ }
 }
+/** 1.7.0 OD-6: the address the console sign-in proved, kept sealed as `kv consolemail/<org>` by the console adapter. Read ONLY by GET /api/whoami, so the organizer page
+ *  can prefill "Your e-mail" at Check and publish. No mail, reminder or pay link reads it (they read orgEmail and the address typed at publish, as before). null when unknown. */
+async function consoleEmail(env: Env, org: string): Promise<string | null> {
+  try { return await openText(env as any, (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`consolemail/${org}`).first<{ v: string }>())?.v); } catch { return null; }
+}
 /** The organizer's e-mail address for the dedicated AI-link mails (the one used at sign-up), kept sealed; older accounts fall back to the address confirmed at their latest publish. null when unknown. */
 async function orgEmail(env: Env, org: string): Promise<string | null> {
   try {
@@ -1214,7 +1219,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   if (req.method === "GET" && p === "/api/whoami") { // the console uses this to show the right screen; the Organizer also gets their own e-mail address, shown at the top right
     if (!a.kind) return deny(a);
-    let who: string | undefined; if (a.kind === "master" && a.org) { who = (await orgEmail(env, a.org)) || undefined; }
+    let who: string | undefined; if (a.kind === "master" && a.org) { who = (await orgEmail(env, a.org)) || (await consoleEmail(env, a.org)) || undefined; } // 1.7.0 OD-6: the console sign-in address only when nothing else is known (prefill only)
     return json({ kind: a.kind, ...(who ? { email: who } : {}), ...(a.kind === "host" && !a.viaLink ? { ready: a.hostReady === true } : {}) });
   } // the console uses this to show the right screen
   if (req.method === "POST" && p === "/api/host/become-organizer") { // a Host who also wants to run their own games: the same e-mail gets an Organizer account (Terms box K2), and the person then holds both roles
@@ -1388,7 +1393,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const keys = (await env.DB.prepare("SELECT hash FROM organizer_key WHERE org=?").bind(a.org).all<{ hash: string }>()).results ?? [];
     for (const k of keys) await env.DB.prepare("DELETE FROM kv WHERE k=? OR k=?").bind(`seen/${k.hash.slice(0, 10)}`, `alert/${k.hash.slice(0, 10)}`).run();
     await env.DB.batch([
-      env.DB.prepare("DELETE FROM kv WHERE k=? OR k=?").bind(`orgmail/${a.org}`, `aikey/${a.org}`), env.DB.prepare("DELETE FROM organizer_email WHERE org=?").bind(a.org),
+      env.DB.prepare("DELETE FROM kv WHERE k=? OR k=? OR k=?").bind(`orgmail/${a.org}`, `aikey/${a.org}`, `consolemail/${a.org}`), env.DB.prepare("DELETE FROM organizer_email WHERE org=?").bind(a.org), // consolemail/: the 1.7.0 prefill copy of the console sign-in address
       env.DB.prepare("DELETE FROM organizer_terms WHERE org=?").bind(a.org), env.DB.prepare("DELETE FROM consent_log WHERE subject=? AND kind IN ('K1','K2','K5','K6')").bind(a.org), env.DB.prepare("DELETE FROM ai_audit WHERE org=?").bind(a.org), env.DB.prepare("DELETE FROM audit_log WHERE chain=?").bind("org:" + a.org), env.DB.prepare("DELETE FROM organizer_key WHERE org=?").bind(a.org),
       ...helpdeskCloseStatements(env.DB, a.org), env.DB.prepare("DELETE FROM host_state WHERE org=?").bind(a.org), env.DB.prepare("DELETE FROM host_login WHERE org=?").bind(a.org), env.DB.prepare("DELETE FROM paylink WHERE org=?").bind(a.org),
     ]);
