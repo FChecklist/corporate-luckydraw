@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.7.2",
+    "date": "2026-12-23",
+    "commit": "unverified",
+    "title": "Terms 2.1 says only what the code does; the owner's refund sentence in the partner terms; no mobile number in the footer (owner decisions, 23 Dec 2026, answer A)",
+    "changes": [
+      "Terms 2.1 now says only Free up to 10 people; the old line about 3 demo games in 24 hours is gone, because the system counts demo games per day",
+      "The partner terms use the one refund sentence: a cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full",
+      "The organizer console names the practice round Rehearsal: up to 10 people, no prizes, open after payment",
+      "The footer of every page shows the e-mail address only; the mobile number stays on the contact page, as a WhatsApp link",
+      "The legal page builder in tools speaks in the third person; prices, payment, switches and the other legal text are not changed"
+    ]
+  },
+  {
     "version": "1.7.1",
     "date": "2026-12-23",
     "commit": "unverified",
