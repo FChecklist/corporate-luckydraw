@@ -60,21 +60,23 @@ describe("REG-S1000: only 'Free up to 10 people'; a rehearsal is not a free try"
 
 describe("REG-S1360 with D-16 A: no mobile number in any footer; it stays on the contact page", () => {
   const foot = (html: string) => /<footer class="ck-foot"[\s\S]*?<\/footer>/.exec(html)?.[0] ?? "";
+  /** Any phone number (a run of 10 or more digits, or digits split by spaces after a country code) or any WhatsApp link. No real number is written in this file. */
+  const PHONE = /wa\.me\/|\(\+\d{1,3}\)\s?\d{4,5}\s?\d{4,5}|\+\d{1,3}\s\d{4,5}\s\d{4,5}|\d{10,}/;
   test("every page footer, the shared footer of the edge pages and the page builder have no mobile number and no WhatsApp link", () => {
     const pages = readdirSync(PUB).filter((f) => f.endsWith(".html"));
     const withFooter = pages.filter((f) => foot(readFileSync(join(PUB, f), "utf8")));
     expect(withFooter.length).toBeGreaterThanOrEqual(20);
-    const bad = withFooter.filter((f) => /96503|9650397480|wa\.me/.test(foot(readFileSync(join(PUB, f), "utf8"))));
+    const bad = withFooter.filter((f) => PHONE.test(foot(readFileSync(join(PUB, f), "utf8"))));
     expect(bad).toEqual([]);
     const shell = /SHELL_FOOTER = `([\s\S]*?)`;/.exec(read("apps/edge/src/site-shell.gen.ts"))![1]!;
     expect(shell).toContain('<footer class="ck-foot"');
-    expect(shell).not.toMatch(/96503|wa\.me/);
+    expect(shell).not.toMatch(PHONE);
     const py = read("apps/web/tools/site_shell.py"), f = py.slice(py.indexOf("def footer():"), py.indexOf("def ", py.indexOf("def footer():") + 5));
     expect(f).toContain("hello@corporatetambola.com");
-    expect(f).not.toMatch(/96503|wa\.me/);
+    expect(f).not.toMatch(PHONE);
   });
   test("the contact page still gives the number, as a WhatsApp link", () => {
     const c = read("apps/web/public/contact.html");
-    expect(c.replace(foot(c), "")).toContain('<li><b>Phone:</b> <a href="https://wa.me/919650397480?text=');
+    expect(c.replace(foot(c), "")).toMatch(/<li><b>Phone:<\/b> <a href="https:\/\/wa\.me\/\d{10,}\?text=/);
   });
 });
