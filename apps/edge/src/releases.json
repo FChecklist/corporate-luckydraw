@@ -8,7 +8,7 @@
       "The daily counters for the write limits, test sign-ins and demo games hold a hash of the network address; they are now auto-deleted after 2 days, like the other counters",
       "The retention table says what the code does: participants 20 hours after the game (the promise is 24), winners and the who-played record 365 days, billing records kept as the law requires",
       "The notes on the consent record say what is stored: the version, the points, the time and a fingerprint of the one line shown below the button; there is no tick box",
-      "A new guard checks that no customer text says erase or erasure; nothing on the pages, prices, payment or switches is changed"
+      "A new guard checks that customer text says auto-deleted or deleted, never the older word; nothing on the pages, prices, payment or switches is changed"
     ]
   },
   {
