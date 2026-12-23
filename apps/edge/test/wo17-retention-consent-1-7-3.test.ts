@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import * as ts from "typescript";
 import { retentionSweep, writeCharge, WRITE_PER_IP_DAY, RETENTION_DAYS, type Env } from "../src/worker";
-import { PURGE_AFTER_MS, fullDeleteAt, personalDeleteAt } from "../src/lifecycle";
+import { PURGE_AFTER_MS, REPORT_LINK_MS, fullDeleteAt, personalDeleteAt } from "../src/lifecycle";
 import { CONSENT_TEXT, CONSENT_VERSION, consentMissing, recordConsent, wordingHash, type ConsentKind } from "../src/consent";
 import { NOTICE_TEXT } from "../../../vendor/game-core/packages/wording/src/consent";
 import { makeD1 } from "./d1-sqlite";
@@ -54,7 +54,8 @@ describe("AUD-LKD-02: network-address counters are auto-deleted after 2 days", (
     const row = read("docs/RETENTION.md").split("\n").find((l) => l.startsWith("| Network-address hashes")) ?? "";
     for (const p of ["start/", "linkfail/", "plim/", "jlim/", "jbm/", "wlim/", "tlg/", "demo/"]) expect([p, row.includes(p)]).toEqual([p, true]);
     expect(row).toMatch(/\| 2 days \| Auto-deleted by the sweep/);
-    expect(read("apps/edge/src/worker.ts")).toMatch(/wlim\/, the test sign-in counters tlg\/ and the demo-game counters demo\/\): 2 days/); // the sweep's own note
+    // the sweep's own note
+    expect(read("apps/edge/src/worker.ts")).toMatch(/wlim\/, the test sign-in counters tlg\/ and the demo-game counters demo\/\): 2 days/);
   });
 });
 
@@ -77,6 +78,36 @@ describe("REG-S0466: the timers are the D-15 table", () => {
   });
 });
 
+// Audit of PR 37 (M1, M2): the retention table must stay ONE Markdown table, and the other privacy docs must say the same hours and the same consent record.
+describe("the privacy docs agree with the code (audit M1, M2 of PR 37)", () => {
+  test("docs/RETENTION.md: the header, the separator and all 22 data rows are one table (no blank line inside it)", () => {
+    const lines = read("docs/RETENTION.md").replace(/\r/g, "").split("\n");
+    const first = lines.findIndex((l) => l.startsWith("| Data | Where | Kept | Then |"));
+    expect(first).toBeGreaterThanOrEqual(0);
+    // the table ends at the first line that is not a row
+    let end = first; while (end < lines.length && lines[end]!.startsWith("|")) end++;
+    // header + separator + 22 rows, all touching
+    expect(end - first).toBe(24);
+    // no row left behind after a blank line
+    expect(lines.slice(end).some((l) => l.startsWith("| "))).toBe(false);
+  });
+  test("docs/PRIVACY_AND_LIFECYCLE.md: no tick box, the one shown line is hashed, and the code's hours", () => {
+    const doc = read("docs/PRIVACY_AND_LIFECYCLE.md");
+    expect(doc).not.toMatch(/two boxes|both are ticked|stays disabled until|hash of the (exact )?wording|To show the boxes/);
+    expect(doc).toContain("the sha256 of the one line shown on the screen (`NOTICE_TEXT`");
+    expect(doc).not.toMatch(/\b23 h\b|\b23 hours\b|\+ 23 h/);
+    expect(doc).toContain(`**Deletion:** ${PURGE_AFTER_MS / HOUR} hours after the end (\`PURGE_AFTER_MS\`)`);
+    expect(doc).toContain(`**Report link closes:** ${REPORT_LINK_MS / HOUR} hours after the end (\`REPORT_LINK_MS\`)`);
+  });
+  test("the other docs that state the deletion hour use the code's value", () => {
+    for (const f of ["docs/BREACH_RUNBOOK.md", "docs/GATES.md", "docs/OWNER_DESK.md"]) {
+      const t = read(f);
+      expect([f, /\b23 h\b|\b23 hours\b|23-hour/.test(t)]).toEqual([f, false]);
+      expect([f, t.includes(`${PURGE_AFTER_MS / HOUR}`)]).toEqual([f, true]);
+    }
+  });
+});
+
 describe("AUD-LKD-05: consent without a tick box, and the record matches what is written about it", () => {
   const hex = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (x) => x.toString(16).padStart(2, "0")).join("");
   test("the hash stored for every point is the sha256 of the one line the screen shows, and consent.js shows that very line", async () => {
@@ -89,7 +120,8 @@ describe("AUD-LKD-05: consent without a tick box, and the record matches what is
   test("the payload the page sends (version and every point, no box) is accepted, and the row keeps version, points, hash and time only", async () => {
     const boxes = Object.keys(CONSENT_TEXT.K4);
     expect(consentMissing({ consent: { v: CONSENT_VERSION, boxes, notice: true } }, "K4")).toBeNull();
-    expect(consentMissing({}, "K4")?.status).toBe(400); // without the record the server refuses, so a script cannot skip it
+    // without the record the server refuses, so a script cannot skip it
+    expect(consentMissing({}, "K4")?.status).toBe(400);
     await recordConsent(env.DB, { subject: "seat-1", kind: "K4", ref: "LD-1", now: T, version: CONSENT_VERSION });
     const row = raw.prepare("SELECT * FROM consent_log").get() as Record<string, unknown>;
     expect(Object.keys(row).sort()).toEqual(["at_ms", "boxes", "id", "kind", "ref", "subject", "text_hash", "version"]);

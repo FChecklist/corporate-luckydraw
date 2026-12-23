@@ -7,7 +7,6 @@ Everything is kept in one Cloudflare D1 database (table `kv` holds small keyed r
 | Data | Where | Kept | Then |
 |---|---|---|---|
 | Participant name and mobile number (sealed), seat, invitation record, tickets, votes, claims, working copies of the report | `participant`, `seat`, `claim`, `settled`, `rvote`, `rcand`, `overvote`, `kv seats-base/ rpt*` | 20 hours after the game ends (`PURGE_AFTER_MS` in lifecycle.ts; the promise to players is 24 hours) | Auto-deleted (`erasePersonal`). |
-
 | A player's request to see, correct or delete their data (card id, kind, short note, times: no name, no number) | `data_request` | 20 hours after the game ends, with the participants | Auto-deleted (`erasePersonal`); again with the game at 365 days |
 | Winners record (seat, prize, round, time) | `winner` | 365 days after the game ends | Auto-deleted with the engagement |
 | Winner's prize hand-over details (name and number as confirmed, change trail, given date), sealed | `prize` | 365 days | Auto-deleted with the engagement |
