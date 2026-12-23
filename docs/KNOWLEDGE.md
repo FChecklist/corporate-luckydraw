@@ -81,4 +81,4 @@ Set `CONSOLE_PUBKEYS` and `PAY_VIA_CONSOLE=0` together. The console can then sig
 - The game's home page (`index.html`) still has its start form; with go-live its API answers 302 to home.
 - `TEST_OPEN_JOIN` fails the health check when set (`goLiveState`).
 - Organizer, host and co-host seats are not excluded from the draw (`mark` says "stay out of lucky draws" but `entryPids` does not check the role).
-- Owner decisions: the consent wording K4/K6 (1.5.0) and K1, K2, K3, K5, K6 (1.5.1, "you" voice) was changed (legal text, version date unchanged, the exact wording is hashed with every row); the owner approves it.
+- Owner decisions: the consent wording K4/K6 (1.5.0) and K1, K2, K3, K5, K6 (1.5.1, "you" voice) was changed (legal text, version date unchanged); the owner approves it. What each consent row proves (D-24 answer A, no tick box): the consent wording version, the points, the time, and the sha256 of the one line shown on the screen below the button, `NOTICE_TEXT` ("By continuing, you agree to ..."); the K texts are recorded by their version but not shown and not hashed (`apps/edge/src/consent.ts` `wordingHash`).
