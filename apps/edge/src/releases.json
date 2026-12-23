@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.11",
+    "date": "2026-12-23",
+    "commit": "unverified",
+    "title": "Audit fixes: no Change winner in Lucky Draw; every icon address carries the release",
+    "changes": [
+      "Lucky Draw has no Change winner: the winners come only from the draw, and nobody can give a prize to someone else or take it away afterwards",
+      "Every icon and picture address on the site now changes with each release, so new art is never hidden behind an old saved icon"
+    ]
+  },
+  {
     "version": "1.6.10",
     "date": "2026-12-13",
     "commit": "unverified",
