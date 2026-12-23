@@ -84,24 +84,23 @@ describe("join gaps", () => {
     expect((await vote({ device: dev(1) })).status).toBe(200);
     expect((await over({ device: dev(1) })).status).toBe(200);
   });
-  test("the organizer has the final say: /prizes offers the claimants, /override gives the prize to one of them or to nobody, with a record; strangers, Co-hosts and non-claimants cannot", async () => {
+  // REG-S1300 (1.6.11, 23 Dec 2026): Lucky Draw has no "Change winner". The winners come only from the draw; nobody can give a prize to another card or take it away.
+  test("no Change winner in Lucky Draw: /prizes offers no override, /override is refused for everyone (Organizer included) and nothing changes or is logged", async () => {
     const g = await paidGame({ cap: 20 });
-    const a = (await j(await join(g.id, 1))).pid as string, b = (await j(await join(g.id, 2))).pid as string, c = (await j(await join(g.id, 3))).pid as string;
+    const a = (await j(await join(g.id, 1))).pid as string, b = (await j(await join(g.id, 2))).pid as string;
     const seatOf = (p: string) => Number(p.split("x")[0]);
-    for (const p of [a, b]) W.raw.prepare("INSERT INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").run(g.id, p, "early5", 1, 7, T);
+    for (const p of [a, b]) W.raw.prepare("INSERT INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").run(g.id, p, "lucky", 1, 0, T);
     const pii = (W.raw.prepare("SELECT pii FROM participant WHERE eid=? AND pid=?").get(g.id, a) as any).pii;
-    W.raw.prepare("INSERT INTO prize(eid,round,pattern,ordinal,seat,pii,orig) VALUES(?,?,?,?,?,?,?)").run(g.id, 1, "early5", 1, seatOf(a), pii, pii);
+    W.raw.prepare("INSERT INTO prize(eid,round,pattern,ordinal,seat,pii,orig) VALUES(?,?,?,?,?,?,?)").run(g.id, 1, "lucky", 1, seatOf(a), pii, pii);
     const list = await j(await call("GET", `/api/z/${g.id}/prizes`, undefined, keyH(g.key)));
-    expect(list.prizes[0]).toMatchObject({ canOverride: true }); expect(list.prizes[0].claimants.map((x: any) => x.seat).sort()).toEqual([seatOf(a), seatOf(b)].sort());
-    const ov = (body: Record<string, unknown>, key = g.key) => call("POST", `/api/z/${g.id}/override`, body, keyH(key));
-    expect((await call("POST", `/api/z/${g.id}/override`, { round: 1, pattern: "early5", ordinal: 1, seat: seatOf(b) })).status).toBe(403); // a stranger
-    expect((await ov({ round: 1, pattern: "early5", ordinal: 1, seat: seatOf(c) })).status).toBe(409); // c never claimed it
-    expect((await ov({ round: 1, pattern: "early5", ordinal: 1, seat: seatOf(b) })).status).toBe(200);
-    expect((W.raw.prepare("SELECT seat FROM prize WHERE eid=? AND pattern='early5'").all(g.id) as any[]).map((r) => r.seat)).toEqual([seatOf(b)]);
-    expect((W.raw.prepare("SELECT COUNT(*) AS n FROM kv WHERE k LIKE ?").get(`override/${g.id}/%`) as any).n).toBe(1); // the change is recorded
-    expect((await ov({ round: 1, pattern: "early5", ordinal: 1, seat: null })).status).toBe(200);
-    expect((W.raw.prepare("SELECT COUNT(*) AS n FROM prize WHERE eid=?").get(g.id) as any).n).toBe(0);
-    expect((await ov({ round: 1, pattern: "early5", ordinal: 1, seat: null })).status).toBe(404); // nothing left to change
+    expect(list.prizes).toHaveLength(1);
+    expect(list.prizes[0].canOverride).toBeUndefined(); expect(list.prizes[0].claimants).toBeUndefined(); // the console is never offered a choice of winner
+    const ov = (body: Record<string, unknown>, h: Record<string, string> = keyH(g.key)) => call("POST", `/api/z/${g.id}/override`, body, h);
+    for (const r of [await ov({ round: 1, pattern: "lucky", ordinal: 1, seat: seatOf(b) }), await ov({ round: 1, pattern: "lucky", ordinal: 1, seat: null }), await ov({ round: 1, pattern: "lucky", ordinal: 1, seat: seatOf(b) }, {})]) {
+      expect(r.status).toBe(403); const body = await j(r); expect(body.code).toBe("no-override"); expect(String(body.error)).toMatch(/^Winners are decided by the software/);
+    }
+    expect((W.raw.prepare("SELECT seat FROM prize WHERE eid=? AND pattern='lucky'").all(g.id) as any[]).map((r) => r.seat)).toEqual([seatOf(a)]); // the draw's winner stands
+    expect((W.raw.prepare("SELECT COUNT(*) AS n FROM kv WHERE k LIKE ?").get(`override/${g.id}/%`) as any).n).toBe(0); // no change was written
   });
   test("erasing all participants' data is refused while the game is being played (409 game-running) and allowed before and after", async () => {
     const g = await paidGame({ cap: 20 });
