@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "date": "2026-12-23",
-  "title": "No tick-box confirmations: the help says Continue and never asks anyone to tick an agreement",
+  "title": "Terms 2.1 true to the code, the owner refund sentence in the partner terms, no we/us in the legal page builder, no mobile number in the footer",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
