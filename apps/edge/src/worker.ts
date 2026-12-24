@@ -43,14 +43,14 @@ import { inviteOnlyError, isInviteOnly, testOpenJoin, whoCanJoinOf } from "./inv
 import { DRAW_FREEZE_SCHEMA, DRAW_SCHEMA, checkDrawSettings, drawFacts, drawRow, drawTick, freezeAt, registrationClosed, runDraw, saveDrawSettings } from "./draw";
 import { handleConsole } from "./console-bridge/bridge";
 import { consoleAdapter, sweepStaleMarking } from "./console-adapter";
-import { effectiveFlag, legacyLoginRedirect, legacyPayGate } from "./console-origin";
+import { effectiveFlag, legacyLoginRedirect, legacyPayGate, consolePayUrl } from "./console-origin";
 import { drawTiming, acceptOver, acceptWon, endBoundMs, eraseEverything, erasePersonal, erasureOf, fullDeleteAt, lifecycleTick, MAX_AHEAD_MS, personalDeleteAt, SETTINGS_KEEP_MS, recordWinners, reportApi, reportLink } from "./lifecycle";
 import { PAY_SCHEMA, issueDueInvoices, payRoute, retryOutbox, sendMail, freeLaunch, payMode, FREE_CAP, MAX_DRAFTS, type PayEnv } from "./pay";
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { PARTNER_SCHEMA, partnerRoute } from "./partners";
 import { HELPDESK_SCHEMA, HELPER_MANUAL_NOTE, helpdeskCloseStatements, helpdeskRoute, helpdeskSweep, isDeskKeyId, isHelperKey, noteHelperGame } from "./helpdesk";
 import { anyoneHoldsIdHash, EMP_CLEAN_FROM_MS, normEmp, normId, badIdMessage, empHashOf, verifyOf, keptPhone, phoneDigits, cleanName as cleanPersonName, PEOPLE_SCHEMA, COHOST_FROM, HOST_FROM, ORG_FROM, COHOST_LIMIT_DEFAULT, COHOST_LIMIT_MIN, COHOST_LIMIT_MAX, WAITING_MAX, addWaiting, chainOf, cleanPhone, fromCodeOf, inviterOf, joinLinkPage, limitOfInviter, listCount, parseFrom, peopleRoute, personByEmpId, personByPhone, legacyEmpFor, personByToken, srcOf, waitingWho, type PersonRow } from "./people";
-import { PAYLINK_SCHEMA, PAYLINK_TOKEN, createPayLink, packFor } from "./paylink";
+import { PAYLINK_SCHEMA, packFor } from "./paylink";
 import { purgePaytestCounters } from "./payfirst";
 import { HOST_LINK_TTL_MS, HOST_SCHEMA, confirmHostEmail, emailHashOf, hostForEmail, hostKeyStatus, hostSetupRoute, hostStateRow, identityRow, maskEmail, maskMobile, mintDeviceKey, retireHost } from "./hostsetup";
 import { googleClientId, verifyGoogleCredential } from "./google";
@@ -558,7 +558,7 @@ A game that is not paid for does not begin. If you no longer want this game, you
 
 You can pay at any time until the guest data is auto-deleted (within 24 hours after the game was meant to end). If you pay late, the draw time moves to 2 minutes after the payment is confirmed.
 
-Pay now (about 2 minutes): ${o.origin}/pay.html?e=${o.id}`,
+Pay now (about 2 minutes): ${consolePayUrl(o.id)}`,
   };
 }
 export async function remindUnpaid(env: Env, now: number): Promise<void> {
@@ -679,7 +679,7 @@ async function handleCore(req: Request, env: Env, now = Date.now(), waitUntil?: 
   if (keysMissing(env)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   const pn = new URL(req.url).pathname;
   if (pn.startsWith("/api/console/")) { if (pn === "/api/console/paid" && req.method === "POST" && (env as any).CONSOLE_PUBKEYS) await sweepStaleMarking(env.DB, now); const cr = await handleConsole(consoleAdapter(now), req, env); if (cr) return cr; } // the master console's bridge (console-adapter.ts); DARK (null) until the owner sets CONSOLE_PUBKEYS
-  { const lr = legacyPayGate(req, env as any) ?? legacyLoginRedirect(req, effectiveFlag(env as any)); if (lr) return lr; } // with PAY_VIA_CONSOLE=1 every old payment page answers 302 to the console and every old pay route 410 with the console line (1.6.2; nothing is deleted)
+  { const lr = legacyPayGate(req, env as any) ?? legacyLoginRedirect(req, effectiveFlag(env as any)); if (lr) return lr; } // with the console go-live, old payment page and pay route addresses (old mails, old installed copies) answer 302 / 410 to the console; the pages and routes themselves are removed (WO-26)
   if (pn === "/ai" || pn.startsWith("/ai/")) return aiLink(req, env, now, waitUntil);
   if (req.method === "GET" && pn.startsWith("/j/")) return joinLinkPage(env, decodeURIComponent(pn.slice(3)).replace(/\/$/, ""), (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, (e) => cfgOf(e).name || e.id); // the short personal link (people.ts)
   return handle0(req, env, now, waitUntil);
@@ -878,7 +878,7 @@ export const AI_MANIFEST = {
     { do: "Read back everything saved for one game (draw time in the organizer's time, people limit, winners, prizes, draw mode, brand, invitations, head-count, and whether it is a draft, published or paid). Use it to confirm the details with the organizer after every change", call: "GET /api/z/{id}/summary" },
     { do: "List games and head-counts", call: "GET /api/history" },
     { do: "Create a game. It is saved as a draft that participants cannot see yet; nothing is paid at this step", call: "POST /api/z {id, startRound, callSeconds (always 12: a fixed technical value), cap (a whole number of people, within the size limit for one game), closed?}  -> {ok, draft, openUrl}" },
-    { do: "When everything is set up, tell the organizer it is ready. Only the organizer can publish (they confirm their email and mobile number), and the game does not begin until it is paid for (pay at any time until the guest data is auto-deleted; a late payment starts the game 2 minutes after it is confirmed). This returns a link: give it to the organizer and help them through every step, but never try to publish or pay yourself", call: "POST /api/z/{id}/publish -> {published:false, needsOrganizer:true, consoleUrl} (the organizer opens consoleUrl, confirms their details and presses Publish; afterwards the same call returns payUrl, the payment page, and shareUrl, the link for participants)" },
+    { do: "When everything is set up, tell the organizer it is ready. Only the organizer can publish (they confirm their email and mobile number), and the game does not begin until it is paid for (pay at any time until the guest data is auto-deleted; a late payment starts the game 2 minutes after it is confirmed). This returns a link: give it to the organizer and help them through every step, but never try to publish or pay yourself", call: "POST /api/z/{id}/publish -> {published:false, needsOrganizer:true, consoleUrl} (the organizer opens consoleUrl, confirms their details and presses Publish; afterwards the same call returns payUrl, the console where they pay, and shareUrl, the link for participants)" },
     { do: "Change the draw time, people limit, who can join, what people register with, the name and brand, and the short message shown while people wait, before the draw. A Lucky Draw has no cards, rounds, breaks or reward types", call: "PATCH /api/z/{id}/settings {startRound?, cap?, closed?, whoCanJoin?: list|anyone, idKind?: emp|email, name?, brand?: {name, color: one of choices.brand_colors} (null removes it), opening?: [{kind: speech, title}]}. IMPORTANT: lists REPLACE what was saved, they are not merged, so always send the complete list. Worked example: PATCH /api/z/{id}/settings {startRound: 33146812, cap: 250, brand: {name: Acme, color: #0B3D91}, opening: [{kind: speech, title: The draw is at 4 pm. Good luck!}]}" },
     { do: "Set the winners, the prizes and how the draw starts (allowed until the draw; send the complete settings each time, they replace what was saved). mode auto: the draw runs by itself at about the published time. mode manual: the Organizer or a Host presses Start in the console and registration closes then. Not more prizes than winners", call: "POST /api/z/{id}/drawset {winners, prizes: [text, ...], mode: auto|manual}. Worked example: {winners: 3, prizes: [Smart watch, Gift voucher, Coffee mug], mode: auto}" },
     { do: "Read the draw: winners, prizes, mode, draw time, whether registration has closed and, after the draw, the masked result and the public beacon round used", call: "GET /api/z/{id}/draw" },
@@ -903,7 +903,7 @@ export const AI_MANIFEST = {
   payment_faq: [
     "Only the organizer publishes (they confirm their email and mobile number), and only the organizer pays; you never do either.",
     "Price is per game, by size: the smallest pack that covers the limit (see `packs`, the price in rupees is the whole amount: no GST is added). The limit does not have to match a pack size; people beyond the limit cannot join.",
-    "The organizer pays on the payment page, online through Razorpay (the page shows the methods available). It takes about 2 minutes, and an invoice is emailed. The payment page names the seller, IT Services by Rajat Agarwal. Credit from an earlier cancelled game can pay for it (the Pay step offers it first).",
+    "The organizer pays in the console, online through Razorpay (the page shows the methods available). It takes about 2 minutes. The seller is IT Services by Rajat Agarwal.",
     "No payment, no game. There is no separate payment cut-off: the game can be paid at any time until the guests' data is auto-deleted (within 24 hours after the game was meant to end). Until it is paid the Organizer and Hosts see \"Payment pending for this game\" and everyone else sees \"Waiting for the Organizer or Host to start the game.\" Nothing is charged and there is no penalty.",
     "If the organizer pays late, even hours later, the draw time moves to 2 minutes after the payment is confirmed, for everyone already waiting, and they can also choose a new draw time first (at most 30 days ahead while it is not paid for). After the participant data is auto-deleted the game is closed (\"This game did not start. Your details have been auto-deleted.\"): nobody can register or pay, and the Organizer can create a new draw like it.",
     "If they never pay, nothing is owed. They can create a new game whenever they like. The settings of a game that did not start stay for 30 days, then they are forgotten (as unpublished drafts are).",
@@ -911,13 +911,12 @@ export const AI_MANIFEST = {
   ],
   suggestions_rules: "Describe the need and the benefit, not code. Never include names, phone numbers, e-mail addresses or anything about specific people. Suggestions are visible to all organizers' AI assistants without saying who wrote them. IT Services by Rajat Agarwal reviews them and marks each one new, under_review, planned, shipped or declined.",
   you_cannot: [
-    "Pay. Payment is always the organizer's own act on the payment page (payUrl in the summary).",
+    "Pay. Payment is always the organizer's own act in the console (payUrl in the summary).",
     "Publish: the organizer confirms their own e-mail and mobile number and presses Publish. You prepare everything and hand over consoleUrl.",
     "Choose, change or remove winners, or press Start (the software picks the winners from the entries and a public random beacon; only the Organizer or a Host presses Start, in the console)",
     "Delete participant data (you may ASK; the organizer confirms)",
     "Pause, resume or stop a running game (you may ASK; only the Organizer or a Host can approve, in their own browser)",
     "Create or retire the organizer's own sign-in keys, change their e-mail or delete the account, or sign in with Google",
-    "Make a pay link that anyone can open (POST /api/z/{id}/paylink answers 403 to an AI key: only the Organizer, a Host or a Co-host makes one)",
     "Write or run code on the platform",
   ],
 };
@@ -998,10 +997,10 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     }
   }
   { const rm = p.match(/^\/api\/report\/([A-Za-z0-9_-]{4,40})$/); if (rm && req.method === "GET") return reportApi(env as any, rm[1]!, url, now); } // the report page; the key in the link is the only credential
-  if (a.kind === "cohost" && req.method === "POST" && (p === "/api/checkout" || /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/pay-with-credit$/.test(p) || p === "/api/proforma" || p === "/api/payments/test" || p === "/api/org/credit" || p.startsWith("/api/org/credit/")) && !(await hasConsent(env.DB, "c:" + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16), "K5"))) return json({ error: COHOST_ACCEPT_FIRST, code: "consent-required", kind: "K5", version: CONSENT_VERSION }, 400); // a Co-host pays and uses credit only after accepting the role (these routes run before the general K5 gate below)
+  if (a.kind === "cohost" && req.method === "POST" && (p === "/api/org/credit" || p.startsWith("/api/org/credit/")) && !(await hasConsent(env.DB, "c:" + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16), "K5"))) return json({ error: COHOST_ACCEPT_FIRST, code: "consent-required", kind: "K5", version: CONSENT_VERSION }, 400); // a Co-host pays and uses credit only after accepting the role (these routes run before the general K5 gate below)
   const paid = await payRoute(req, env as PayEnv, now, (n) => spend(env, now, n));
   if (paid) return paid;
-  { const cr = await creditRoute(req, env as PayEnv, now, (n) => spend(env, now, n), a); if (cr) return cr; } // credit instead of refunds: the account's credit, and paying a game with it (credit.ts)
+  { const cr = await creditRoute(req, env as PayEnv, now, a); if (cr) return cr; } // credit instead of refunds: the account's credit (credit.ts)
   if ((a.kind === "cohost" || a.kind === "host") && !a.viaLink && req.method === "POST" && p === "/api/org/role/accept") { // K5: a Host or Co-host accepts the role (a Co-host cannot do anything else until they have)
     const b = await body(req, 512); { const cm = consentMissing(b, "K5"); if (cm) return cm; }
     const kidR = (a.kind === "cohost" ? "c:" : "h:") + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16);
@@ -1009,7 +1008,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ ok: true, version: CONSENT_VERSION });
   }
   if (a.kind === "cohost" && !(req.method === "GET" && (p === "/api/whoami" || p === "/api/notices" || /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/cohost$/.test(p))) && !(await hasConsent(env.DB, "c:" + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16), "K5"))) return json({ error: COHOST_ACCEPT_FIRST, code: "consent-required", kind: "K5", version: CONSENT_VERSION }, 400); // K5: the Co-host has not accepted the role under the current Terms yet
-  if (a.kind === "cohost" && !(req.method === "GET" && (p === "/api/whoami" || p === "/api/notices" || /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/cohost$/.test(p))) && !/^\/api\/z\/[A-Za-z0-9_-]{4,40}\/(people|waiting)(\/|$)/.test(p) && !(req.method === "POST" && /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/paylink$/.test(p))) return deny(a); // a Co-host: the header, the invite link, payment (above) and nothing else
+  if (a.kind === "cohost" && !(req.method === "GET" && (p === "/api/whoami" || p === "/api/notices" || /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/cohost$/.test(p))) && !/^\/api\/z\/[A-Za-z0-9_-]{4,40}\/(people|waiting)(\/|$)/.test(p)) return deny(a); // a Co-host: the header, the invite link and nothing else
   const partnered = await partnerRoute(req, env as PayEnv, now, (n) => spend(env, now, n), a.plat);
   if (partnered) return partnered;
   { // Help Desk (helpdesk.ts): a partner prepares games for an Organizer, who publishes with one tap. `summary` reads a game exactly as the AI's summary route does (no phone numbers).
@@ -1242,22 +1241,6 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       sendMail: (to, subject, text) => sendMail(env as PayEnv, env.DB, to, subject, text, now, { secret: true }),
     });
     if (hr) return hr;
-  }
-  { // a pay link anyone can open (paylink.ts): the Organizer, a Host or a Co-host of the game makes it; one open link per game, a new one cancels the old
-    const plm = p.match(/^\/api\/z\/([A-Za-z0-9_-]{4,40})\/paylink$/);
-    if (plm && req.method === "POST") {
-      if (a.kind === "ai") return json({ error: "A pay link is for people to make themselves. It is not available through an AI link. Ask the owner to make it in the console (Check, publish and pay)." }, 403);
-      if (!a.org || a.viaLink || (a.kind !== "master" && a.kind !== "host" && a.kind !== "cohost")) return deny(a);
-      const pe = await env.DB.prepare("SELECT id, org, cap, pack, cancelled_ms FROM engagement WHERE id=?").bind(plm[1]!).first<{ id: string; org: string | null; cap: number; pack: number | null; cancelled_ms: number | null }>();
-      if (!pe || pe.org !== a.org) return json({ error: "No such game." }, 404);
-      if (a.kind === "cohost" && a.eid && a.eid !== pe.id) return json({ error: "Your Co-host link is for a different game." }, 403);
-      if (pe.cancelled_ms) return json({ error: "This game was cancelled. It cannot be paid for." }, 409);
-      if (pe.pack !== 0) return json({ error: "This game is already paid for.", code: "already-paid" }, 409);
-      if (!packFor(pe.cap)) return json({ error: "That many participants needs a custom arrangement. Please write to IT Services by Rajat Agarwal." }, 400);
-      if (!(await spend(env, now, 2))) return BUSY();
-      const made = await createPayLink(env.DB, pe.id, a.org, a.kind, now);
-      return json({ url: `${(env as PayEnv).PUBLIC_ORIGIN ?? url.origin}/paylink.html?t=${made.token}`, expiresMs: made.expiresMs });
-    }
   }
   if (req.method === "POST" && p === "/api/org/host") { // the Organizer (or their AI) adds a Host: up to 5, each with a name and AT LEAST ONE of e-mail or mobile. A Host's own one-time link is e-mailed to the Host (if there is an e-mail) or sent by the Organizer on WhatsApp.
     if (a.kind === "ai") return json({ error: "A Host needs a mobile number or an e-mail address. Only the owner enters those, in the console (Your team). Tell the organizer to add the Host there." }, 403);
@@ -1762,7 +1745,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   const locked = unpaid && !isDraft && !cancelled && !didNotStart && roundMs(e.start_round) - LOCK_LEAD_MS <= now; // published but not paid by its start time: it does not begin
   if (isDraft && (((action === "join" || action === "who") && req.method === "POST") || (action === "info" && !can(a, e)))) return json({ error: "This game is not open yet." }, 403);
-  if (locked && !can(a, e) && (action === "info" || action === "join")) await nudge(env, e.id, "lockmail", now, `Your game ${e.id} could not begin: payment is due`, `Your game ${e.id} could not begin: payment is due.\n\nPay now and the first number comes 2 minutes after your payment is confirmed: ${(env as PayEnv).PUBLIC_ORIGIN ?? ""}/pay.html?e=${e.id}`);
+  if (locked && !can(a, e) && (action === "info" || action === "join")) await nudge(env, e.id, "lockmail", now, `Your game ${e.id} could not begin: payment is due`, `Your game ${e.id} could not begin: payment is due.\n\nPay now and the first number comes 2 minutes after your payment is confirmed: ${consolePayUrl(e.id)}`);
   if (action === "who" && req.method === "POST") { // "Is this you?": once the employee ID is typed and both boxes are ticked, the first name and the first letter of the last name the organizer gave, so the person sees the name that will be used. Nothing is kept; a wrong ID counts like a wrong ID at the door.
     const b = await body(req), vf = verifyFor(env, e), id = normId(b?.empId, vf.idKind, (e as any)?.created_ms);
     if (vf.mode !== "mobile" && String(b?.empId ?? "").trim() !== "" && id === null) return json({ error: badIdMessage(b?.empId, vf.idKind, (e as any)?.created_ms), code: "bad-id" }, 400); // the same plain refusal as the join path
@@ -2046,7 +2029,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!can(a, e)) return deny(a);
     const n = (await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0;
     const c = cfgOf(e), origin = (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin;
-    const links = { console: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? { publishHandover: `${origin}/zc.html?e=${e.id}&do=publish` } : { guest: `${origin}/z.html?e=${e.id}` }), ...(unpaid && !isDraft ? { pay: `${origin}/pay.html?e=${e.id}` } : {}) };
+    const links = { console: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? { publishHandover: `${origin}/zc.html?e=${e.id}&do=publish` } : { guest: `${origin}/z.html?e=${e.id}` }), ...(unpaid && !isDraft ? { pay: consolePayUrl(e.id) } : {}) };
     const nextSteps = [
       { step: "Name the prizes", who: "the organizer, or the AI if told what each prize is", done: c.rewards.some((r) => r.text.length > 0) },
       { step: "Publish: the organizer confirms their e-mail and mobile and taps once", who: "the organizer", done: !isDraft, ...(isDraft ? { link: `${origin}/zc.html?e=${e.id}&do=publish` } : {}) },
@@ -2064,11 +2047,11 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       tickets: c.tickets, rounds: c.rounds, rewards: c.rewards, breaks: c.breaks, opening: c.opening, closing: c.closing, invites: c.invites, verify: c.verify ?? "mobile", employeesOnly: !!c.employeesOnly, idKind: c.idKind === "email" ? "email" : "emp", idClean: Number(e.created_ms) >= EMP_CLEAN_FROM_MS, brandMomentsAllowed: brandMomentsFor(c.tickets), participants: n, ...(await drawFacts(env as any, e, now, await drawTiming(env, e, now), null)), ...(c.name ? { name: c.name } : {}), ...(c.brand ? { brand: c.brand } : {}),
       paid: !unpaid, payment, ...(unpaid ? { pack: PACKS.find((x) => x[0] >= e.cap)?.[0] ?? null, priceInr: PACKS.find((x) => x[0] >= e.cap) ? price(PACKS.find((x) => x[0] >= e.cap)![0], "INR").total : null, priceUsd: PACKS.find((x) => x[0] >= e.cap) ? price(PACKS.find((x) => x[0] >= e.cap)![0], "USD").total : null, startsAt: istTime(roundMs(e.start_round), tzOfRow(e)), payUntil: istTime(await erasureOf(env, e), tzOfRow(e)) } : { pack: e.pack }),
       gameMinutes: Math.round((75 * e.call_seconds * c.rounds + c.breaks.reduce((t: number, b: any) => t + b.seconds, 0) + (c.rounds - 1) * 90) / 60),
-      links, nextSteps, consoleUrl: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? {} : { shareUrl: `${origin}/z.html?e=${e.id}` }), ...(unpaid && !isDraft ? { payUrl: `${origin}/pay.html?e=${e.id}` } : {}) });
+      links, nextSteps, consoleUrl: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? {} : { shareUrl: `${origin}/z.html?e=${e.id}` }), ...(unpaid && !isDraft ? { payUrl: consolePayUrl(e.id) } : {}) });
   }
   if (action === "publish" && req.method === "POST") { // free: the organizer confirms their details, shares the link, and pays before the start (or it will not begin)
     const origin = (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin;
-    const payUrl = `${origin}/pay.html?e=${eid}`, shareUrl = `${origin}/z.html?e=${eid}`;
+    const payUrl = consolePayUrl(eid!), shareUrl = `${origin}/z.html?e=${eid}`;
     if (a.kind === "ai" && can(a, e)) return json({ ok: true, published: !isDraft, needsOrganizer: isDraft, ...(isDraft ? { consoleUrl: `${origin}/zc.html?e=${eid}` } : { payUrl, shareUrl }), message: isDraft
       ? "Everything is ready. Please give this link to the organizer: they open it, confirm their email and mobile number and press Publish. After that the game does not begin until it is paid for (any time until the guest data is auto-deleted; a late payment starts the game 2 minutes after it is confirmed). The organizer does both themself: the AI never publishes or pays."
       : unpaid ? "It is published. The game does not begin until it is paid for (any time until the guest data is auto-deleted; a late payment starts it 2 minutes after confirmation). Give the organizer this link to pay: they do it themself." : "Already published and paid." });

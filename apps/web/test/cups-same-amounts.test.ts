@@ -53,10 +53,6 @@ describe("cups, size list, pay screen and server show identical table amounts", 
     }
     expect(read("apps/web/public/pricing.html")).toMatch(/common\.js[\s\S]*cups\.js/); expect(read("apps/web/public/index.html")).toContain("/cups.js");
   });
-  test("the pay screen offers every table size and sends a game above 10,000 to get in touch, gently", () => {
-    const pay = read("apps/web/public/pay.js"); const m = /head\("A custom arrangement is needed", "([^"]+)"\)/.exec(pay)![1]!;
-    expect(m).toMatch(/more than 10,000/); expect(m).toMatch(/get in touch/); expect(m).not.toMatch(/\b(we|our|ours|us)\b/i);
-  });
   test("the three-price list (2,872 / 4,872 / 7,882) is gone everywhere", () => {
     for (const f of ["apps/web/public/pricing.html", "apps/web/public/index.html", "apps/web/public/common.js", "apps/web/public/site.js", "apps/web/tools/brochure-print.html", "apps/web/tools/make_site.py", "packages/shared/src/pricing.ts", "apps/web/public/partner.html"]) expect([f, /2,?872|4,?872|7,?882/.test(read(f))]).toEqual([f, false]);
   });

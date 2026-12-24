@@ -1,6 +1,6 @@
-/* Corporate Lucky Draw public website: pricing, checkout, organizer login. Vanilla JS; needs common.js (window.TB). */
+/* Corporate Lucky Draw public website: pricing, organizer login. Vanilla JS; needs common.js (window.TB). */
 (function () {
-  /* OWNER RULES v1.1 (20 Nov 2026): login is only at home.corporatetambola.com and payment only in console.corporatetambola.com. The old sign-in sheet and the old checkout stay in this file behind CONSOLE_ONLY (nothing is deleted). */
+  /* OWNER RULES v1.1 (20 Nov 2026): login is only at home.corporatetambola.com and payment only in console.corporatetambola.com. There is no checkout on this site (WO-26); the old sign-in sheet stays in this file behind CONSOLE_ONLY. */
   const CONSOLE_ONLY = true, HOME = "https://home.corporatetambola.com/", CONSOLE = "https://console.corporatetambola.com/";
   const $ = TB.$, esc = TB.esc, ic = TB.ic;
   const nf = (n) => Number(n).toLocaleString("en-IN");
@@ -9,7 +9,6 @@
   const isDemo = () => S.pack === DEMO;
   const packOptions = (sel) => `<option value="${DEMO}" ${sel === DEMO ? "selected" : ""}>Demo game · 10 people · ₹0</option>` + TB.PACKS.map(([n]) => `<option value="${n}" ${n === sel ? "selected" : ""}>Up to ${nf(n)} participants</option>`).join("");
   const FREE = { on: true, cap: 1e9 }; // the process: sign in, build the engagement, pay only when publishing
-  let ORDER = null;
 
   // ---------- price display ----------
   function breakdown(pack, cur) {
@@ -47,16 +46,16 @@
     $("priceNote").textContent = S.cur === "INR" ? "Prices in Indian rupees. Billed in India." : "Prices in US dollars. Billed outside India.";
   }
   document.addEventListener("click", (e) => {
-    const c = e.target.closest("[data-c]"); if (c) { S.cur = TB.setCurrency(c.dataset.c); renderPrices(); if ($("ordSum")) sumRefresh(); return; }
+    const c = e.target.closest("[data-c]"); if (c) { S.cur = TB.setCurrency(c.dataset.c); renderPrices(); return; }
     if (e.target.closest("[data-demo]")) { startDemo(); return; }
-    const b = e.target.closest("[data-buy]"); if (b) { S.pack = +b.dataset.buy; renderPrices(); openCheckout(S.pack); return; }
+    const b = e.target.closest("[data-buy]"); if (b) { S.pack = +b.dataset.buy; renderPrices(); openCheckout(); return; }
     if (e.target.closest("[data-close]")) TB.closeSheet();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") TB.closeSheet(); });
   $("pack").addEventListener("change", (e) => { S.pack = e.target.value === DEMO ? DEMO : +e.target.value; renderPrices(); });
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "pack2") { S.pack = e.target.value === DEMO ? DEMO : +e.target.value; renderPrices(); const f = $("pack2"); if (f) f.focus(); } });
   function startDemo() { try { sessionStorage.setItem("cbz-next", "/zc.html?demo=1"); } catch {} const t = (() => { try { return (window.CTK ? CTK.get("cbz-org") : sessionStorage.getItem("cbz-org")); } catch { return null; } })(); if (t) location.href = "/zc.html?demo=1"; else openLogin(""); } // signed in already: straight to the demo draft; otherwise the same sign-in as every game
-  $("payBtn").addEventListener("click", () => (isDemo() ? startDemo() : openCheckout(S.pack)));
+  $("payBtn").addEventListener("click", () => (isDemo() ? startDemo() : openCheckout()));
   // The Log in link in the top bar is a plain link to the ONE sign-in page (the console); it no longer opens the sheet below.
 
   // ---------- helpers ----------
@@ -69,43 +68,8 @@
   const mountGoogle = (intent, consent) => { const w = $("gWrap"); if (!w || !TB.google) return; TB.google.mount(w, { intent, consent, onDone: TB.google.finish, onError: (m) => { const f = $("fErr"); if (f) f.innerHTML = err(m); } }).then((shown) => { const o = $("gOr"); if (o && shown) o.hidden = false; }).catch(() => {}); };
   function busy(btn, on, label) { btn.disabled = on; if (label) btn.dataset.l = btn.dataset.l || btn.innerHTML; btn.innerHTML = on ? label : btn.dataset.l || btn.innerHTML; }
 
-  // ---------- checkout ----------
-  function sumHTML(pack, cur) {
-    const x = TB.price(pack, cur);
-    return cur === "INR"
-      ? `<div class="kv t"><span>Total</span><b>${TB.money(x.total, cur)}</b></div>`
-      : `<div class="kv"><span>Price of Software</span><b>${TB.money(x.base, cur)}</b></div><div class="kv"><span>Tax</span><b>None added</b></div><div class="kv t"><span>Total</span><b>${TB.money(x.total, cur)}</b></div><p class="tiny muted" style="margin:0 0 10px">No tax added · billed in US dollars</p>`;
-  }
-  function sumRefresh() { $("ordSum").innerHTML = sumHTML(ORDER.pack, S.cur); }
-  function taxField() {
-    const c = $("oCty").value, india = c === "IN";
-    $("taxBox").innerHTML = india
-      ? `<input type="hidden" id="oGst" value="">`
-      : `<label class="lb" for="oGst">Company tax / VAT number (optional)</label><input class="inp" id="oGst" maxlength="30" autocomplete="off" placeholder="Shown on your invoice">`;
-    S.cur = india ? "INR" : "USD"; renderPrices(); sumRefresh();
-  }
-  function openCheckout(pack) {
-    if (CONSOLE_ONLY || PAYVIA !== false) { location.href = TB.consolePayUrl(CONSOLE, S.cur); return; } // 1.6.2: the console is the only way to pay; while the answer is unknown, no own checkout either
-    if (FREE.on) return openFree();
-    ORDER = { pack };
-    const def = TB.guessCountry();
-    TB.sheet(`${xbtn}<div class="eyebrow">Your order</div><h2>Up to ${nf(pack)} participants</h2>
-      <ul class="facts"><li>${ic("ticket")}Every guest enters once on their phone</li><li>${ic("phone")}Name only. No app to download, no password for guests</li><li>${ic("users")}A close group game for your people, in any country</li><li>${ic("gift")}Participants never pay. You give the prizes</li></ul>
-      <div class="sum" id="ordSum"></div>
-      <form id="coForm" novalidate>
-        <label class="lb" for="oName">Organization name</label><input class="inp" id="oName" autocomplete="organization" placeholder="e.g. Acme Industries">
-        <label class="lb" for="oMail">Your e-mail (invoice and login)</label><input class="inp" id="oMail" type="email" autocomplete="email" placeholder="your e-mail">
-        <label class="lb" for="oPh">Your mobile number (optional)</label><input class="inp" id="oPh" type="tel" autocomplete="tel" placeholder="98765 43210">
-        <label class="lb" for="oCty">Country of your organization</label><select class="inp" id="oCty">${TB.countryOpts(def)}</select>
-        <div id="taxBox"></div><div id="k3wrap">${CBConsent.html("K3")}</div><div id="fErr"></div>
-        <button class="btn block" style="margin-top:16px" type="submit" id="payGo" disabled aria-disabled="true">${ic("lock")} ${PAYMODE === "razorpay" ? "Pay securely with Razorpay" : PAYMODE === "off" ? "Payments are not switched on yet" : "Pay (local test payment)"}</button>
-      </form>
-      <p class="proto">${PAYMODE === "razorpay" ? "Secure payment by Razorpay. If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day. A paid game can be cancelled until it starts. Payment to <a href='https://itservices-rajat-agarwal.pages.dev/' rel='noopener' target='_blank'>IT Services by Rajat Agarwal</a>. An invoice is emailed to you." : "Local test payment: no real money is taken. Unused places are not credited."}</p>`);
-    $("oCty").addEventListener("change", taxField);
-    $("coForm").addEventListener("submit", (e) => { e.preventDefault(); pay(); });
-    CBConsent.gate($("k3wrap"), "K3", $("payGo"));
-    taxField(); focusFirst("oName");
-  }
+  // ---------- pay: in the console, nowhere else ----------
+  function openCheckout() { location.href = TB.consolePayUrl(CONSOLE, S.cur); }
   // ---------- refer & earn: remember who sent this visitor for 30 days (kept in this browser only) ----------
   const REF = (() => {
     try {
@@ -118,65 +82,6 @@
     return "";
   })();
   if (REF) TB.api("GET", "/api/partner/check?code=" + REF).then((r) => { if (!r.valid) { try { localStorage.removeItem("cbz-ref"); } catch {} } }).catch(() => {});
-  // 1.6.2 (owner rule, 5 Dec 2026): unknown until the server answers. PAYVIA true = the console takes every payment; null = no answer yet (or a bad one): no own checkout either.
-  let PAYMODE = "", PAYVIA = null; // razorpay | test | off, from the server
-  TB.api("GET", "/api/payments/status").then((s) => { if (s && typeof s.viaConsole === "boolean") { PAYMODE = s.mode; PAYVIA = s.viaConsole; } }).catch(() => {});
-  // ---------- free launch: create an organizer account with a e-mail; the key arrives only through the e-mailed code ----------
-  function openFree() {
-    try { if (Number.isInteger(S.pack) && S.pack > 10) { sessionStorage.setItem("cbz-cap", String(S.pack)); } } catch {} // the size chosen on the website carries through the sign-in: Quick setup opens with it
-    TB.sheet(`${xbtn}<div class="openfree" role="group" aria-labelledby="ofTitle">
-      <div class="sheethead"><span class="rolepill">For the organizer or host</span><span class="sbrand" role="img" aria-label="Corporate Lucky Draw"><span class="mark"><img src="/logo-mark.svg" alt="" width="26" height="26"></span><span class="word">Corporate Lucky Draw<i>.</i></span></span></div>
-      <div class="eyebrow ofeye">Build it first, pay later.</div><h2 id="ofTitle">Create your game</h2>
-      <ul class="bgrid"><li><span class="bico">${ic("play")}</span><span>Add a message or video as a break</span></li><li><span class="bico">${ic("trophy")}</span><span>Set the winners and their prizes</span></li><li><span class="bico">${ic("users")}</span><span>A closed-group lucky draw for your company</span></li><li><span class="bico">${ic("ticket")}</span><span>Everyone joins once, with an ID</span></li><li><span class="bico">${ic("phone")}</span><span>Each guest joins on their phone</span></li><li><span class="bico">${ic("gift")}</span><span>Participants never pay. You provide the prizes</span></li><li><span class="bico">${ic("trash")}</span><span>Guest names are auto-deleted within 24 hours of the game ending</span></li><li><span class="bico">${ic("shield")}</span><span>Games are designed to follow US privacy laws, the EU GDPR and India's DPDP</span></li></ul>
-      <div id="k2wrap">${CBConsent.html("K2")}</div>${gBox}<form id="frForm" novalidate><label class="lb" for="fMail">Your e-mail</label><input class="inp big" id="fMail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="your e-mail" aria-describedby="fErr"><div id="fErr" role="alert"></div>
-      <button class="btn block big" style="margin-top:14px" type="submit" id="frGo" disabled aria-disabled="true">Create your game ${ic("arrow")}</button></form>
-      <p class="trust">${ic("shield")}No password: a code is sent to your e-mail.</p>
-      <p class="proto">Your console opens at once. Your email is used for your invoice and to sign you in later.</p><p class="proto"><a href="/demo.html">Want to see it first? Try the 70-second demo.</a></p>
-      <p class="spriv accept">Read the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy &amp; Data Policy</a> before you go ahead.</p></div>`);
-    const k2 = $("k2wrap"), gw = $("gWrap");
-    const refresh = CBConsent.gate(k2, "K2", $("frGo")), sync = () => { const ok = refresh(); if (gw) { gw.style.opacity = ok ? "" : ".45"; gw.style.pointerEvents = ok ? "" : "none"; } };
-    k2.addEventListener("change", sync); sync();
-    $("frForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); const m = $("fMail").value.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) return setErr("Please enter a valid e-mail address.");
-      if (!CBConsent.all(k2, "K2")) return setErr("Please refresh this page.");
-      const b = $("frGo"); b.disabled = true; setErr("");
-      try {
-        const r = await TB.api("POST", "/api/start", { email: m, consent: CBConsent.payload(k2, "K2"), ...(passTok() ? { pass: passTok() } : {}) });
-        if (r.exists) { TB.toast("You already have an account, so a code is being emailed to you to confirm it is you"); return askCode(m, b); }
-        try { CTK.set("cbz-org", r.token); sessionStorage.setItem("cbz-aimsg", r.aiMessage); CTK.set("cbz-email", m); } catch {}
-        location.href = nextAfterSignIn();
-      } catch (x) { sync(); setErr(x.message); }
-    });
-    mountGoogle("signup", () => (CBConsent.all(k2, "K2") ? CBConsent.payload(k2, "K2") : null));
-    if (matchMedia("(min-width:700px)").matches) focusFirst("fMail"); else { const sh = document.getElementById("sheet"); if (sh) { sh.setAttribute("tabindex", "-1"); sh.focus({ preventScroll: true }); sh.scrollTop = 0; } } // on a phone the top of the pop-up stays in view; the keypad opens when the field is tapped
-  }
-  async function pay() {
-    const org = $("oName").value.trim(), email = $("oMail").value.trim().toLowerCase(), country = $("oCty").value, taxId = $("oGst").value.trim().toUpperCase();
-    if (org.length < 2) return setErr("Please enter your organization name.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setErr("Please enter a valid e-mail address.");
-    setErr("");
-    const btn = $("payGo"); btn.disabled = true; const keep = btn.innerHTML; btn.textContent = "Processing…";
-    try {
-      let r = await TB.api("POST", "/api/checkout", { consent: CBConsent.payload($("k3wrap"), "K3"), org, email, country, taxId, pack: ORDER.pack, currency: S.cur, ref: (() => { try { const v = JSON.parse(localStorage.getItem("cbz-ref") || "null"); return v && Date.now() - v.at < 30 * 86400000 ? v.code : ""; } catch { return ""; } })(), phone: ($("oPh") ? $("oPh").value.trim() : "") });
-      if (r.mode === "razorpay") r = await TB.pay(r.razorpay, r.paymentId, r.hop); // opens Razorpay Checkout; the server verifies the payment
-      else if (r.result) r = Object.assign({ mode: r.mode }, r.result); // local test mode answers with the finished order
-      ORDER = Object.assign(ORDER, { org, email, mode: r.mode }, r);
-      done();
-    } catch (e) { setErr(e.message); btn.disabled = false; btn.innerHTML = keep; }
-  }
-  function done() {
-    const o = ORDER;
-    TB.sheet(`${xbtn}<div class="res ok">${ic("check")}</div><h2 class="center">Your game is ready</h2>
-      <div class="sum"><div class="kv"><span>Order</span><b class="mono">${esc(o.orderId)}</b></div><div class="kv"><span>Organization</span><b>${esc(o.org)}</b></div><div class="kv"><span>Participants</span><b>Up to ${nf(o.pack)}</b></div><div class="kv t"><span>${o.mode === "test" ? "Paid (test)" : "Paid"}</span><b>${TB.money(o.total, o.currency)}</b></div>${o.invoiceNumber ? `<div class="kv"><span>Invoice</span><b class="mono"><a href="${esc(o.invoiceUrl)}" target="_blank" rel="noopener">${esc(o.invoiceNumber)}</a></b></div>` : ""}</div>
-      ${o.organizerKey ? `<div class="note info" role="note"><b>Your organizer key</b> (shown only once, and it has been emailed to you):<div class="mono" id="orgKey" style="word-break:break-all;margin:6px 0">${esc(o.organizerKey)}</div><button class="btn sm" type="button" id="cpKey">Copy key</button></div>` : `<p class="small muted center">You already have an organizer key. Sign in with your e-mail to continue.</p>`}
-      <p class="small muted center">Next step: open your console to set the date, pick your prizes and share the link. The details and your invoice were sent to <b>${esc(o.email)}</b>.</p>
-      <div id="fErr"></div>
-      <button class="btn block" id="toLogin" type="button">Open your console ${ic("arrow")}</button>`);
-    const cp = $("cpKey"); if (cp) cp.addEventListener("click", () => { try { navigator.clipboard.writeText(o.organizerKey); TB.toast("Key copied"); } catch {} });
-    $("toLogin").addEventListener("click", () => { if (o.organizerKey) { try { CTK.set("cbz-org", o.organizerKey); } catch {} location.href = "/zc.html"; } else askCode(o.email, $("toLogin")); });
-  }
-
   // ---------- login ----------
   /** Where a signed-in organizer goes next: the page the visit began on (the console, a pay page, or the free demo link) or the console. */
   function nextAfterSignIn() { let nx = "/zc.html"; try { const n = sessionStorage.getItem("cbz-next"); if (n && /^\/(zc|pay)(\.html)?(\?(e=[A-Za-z0-9_-]{4,40}|demo=1|quick=1(&cap=\d{1,5})?))?$/.test(n)) nx = n; sessionStorage.removeItem("cbz-next"); } catch {} return nx; }

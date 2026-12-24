@@ -6,7 +6,7 @@ import { PACKS } from "../../../packages/shared/src/pricing";
 const PUB = new URL("../public/", import.meta.url), ORIGIN = "https://luckydraw.corporatetambola.com";
 const rd = (f: string) => readFileSync(new URL(f, PUB), "utf8");
 const INDEXABLE = ["index.html", "partner.html", "helpdesk.html", "terms.html", "partner-terms.html", "trust.html", "brochure.html", "about.html", "contact.html", "pricing.html", "how-it-works.html", "guide.html"];
-const NOINDEX = ["signin.html", "pay.html", "paytest.html", "ai-link.html", "helpdesk-accept.html", "helpdesk-approve.html", "report.html", "z.html", "zc.html", "big.html", "404.html", "owner-visits.html", "organizer-guide.html", "offline.html"];
+const NOINDEX = ["signin.html", "ai-link.html", "helpdesk-accept.html", "helpdesk-approve.html", "report.html", "z.html", "zc.html", "big.html", "404.html", "owner-visits.html", "organizer-guide.html", "offline.html"];
 const urlOf = (f: string) => ORIGIN + (f === "index.html" ? "/" : "/" + f.replace(/\.html$/, "")); // the clean address: Cloudflare Pages serves page.html as /page (a 308), so that is the one to name
 const meta = (h: string, re: RegExp) => (h.match(re) ?? [])[1] ?? "";
 
@@ -30,7 +30,7 @@ describe("sitemap and robots", () => {
   test("robots.txt allows the site, keeps crawlers out of the API, app and payment pages, and points at the sitemap", () => {
     const r = rd("robots.txt");
     expect(r).toMatch(/User-agent: \*\s+Allow: \//); expect(r).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
-    for (const p of ["/api/", "/ai/", "/pay.html", "/signin.html", "/z.html", "/zc.html"]) expect(r).toContain("Disallow: " + p);
+    for (const p of ["/api/", "/ai/", "/signin.html", "/z.html", "/zc.html"]) expect(r).toContain("Disallow: " + p);
     // only the rules for everyone (User-agent: *) count: the AI-crawler groups below them say "Disallow: /" on purpose (the public pages are allowed back to them by "Allow:" lines)
     const everyone = r.replace(/\r/g, "").split(/\n\s*\n/).filter((g) => /^User-agent: \*$/m.test(g)).join("\n");
     for (const f of INDEXABLE) expect(everyone).not.toMatch(new RegExp("Disallow: /" + (f === "index.html" ? "$" : f.replace(".", "\\.")), "m"));
@@ -38,7 +38,7 @@ describe("sitemap and robots", () => {
   test("a page that says noindex is never in the sitemap, and the owner page is not linked from any public page", () => {
     for (const f of NOINDEX) { let h = ""; try { h = rd(f); } catch { continue; } if (/name="robots" content="[^"]*noindex/.test(h)) expect(sm).not.toContain("/" + f); }
     expect(rd("owner-visits.html")).toMatch(/name="robots" content="noindex, nofollow"/);
-    for (const f of [...INDEXABLE, "signin.html", "pay.html"]) expect(rd(f)).not.toContain("owner-visits");
+    for (const f of [...INDEXABLE, "signin.html"]) expect(rd(f)).not.toContain("owner-visits");
     expect(readFileSync(new URL("../../../pages/build.mjs", import.meta.url), "utf8")).toContain('["/owner-visits", PLAINCSP, true]'); // served with X-Robots-Tag: noindex too
   });
 });

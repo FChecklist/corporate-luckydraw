@@ -135,7 +135,7 @@ describe("fix round 4 (audit A4): every consent record carries the version the b
         if (/recordConsent\(/.test(line) && !/export async function recordConsent/.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line) && !/^import /.test(line)) calls.push(f + ": " + line.trim());
       }
     }
-    expect(calls.length).toBe(10);
+    expect(calls.length).toBe(8);
     expect(calls.filter((l) => !/version: (b|pb)\?\.consent\?\.v|version: consentV/.test(l))).toEqual([]);
     const w = readFileSync(join(dir, "worker.ts"), "utf8");
     expect(w).toContain('createOrganizer(env, req, email, now, "start", true, b?.consent?.v)');

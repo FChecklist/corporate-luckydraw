@@ -334,7 +334,6 @@ describe("Help Desk with several parameter sets", () => {
     await hcall("POST", "/api/helpdesk/accept", { t: tokenOf(lastMail("boss@acme.com", /asks to prepare/), "helpdesk-accept"), consent: true }, org.h);
     const aiKey = (await j(await hcall("GET", "/api/helpdesk/me", undefined, { "x-partner": pk }))).clients[0].consoleUrl.match(/k=(cba_[0-9a-f]{48})/)[1] as string;
     const id = uid("HD"); await hcall("POST", "/api/z", { id, startRound: startIn(2 * DAY), callSeconds: 9, cap: 100 }, { "x-organizer": aiKey });
-    expect((await hcall("POST", "/api/checkout", { eid: id, org: "A", email: "a@b.co" }, { "x-organizer": aiKey })).status).toBeGreaterThanOrEqual(400);
     expect((await hcall("POST", "/api/org/host", { mobile: "9876500077" }, { "x-organizer": aiKey })).status).toBe(403);
     expect(inv.ok).toBe(true);
   });

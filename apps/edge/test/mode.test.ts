@@ -124,30 +124,6 @@ describe("e-mail in TEST mode goes only to the owner's allow-list", () => {
 
 describe("test payment path", () => {
   const body = (eid: string, extra: Record<string, unknown> = {}) => ({ pack: 100, email: "boss@acme.com", org: "Acme", country: "IN", eid, ...extra });
-  test("LIVE refuses the labelled test path, and the normal checkout is unchanged (not switched on here)", async () => {
-    const o = await organizer("boss@acme.com"); await call("POST", "/api/z", eng("PPP-1"), o.h);
-    const r = await call("POST", "/api/payments/test", body("PPP-1"), o.h); expect(r.status).toBe(403); expect((await j(r)).error).toMatch(/only available while the service is in test mode/);
-    expect((await call("POST", "/api/checkout", body("PPP-1"), o.h)).status).toBe(503);
-    expect(q("SELECT * FROM payment").length).toBe(0); expect(one("SELECT pack FROM engagement WHERE id='PPP-1'").pack).toBe(0);
-  });
-  test("TEST: the test path marks the draft paid and published without Razorpay, flagged is_test, with a TEST invoice outside the real number series", async () => {
-    await toTest();
-    const o = await organizer("boss@acme.com"); await call("POST", "/api/z", eng("PPP-2"), o.h);
-    const r = await call("POST", "/api/payments/test", body("PPP-2"), o.h); const b = await j(r); expect(r.status).toBe(200);
-    expect(b.mode).toBe("test"); expect(b.testPayment).toBe(true); expect(b.label).toMatch(/TEST payment/); expect(b.result.published).toBe(true);
-    expect(one("SELECT status, is_test, rzp_order_id FROM payment")).toEqual({ status: "paid", is_test: 1, rzp_order_id: null });
-    expect(one("SELECT pack FROM engagement WHERE id='PPP-2'").pack).toBe(100);
-    const inv = one("SELECT number, seq, data FROM invoice"); expect(inv.number).toMatch(/^TEST-/); expect(inv.seq).toBeLessThan(0); expect(JSON.parse(inv.data).draft).toBe(true);
-    // the normal checkout in TEST is the same labelled path (no Razorpay order is ever made while testing)
-    env.RAZORPAY_KEY_ID = "k"; env.RAZORPAY_KEY_SECRET = "s";
-    await call("POST", "/api/z", eng("PPP-3"), o.h); const c = await j(await call("POST", "/api/checkout", body("PPP-3"), o.h)); expect(c.mode).toBe("test"); expect(c.result.published).toBe(true);
-    expect(q("SELECT is_test FROM payment").map((r) => r.is_test)).toEqual([1, 1]);
-    // back in LIVE a real purchase takes number 1 of the real series
-    await toLive(); env.RAZORPAY_KEY_ID = undefined; env.RAZORPAY_KEY_SECRET = undefined; env.TEST_MODE = "1";
-    const live = await j(await call("POST", "/api/checkout", { pack: 100, email: "real@buyer.com", org: "Real Co", country: "IN" }));
-    expect(live.result.invoiceNumber).toMatch(/\/0*1$|-0*1$/); expect(one("SELECT is_test FROM payment WHERE email='real@buyer.com'").is_test).toBe(0);
-    expect(one("SELECT seq FROM invoice WHERE number=?", live.result.invoiceNumber).seq).toBe(1);
-  });
 });
 
 describe("flag propagation", () => {

@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.4",
+  "version": "1.7.5",
   "date": "2026-12-24",
-  "title": "The shared console bridge copied again at build 3 (invitation limits, hand-off checks, the pay gate); Host and Co-host invitations go with the game's personal data",
+  "title": "The game has no checkout of its own any more: the old pay routes and pages are removed; payment is only in the console",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

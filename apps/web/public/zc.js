@@ -9,7 +9,7 @@
   const ss = { get: (k) => (window.CTK ? window.CTK.get(k) : (() => { try { return sessionStorage.getItem(k); } catch (e) { return null; } })()), set: (k, v) => { if (window.CTK) window.CTK.set(k, v); else try { sessionStorage.setItem(k, v); } catch (e) { /* kept for this page only */ } } };
   const PRIVACY = "Participant details are deleted within 24 hours of the draw. The organizer's, hosts' and winners' details are kept for 365 days, and invoices as the law requires.";
   /* OWNER RULES v1.1 (20 Nov 2026): login is only at home, payment is only in the console. The old own-payment block stays in the file behind this flag (nothing is deleted). */
-  const HOME = "https://home.corporatetambola.com", CONSOLE = "https://console.corporatetambola.com", OWN_PAY = false;
+  const HOME = "https://home.corporatetambola.com", CONSOLE = "https://console.corporatetambola.com";
   window.ZFLOW_GAME = Object.assign(window.ZFLOW_GAME || {}, { game: "luckydraw", payGame: "luckydraw", consoleOrigin: CONSOLE }); // the descriptor the console's shared pay step reads: which game this is and where the console lives
   /* The owner's invite text, word for word. */
   const INVITE = { h: "Invite people with just an ID", p1: "No names or personal details are needed.", p2: "Just upload or paste the IDs of the people you want to invite: employee ID, associate ID, vendor ID or customer ID, whichever you use.", p3: "Your invitee opens the game link and enters their ID. If it is on your list, they join and play. If it is not, you get a request to approve or decline.", p4: "The list and all IDs are deleted within 24 hours after the game ends." };
@@ -356,16 +356,11 @@
     await api("POST", `/api/z/${eid}/drawset`, { winners, prizes, mode: f.mode });
   }
 
-  /* The old own-payment block (kept, not deleted, behind OWN_PAY = false). The organizer pays in the console. */
-  function ownPayBlock(s) {
-    return `<div class="zc-alert"><h3>Pay before the draw</h3><p>The draw does not happen until it is paid for.</p><a class="zc-btn" href="${esc(s.payUrl || "/pay.html?e=" + eid)}" style="min-height:48px">Pay now</a> <button class="zc-btn zc-btn-s" id="copypay" style="min-height:44px">Copy payment link</button>${S.payUrl ? `<p class="zc-small">Send this link to whoever pays: <code style="word-break:break-all">${esc(S.payUrl)}</code></p>` : ""}</div>`;
-  }
-
   /* ---------------- game day ---------------- */
   function dayView() {
     const s = S.sum, d = s.draw || {}, origin = location.origin, link = `${origin}/z.html?e=${eid}`;
     let h = `<div class="zc-block"><h3>${esc(s.name || s.id)}</h3><p>${esc(s.participants)} registered${s.limit ? " of " + Number(s.limit).toLocaleString("en-IN") : ""}. ${d.drawn ? "The draw is done." : d.closed ? "Registration is closed." : "Registration is open."}</p><p class="zc-small">Start time: ${esc(fmt(s.startMs))} · ${d.mode === "manual" ? "you start the game: you or a Host press Start" : "the game starts by itself"}</p></div>`;
-    if (s.status && /NOT PAID|payment due/.test(s.status)) h += OWN_PAY ? ownPayBlock(s) : `<div class="zc-alert"><h3>Pay in your console</h3><p>The game starts only after you have paid. Open your console to pay for this game.</p><a class="zc-btn" href="${CONSOLE}/" style="min-height:48px">Pay in your console</a></div>`;
+    if (s.status && /NOT PAID|payment due/.test(s.status)) h += `<div class="zc-alert"><h3>Pay in your console</h3><p>The game starts only after you have paid. Open your console to pay for this game.</p><a class="zc-btn" href="${CONSOLE}/" style="min-height:48px">Pay in your console</a></div>`;
     h += `<div class="zc-block"><h3>Share this link</h3><p><code style="word-break:break-all">${esc(link)}</code></p><button class="zc-btn zc-btn-s" id="copy" style="min-height:44px">Copy link</button>${d.drawn ? "" : `<p class="zc-small">Your invitees open this link and enter their ID.</p>`}</div>`;
     if (s.whoCanJoin === "list" && S.pp && canSeeList()) h += `<div class="zc-block"><h3>Your ID list</h3><p class="zc-small">${INVITE.p3}</p>${peopleBlock()}<p class="zc-small">${INVITE.p4}</p></div>`;
     if (canRun() && !d.drawn) {
@@ -439,11 +434,6 @@
     });
     on("addhost", async () => { try { const r = await api("POST", "/api/org/host", { label: $("f-hn").value.trim() || "Host", email: $("f-he").value.trim() }); S.hostLink = r.link || ""; S.note = "Host added. Send them their link."; } catch (e) { S.err = e.message; } paint(); });
     on("addcohost", async () => { try { const r = await api("POST", "/api/org/cohost", { label: $("f-cn").value.trim(), phone: $("f-cp").value.trim(), e: eid }); S.coLink = r.link || ""; S.note = "Co-host added. Send them their link."; } catch (e) { S.err = e.message; } paint(); });
-    on("copypay", async () => {
-      try { const r = await api("POST", `/api/z/${eid}/paylink`, {}); S.payUrl = r.url || ""; S.note = "Payment link made. It works for 7 days."; if (window.CBFunnel) CBFunnel.report("payment_link_copied"); try { await navigator.clipboard.writeText(S.payUrl); S.note = "Payment link copied. It works for 7 days."; } catch (e) { S.note = "Payment link made. Select it below and copy it."; } }
-      catch (e) { S.err = e.message || "A payment link could not be made. Please try again."; }
-      paint();
-    });
     on("copy", async () => { try { await navigator.clipboard.writeText(`${location.origin}/z.html?e=${eid}`); S.note = "Link copied."; } catch (e) { S.note = "Select the link and copy it."; } paint(); });
     on("drawnow", async () => { if (!confirm("Start the game now? The list of entries closes and the winners are picked in a few seconds.")) return; try { const r = await api("POST", `/api/z/${eid}/drawnow`, {}); S.note = r && r.pending ? "The game has started. The list of entries is closed. The winners appear in a few seconds." : "The game has started and the draw is done."; try { window.CBReact && window.CBReact.react("ta_da"); } catch (e) { /* optional */ } await load(); for (let i = 0; i < 20 && S.sum && S.sum.drawing && !S.sum.drawn; i++) { await new Promise((ok) => setTimeout(ok, 3000)); await load(); paint(); } if (S.sum && S.sum.drawn) S.note = "The draw is done."; } catch (e) { S.err = e.message; } paint(); });
     on("hkok", async () => { try { const r = await TBControl.hostApprove(eid, { token: secret, base: BASE, prefix: "/api/z" }, S.hkKey); if (!r.ok) throw new Error(r.reason); S.hkKey = ""; S.note = "Host key approved."; } catch (e) { S.err = e.message; } paint(); });

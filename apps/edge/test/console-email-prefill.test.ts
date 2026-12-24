@@ -11,9 +11,7 @@ import { handle } from "./with-terms";
 import { makeD1 } from "./d1-sqlite";
 import { makeKeyPair, signAssertion, type Payload } from "../src/console-bridge/assertion";
 import { teamEmails } from "../src/credit";
-import { gameSummary } from "../src/paysummary";
 import { sealText } from "../src/pii";
-import { maskEmail } from "../src/hostsetup";
 
 const T = Date.UTC(2026, 11, 23, 10, 0, 0), ORIGIN = "https://luckydraw.test", EMAIL = "od6@demo-test.invalid", TYPED = "typed-at-publish@demo-test.invalid";
 const roundAt = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
@@ -67,14 +65,12 @@ describe("OD-6: the e-mail from the console sign-in (prefill only)", () => {
     expect((await call("GET", "/api/whoami", undefined, s2.j.organizer.key)).j.email).toBe(EMAIL);
   });
 
-  test("mails and the pay link do not use it: before publish no address is known to them; after publish the address typed at publish wins", async () => {
+  test("mails do not use it: before publish no address is known to them; after publish the address typed at publish wins", async () => {
     const s = await session(EMAIL), org = (await orgOf(EMAIL))!;
     expect(org).toBeTruthy();
     expect((await teamEmails(env, org, null)).organizer).toBeNull(); // credit and result mails: nothing before publish, as before 1.7.0 (so no reminder mail for an unpublished draft either)
     await publishedDraft(s.j.organizer.key, "OD6-MAIL", TYPED);
     expect((await teamEmails(env, org, "OD6-MAIL")).organizer).toBe(TYPED); // the result and credit mails go to the typed address
-    expect((await gameSummary(env, "OD6-MAIL"))!.organizer.email).toBe(maskEmail(TYPED)); // the pay link shows the typed address (masked), not the console one
-    expect(maskEmail(TYPED)).not.toBe(maskEmail(EMAIL));
   });
 });
 

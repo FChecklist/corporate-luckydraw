@@ -146,16 +146,14 @@ describe("no page of this game has a login, a payment or a chat of its own (owne
     const site = pub("site.js");
     expect(site).toMatch(/const CONSOLE_ONLY = true, HOME = "https:\/\/home\.corporatetambola\.com\/", CONSOLE = "https:\/\/console\.corporatetambola\.com\/"/);
     expect(site).toMatch(/function openLogin\(email\) \{\n\s+if \(CONSOLE_ONLY\) \{ location\.href = HOME; return; \}/);
-    // 1.6.2: openCheckout's FIRST statement always sends to the console (CONSOLE_ONLY is the constant true, asserted above), so the own-checkout lines after it can never run
-    expect(site).toMatch(/function openCheckout\(pack\) \{\n\s+if \(CONSOLE_ONLY \|\| PAYVIA !== false\) \{ location\.href = TB\.consolePayUrl\(CONSOLE, S\.cur\); return; \}/);
+    expect(site).toMatch(/function openCheckout\(\) \{ location\.href = TB\.consolePayUrl\(CONSOLE, S\.cur\); \}/);
   });
-  test("only the three old pay pages load the payment provider, and no page has a password box or a chat widget", () => {
-    const withProvider = files.filter((f) => /\.(html|js)$/.test(f) && /checkout\.razorpay\.com/.test(pub(f))); // common.js holds the old payment loader: it runs only from the old pay pages (answered with a 302 to the console behind PAY_VIA_CONSOLE) and from the gated checkout
-    expect(withProvider.sort()).toEqual([...withProvider].filter((f) => /^(pay|paylink|paytest)\.(html|js)$|^common\.js$/.test(f)).sort());
+  test("no page or script loads a payment provider, and no page has a password box or a chat widget", () => {
+    expect(files.filter((f) => /\.(html|js)$/.test(f) && /checkout\.razorpay\.com/.test(pub(f)))).toEqual([]);
     for (const f of files.filter((x) => /\.html$/.test(x))) { const h = pub(f); expect([f, !/^owner-/.test(f) && /type="password"/.test(h)]).toEqual([f, false]); /* the owner-only desk pages (owner-*.html) ask for the platform key: they are for the owner, not a login for organizers or players */ expect([f, /(intercom|crisp\.chat|tawk\.to|drift\.com|livechat|chatbot widget|moneypennychat)/i.test(h)]).toEqual([f, false]); }
   });
   test("the console page is the only place that says where to sign in and where to pay", () => {
-    const z = pub("zc.js"); expect(z).toContain('const HOME = "https://home.corporatetambola.com", CONSOLE = "https://console.corporatetambola.com", OWN_PAY = false;');
+    const z = pub("zc.js"); expect(z).toContain('const HOME = "https://home.corporatetambola.com", CONSOLE = "https://console.corporatetambola.com";');
   });
 });
 

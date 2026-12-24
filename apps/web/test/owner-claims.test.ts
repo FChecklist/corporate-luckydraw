@@ -70,7 +70,7 @@ describe("2: billing data has one sentence", () => {
     expect(bad).toEqual([]);
   });
   test("the pages, the trust facts, the report and the invoice carry the sentence", () => {
-    for (const f of ["terms.html", "trust.html", "paytest.js"]) expect([f, plain(read(join(PUB, f))).includes(BILLING_LINE)]).toEqual([f, true]);
+    for (const f of ["terms.html", "trust.html"]) expect([f, plain(read(join(PUB, f))).includes(BILLING_LINE)]).toEqual([f, true]);
     expect(read(join(EDGE, "ai-facts.ts"))).toContain(BILLING_LINE);
     expect(read(join(EDGE, "report-layout.ts"))).toContain(BILLING_LINE);
     expect(read(join(ROOT, "packages/billing/src/index.ts"))).toContain(BILLING_LINE);
@@ -87,8 +87,8 @@ describe("3: one privacy-law line", () => {
     expect(STRONG.test("Games are designed to follow US privacy laws, the EU GDPR and India's DPDP.")).toBe(false);
   });
   test("no page, script or text source claims compliance", () => { expect(hits(everything(), STRONG, /(^|\/)(consent-text\.json|ai-facts\.ts)$/)).toEqual([]); });
-  test("the home page, brochure, rules page, trust page, llms.txt, the payment-page note, the report and the facts use the one line", () => {
-    for (const f of ["index.html", "brochure.html", "trust.html", "llms.txt", "common.js", "site.js", "terms.html"]) expect([f, plain(read(join(PUB, f))).replace(/"/g, "").includes(PRIVACY_LINE)]).toEqual([f, true]);
+  test("the home page, brochure, rules page, trust page, llms.txt, the report and the facts use the one line", () => {
+    for (const f of ["index.html", "brochure.html", "trust.html", "llms.txt", "terms.html"]) expect([f, plain(read(join(PUB, f))).replace(/"/g, "").includes(PRIVACY_LINE)]).toEqual([f, true]);
     for (const f of ["ai-facts.ts", "trust-page.ts", "report-layout.ts"]) expect([f, plain(read(join(EDGE, f))).replace(/"/g, "").includes(PRIVACY_LINE)]).toEqual([f, true]);
   });
   test("the older, longer wording is gone", () => {

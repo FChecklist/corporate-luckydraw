@@ -44,37 +44,6 @@ describe("checkout", () => {
     expect(s.legalEntity).toMatch(/IT Services by Rajat Agarwal/i);
     expect(Array.isArray(s.missingCompanyDetails)).toBe(true);
   });
-  test("without keys and without test mode nothing can be bought", async () => {
-    env.RAZORPAY_KEY_ID = undefined; env.RAZORPAY_KEY_SECRET = undefined;
-    expect((await buy()).status).toBe(503);
-  });
-  test("the minimum to pay is a name and an e-mail: organisation, mobile, country and GSTIN are optional; the buyer's details are handed to Razorpay's window", async () => {
-    const r = await buy({ org: undefined, name: "Asha Rao", country: undefined, taxId: undefined, phone: "98765 43210", phoneCode: "91" });
-    expect(r.status).toBe(200); const j = (await r.json()) as any;
-    expect(j.razorpay.prefill).toEqual({ email: "Boss@Acme.com", name: "Asha Rao", contact: "+919876543210" });
-    const bare = await buy({ org: undefined, name: "Asha Rao", phone: undefined, phoneCode: undefined }); expect(bare.status).toBe(200);
-    expect(((await bare.json()) as any).razorpay.prefill).toEqual({ email: "Boss@Acme.com", name: "Asha Rao" });
-    expect((await buy({ org: undefined, name: "A" })).status).toBe(400); expect((await buy({ org: undefined, name: "" })).status).toBe(400); expect((await buy({ org: undefined })).status).toBe(400);
-    expect((await buy({ name: "Asha Rao", taxId: "BAD" })).status).toBe(400); // a GSTIN is optional, a wrong one is still refused
-  });
-  test("bad packs, bad e-mails, missing names and oversize bodies are refused before anything is created", async () => {
-    for (const o of [{ pack: 123 }, { pack: "x" }, { email: "nope" }, { email: "" }, { org: "" }, { org: "A" }]) expect((await buy(o)).status).toBe(400);
-    expect((await call("POST", "/api/checkout", "x".repeat(9000))).status).toBe(400);
-    expect(rz.orders.length).toBe(0);
-    expect(raw.query("SELECT COUNT(*) c FROM payment").get()).toEqual({ c: 0 });
-  });
-  test("dollar payments are refused until international is switched on", async () => {
-    expect((await buy({ currency: "USD" })).status).toBe(400);
-    env.RAZORPAY_INTERNATIONAL = "1";
-    expect((await buy({ currency: "USD" })).status).toBe(200);
-    expect(rz.orders[0].currency).toBe("USD");
-  });
-  test("Razorpay refusing the order is reported without leaving a payment behind", async () => {
-    (globalThis as any).fetch = async () => new Response(JSON.stringify({ error: { description: "Authentication failed" } }), { status: 401 });
-    const r = await buy();
-    expect(r.status).toBe(502);
-    expect(raw.query("SELECT COUNT(*) c FROM payment").get()).toEqual({ c: 0 });
-  });
 });
 
 describe("verify (the buyer's browser says it paid)", () => {
@@ -103,30 +72,6 @@ describe("verify (the buyer's browser says it paid)", () => {
     expect(raw.query("SELECT COUNT(*) c FROM outbox WHERE to_addr<>?").get(OWNER_NOTIFY_EMAIL)).toEqual({ c: 1 }); // the buyer's one mail; the owner's own note (E9) is counted in owner-mail.test.ts
     expect(raw.query("SELECT COUNT(*) c FROM outbox WHERE to_addr=?").get(OWNER_NOTIFY_EMAIL)).toEqual({ c: 1 }); // and paying again sent no second note
   });
-  test("a wrong signature is refused and nothing is granted", async () => {
-    rz.payments.pay_1 = { id: "pay_1", order_id: orderId, status: "captured", amount: 469900 };
-    const r = await call("POST", "/api/payments/verify", { paymentId, razorpay_order_id: orderId, razorpay_payment_id: "pay_1", razorpay_signature: "deadbeef" });
-    expect(r.status).toBe(400);
-    expect(raw.query("SELECT COUNT(*) c FROM entitlement").get()).toEqual({ c: 0 });
-  });
-  test("a valid signature for the wrong amount, wrong order, failed or unknown payment grants nothing", async () => {
-    expect((await complete(paymentId, orderId, "pay_2", "captured", 100)).status).toBe(400);
-    rz.orders.push({ id: "order_other", amount: 469900, currency: "INR" });
-    expect((await complete(paymentId, "order_other", "pay_3")).status).toBe(404);
-    expect((await complete(paymentId, orderId, "pay_4", "failed")).status).toBe(402);
-    const r = await call("POST", "/api/payments/verify", { paymentId, razorpay_order_id: orderId, razorpay_payment_id: "pay_ghost", razorpay_signature: hmac("sek", `${orderId}|pay_ghost`) });
-    expect(r.status).toBe(400);
-    expect(raw.query("SELECT COUNT(*) c FROM entitlement").get()).toEqual({ c: 0 });
-  });
-  test("an authorized payment is captured for exactly the order amount, then fulfilled", async () => {
-    const r = await complete(paymentId, orderId, "pay_5", "authorized");
-    expect(r.status).toBe(200);
-    expect(rz.captured).toEqual(["pay_5"]);
-  });
-  test("someone else's payment id cannot be used to claim this order", async () => {
-    const r = await call("POST", "/api/payments/verify", { paymentId: "pay_nonexistent", razorpay_order_id: orderId, razorpay_payment_id: "p", razorpay_signature: "s" });
-    expect(r.status).toBe(404);
-  });
 });
 
 describe("webhook (the buyer closed the tab)", () => {
@@ -139,6 +84,11 @@ describe("webhook (the buyer closed the tab)", () => {
     expect((await hook(captured())).status).toBe(200);
     expect(raw.query("SELECT COUNT(*) c FROM entitlement").get()).toEqual({ c: 1 });
     expect(raw.query("SELECT COUNT(*) c FROM invoice").get()).toEqual({ c: 1 });
+  });
+  test("the write budget protects a fulfilment: a busy day says so and takes no half-step", async () => {
+    env.DAILY_WRITE_BUDGET = "3";
+    expect((await hook(captured())).status).toBe(503);
+    expect(raw.query("SELECT COUNT(*) c FROM entitlement").get()).toEqual({ c: 0 });
   });
   test("a wrong signature, a missing secret and a garbage body are all refused", async () => {
     expect((await hook(captured(), "wrong")).status).toBe(400);
@@ -163,13 +113,6 @@ describe("webhook (the buyer closed the tab)", () => {
     const led = raw.query("SELECT * FROM payment_ledger WHERE payment_id=?").get(paymentId) as any;
     expect(led).toMatchObject({ product: "corporate_luckydraw", product_name: "Corporate Lucky Draw", product_type: "game_pack", product_ref: "pack_500", status: "paid", webhooks_received: 2 });
     expect(led.site).toBeTruthy(); expect(led.payer_email).toContain("@");
-  });
-  test("the browser verify arriving after the webhook returns the same result without a second grant", async () => {
-    await hook(captured());
-    rz.payments.pay_w1 = { id: "pay_w1", order_id: orderId, status: "captured", amount: 469900 };
-    const r = await call("POST", "/api/payments/verify", { paymentId, razorpay_order_id: orderId, razorpay_payment_id: "pay_w1", razorpay_signature: hmac("sek", `${orderId}|pay_w1`) });
-    expect(r.status).toBe(200);
-    expect(raw.query("SELECT COUNT(*) c FROM entitlement").get()).toEqual({ c: 1 });
   });
 });
 
@@ -254,12 +197,6 @@ describe("test mode (local only)", () => {
     expect(r.mode).toBe("test");
     expect(r.result.organizerKey).toMatch(/^cbk_/);
     expect(rz.orders).toHaveLength(0);
-  });
-  test("the write budget protects a fulfilment: a busy day says so and takes no half-step", async () => {
-    env.DAILY_WRITE_BUDGET = "3";
-    const r = await buy();
-    expect(r.status).toBe(503);
-    expect(raw.query("SELECT COUNT(*) c FROM entitlement").get()).toEqual({ c: 0 });
   });
 });
 
@@ -390,27 +327,9 @@ describe("e-mail through Resend (organizers only)", () => {
 describe("paying to publish a draft", () => {
   const start = async (email: string, ip: string) => ((await (await call("POST", "/api/start", { email }, { "cf-connecting-ip": ip })).json()) as any).token as string;
   const pay = (key: string, eid: string, extra: Record<string, unknown> = {}) => call("POST", "/api/checkout", { eid, org: "Acme Ltd", email: "boss@acme.com", country: "IN", taxId: "", currency: "INR", ...extra }, { "x-organizer": key });
-  test("nobody can pay for, or publish, someone else's draft; a published one is not paid for twice", async () => {
-    const a = await start("a@acme.com", "1.1.1.1"), b = await start("b@other.com", "2.2.2.2");
-    await call("POST", "/api/z", { id: "PAYD-2", startRound: FAR_START, callSeconds: 9, cap: 100 }, { "x-organizer": a });
-    expect((await pay(b, "PAYD-2")).status).toBe(404);
-    expect((await pay("cbk_bogus", "PAYD-2")).status).toBe(403);
-    const c = await (await pay(a, "PAYD-2")).json() as any; await complete(c.paymentId, c.razorpay.orderId, "pay_2");
-    expect((await pay(a, "PAYD-2")).status).toBe(409);
-  });
-  test("a draft that is too big for any pack needs a custom arrangement", async () => {
-    const key = await start("big@acme.com", "3.3.3.3");
-    await call("POST", "/api/z", { id: "PAYD-3", startRound: FAR_START, callSeconds: 9, cap: 100000 }, { "x-organizer": key });
-    expect((await pay(key, "PAYD-3")).status).toBe(400);
-  });
 });
 
 describe("invoice carries Razorpay's own record (owner list 2026-10-10)", () => {
-  test("INR checkout opens UPI first; USD checkout does not force it", async () => {
-    const a = (await (await buy()).json()) as any; expect(a.razorpay.config.display.sequence[0]).toBe("block.upi"); expect(a.razorpay.config.display.blocks.upi.instruments).toEqual([{ method: "upi" }]);
-    env.RAZORPAY_INTERNATIONAL = "1";
-    const u = (await (await buy({ currency: "USD", country: "US" })).json()) as any; expect(u.razorpay.currency).toBe("USD"); expect(u.razorpay.config).toBeUndefined();
-  });
   test("after a UPI payment the invoice shows method, masked UPI id, bank reference, IST time, payer and Razorpay ids, plus page 2 terms", async () => {
     const r = (await (await buy({ name: "Asha Rao", phone: "98765 43210", phoneCode: "91" })).json()) as any;
     rz.payments["pay_U1"] = { id: "pay_U1", order_id: r.razorpay.orderId, status: "captured", amount: r.razorpay.amount, currency: "INR", method: "upi", vpa: "asha.rao@okicici", created_at: Math.floor(T / 1000), email: "Boss@Acme.com", contact: "+919876543210", acquirer_data: { rrn: "111122223333" } };
@@ -422,125 +341,3 @@ describe("invoice carries Razorpay's own record (owner list 2026-10-10)", () => 
   });
 });
 
-describe("Payment Testing page (Rs 1 / US$ 1, buys nothing)", () => {
-  const start = (o: Record<string, unknown> = {}) => call("POST", "/api/payments/paytest", { name: "Asha Rao", email: "asha@acme.in", country: "IN", ...o }, { "x-organizer": "plat" });
-  const payIt = async (r: any, payId = "pay_T1") => {
-    rz.payments[payId] = { id: payId, order_id: r.razorpay.orderId, status: "captured", amount: r.razorpay.amount, currency: r.razorpay.currency, method: "upi", vpa: "asha@okicici", created_at: Math.floor(T / 1000) };
-    return call("POST", "/api/payments/verify", { paymentId: r.paymentId, razorpay_order_id: r.razorpay.orderId, razorpay_payment_id: payId, razorpay_signature: hmac("sek", `${r.razorpay.orderId}|${payId}`) });
-  };
-  test("India pays Rs 1 with UPI first; the order is for exactly 100 paise", async () => {
-    const r = (await (await start()).json()) as any;
-    expect(r.razorpay.amount).toBe(100); expect(r.razorpay.currency).toBe("INR"); expect(r.razorpay.config.display.sequence[0]).toBe("block.upi"); expect(rz.orders[0].amount).toBe(100);
-  });
-  test("an optional test reference (free text, never looked up) travels in the order notes and is printed on the receipt as the Game ID of a payment test", async () => {
-    const r = (await (await start({ gameId: "  MY-TEST 01<b>  " })).json()) as any;
-    expect(rz.orders[0].notes.test_ref).toBe("MY-TEST 01b"); // cleaned: letters, digits, space, dash, underscore, dot only
-    const v = (await (await payIt(r)).json()) as any; expect(v.ok).toBe(true);
-    const html = await (await call("GET", v.invoiceUrl)).text(); expect(html).toContain("Game ID"); expect(html).toContain("MY-TEST 01b"); expect(html).toContain("payment test");
-    const none = (await (await start()).json()) as any; expect(none.razorpay.amount).toBe(100); expect(rz.orders[1].notes.test_ref).toBeUndefined(); // empty: as before
-  });
-  test("abroad pays US$ 1, only once international is on", async () => {
-    expect((await start({ country: "US" })).status).toBe(400);
-    env.RAZORPAY_INTERNATIONAL = "1";
-    const r = (await (await start({ country: "US" })).json()) as any; expect(r.razorpay.currency).toBe("USD"); expect(r.razorpay.amount).toBe(100);
-  });
-  test("a paid test gives a PAYTEST receipt and buys nothing: no entitlement, no credit, no real invoice number used", async () => {
-    const r = (await (await start()).json()) as any; const v = (await (await payIt(r)).json()) as any;
-    expect(v.ok).toBe(true); expect(v.paytest).toBe(true); expect(v.invoiceNumber).toMatch(/^PAYTEST-\d{4}-\d{2}-1$/);
-    expect(raw.query("SELECT COUNT(*) c FROM entitlement").get()).toEqual({ c: 0 });
-    expect(raw.query("SELECT COUNT(*) c FROM invoice WHERE seq>0").get()).toEqual({ c: 0 });
-    expect(raw.query("SELECT is_test FROM payment").get()).toEqual({ is_test: 1 });
-    const html = await (await call("GET", v.invoiceUrl)).text(); for (const x of ["payment test", "Razorpay: UPI", "Terms and conditions", "No game, pack or credit was bought"]) expect(html).toContain(x);
-    const st = await call("GET", `/api/payments/paytest/${r.paymentId}`); expect(((await st.json()) as any).ok).toBe(true);
-  });
-  test("the invoice shows on the done screen: inline markup, a real PDF, and e-mail it to any address (5 at most)", async () => {
-    const r = (await (await start()).json()) as any; const v = (await (await payIt(r)).json()) as any;
-    const frag = await call("GET", `${v.invoiceUrl}.fragment`); expect(frag.status).toBe(200);
-    const fh = await frag.text(); expect(fh).toContain("<style>"); expect(fh).toContain("payment test"); expect(fh).not.toContain("<html"); expect(fh).not.toContain("<!doctype");
-    const pdf = await call("GET", `${v.invoiceUrl}.pdf`); expect(pdf.status).toBe(200); expect(pdf.headers.get("content-type")).toBe("application/pdf"); expect(pdf.headers.get("content-disposition")).toContain(v.invoiceNumber);
-    const bytes = new Uint8Array(await pdf.arrayBuffer()); expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-"); expect(bytes.length).toBeGreaterThan(900);
-    expect((await call("POST", `${v.invoiceUrl}/email`, { to: "nope" })).status).toBe(400);
-    for (let i = 0; i < 5; i++) expect((await call("POST", `${v.invoiceUrl}/email`, { to: "friend@acme.in" })).status).toBe(200);
-    expect((await call("POST", `${v.invoiceUrl}/email`, { to: "friend@acme.in" })).status).toBe(429);
-    expect(raw.query("SELECT COUNT(*) c FROM outbox WHERE to_addr='friend@acme.in' AND body LIKE '%.pdf%'").get()).toEqual({ c: 5 });
-    expect((await call("GET", "/api/invoice/inv_00000000000000000000000000000000.pdf")).status).toBe(404);
-  });
-  test("testing again and again works, each with its own receipt; the webhook finishes a test too", async () => {
-    const a = (await (await start()).json()) as any; await payIt(a, "pay_A");
-    const b = (await (await start()).json()) as any;
-    rz.payments["pay_B"] = { id: "pay_B", order_id: b.razorpay.orderId, status: "captured", amount: 100, currency: "INR", method: "card", card: { network: "Visa", type: "debit", last4: "4242" } };
-    const body = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_B", order_id: b.razorpay.orderId, amount: 100 } } } });
-    expect((await call("POST", "/api/payments/webhook", body, { "x-razorpay-signature": hmac("whsec", body) })).status).toBe(200);
-    expect(raw.query("SELECT COUNT(*) c FROM invoice WHERE number LIKE 'PAYTEST-%'").get()).toEqual({ c: 2 });
-    expect(raw.query("SELECT COUNT(*) c FROM entitlement").get()).toEqual({ c: 0 });
-  });
-  test("bad input is refused before any order is created", async () => {
-    for (const o of [{ email: "nope" }, { name: "A" }]) expect((await start(o)).status).toBe(400);
-    expect(rz.orders.length).toBe(0);
-    expect((await call("GET", "/api/payments/paytest/pay_0000000000000000")).status).toBe(404);
-  });
-});
-
-describe("central payments (every order opens through IT Services by Rajat Agarwal)", () => {
-  let central: { orders: any[]; verifies: any[]; up: boolean };
-  beforeEach(() => {
-    central = { orders: [], verifies: [], up: true };
-    env.PAY_SERVICE_KEY = "psk_test"; env.PAY_SERVICE_URL = "https://central.test";
-    const inner = (globalThis as any).fetch;
-    (globalThis as any).fetch = async (url: string, init?: any) => {
-      const u = String(url);
-      if (u === "https://central.test/api/pay/order") {
-        if (!central.up) throw new Error("down");
-        const b = JSON.parse(init.body); central.orders.push({ key: init.headers["x-site-key"], ...b });
-        const o = { id: "order_c" + central.orders.length, amount: b.amount_minor, currency: b.currency, receipt: b.payment_ref, status: "created" }; rz.orders.push(o);
-        return new Response(JSON.stringify({ ok: true, orderId: o.id, keyId: "rzp_test_x" }), { status: 200 });
-      }
-      if (u === "https://central.test/api/pay/verify") { central.verifies.push({ key: init.headers["x-site-key"], ...JSON.parse(init.body) }); return new Response("{}", { status: 200 }); }
-      return inner(url, init);
-    };
-  });
-  test("a sale is opened centrally with the ledger path: this website / sales / the pack as the plan", async () => {
-    const r = await (await buy()).json() as any;
-    expect(r.razorpay.orderId).toBe("order_c1");
-    expect(central.orders).toHaveLength(1);
-    expect(central.orders[0]).toMatchObject({ key: "psk_test", site: "corporate-luckydraw.pages.dev", product: "corporate_luckydraw", plan: "luckydraw_pack_500", extra_notes: { site: "corporate-luckydraw.pages.dev", stream: "sales", plan: "luckydraw_pack_500" }, amount_minor: 469900, currency: "INR" });
-    expect(central.orders[0].payment_ref).toMatch(/^pay_[0-9a-f]{16}$/);
-  });
-  test("the payment test is the payment_test plan", async () => {
-    const r = await call("POST", "/api/payments/paytest", { email: "a@b.co", name: "Asha Rao", country: "IN" }, { "x-organizer": "plat" });
-    expect(r.status).toBe(200);
-    expect(central.orders[0]).toMatchObject({ plan: "payment_test", amount_minor: 100 });
-  });
-  test("a verified payment is reported to the central ledger", async () => {
-    const r = await (await buy()).json() as any;
-    const done = await complete(r.paymentId, r.razorpay.orderId);
-    expect(done.status).toBe(200);
-    expect(central.verifies).toHaveLength(1);
-    expect(central.verifies[0]).toMatchObject({ key: "psk_test", site: "corporate-luckydraw.pages.dev", razorpay_order_id: "order_c1", razorpay_payment_id: "pay_1" });
-  });
-  test("if the central service is down the sale still works, opened directly with Razorpay", async () => {
-    central.up = false;
-    const r = await buy(); expect(r.status).toBe(200);
-    expect(central.orders).toHaveLength(0);
-    expect(rz.orders).toHaveLength(1);
-  });
-  test("without PAY_SERVICE_KEY nothing goes to the central service", async () => {
-    env.PAY_SERVICE_KEY = undefined;
-    expect((await buy()).status).toBe(200);
-    expect(central.orders).toHaveLength(0);
-  });
-});
-
-describe("Payment Testing is open to everybody (owner order 2 Nov 2026: no owner key)", () => {
-  const body = { name: "Asha Rao", email: "asha@acme.in", country: "IN" };
-  test("without any key, with a wrong key, or with an organizer key it opens a Rs 1 order (the key is not looked at)", async () => {
-    for (const h of [{}, { "x-organizer": "nope" }, { "x-organizer": "" }] as Record<string, string>[]) { const r = await call("POST", "/api/payments/paytest", body, h); expect(r.status).toBe(200); expect(((await r.json()) as any).razorpay.amount).toBe(100); }
-    expect(raw.query("SELECT COUNT(*) c FROM payment WHERE product_type='payment_test'").get()).toEqual({ c: 3 });
-  });
-  test("with the owner key it opens a Rs 1 order whose id starts with LDR-", async () => {
-    const r = await call("POST", "/api/payments/paytest", body, { "x-organizer": "plat" });
-    expect(r.status).toBe(200);
-    const j = (await r.json()) as any; expect(j.razorpay.amount).toBe(100);
-    expect((raw.query("SELECT txn_id FROM payment WHERE id=?").get(j.paymentId) as any).txn_id).toBe(`LDR-${j.paymentId}`);
-  });
-});
