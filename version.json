@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.3",
+  "version": "1.7.4",
   "date": "2026-12-24",
-  "title": "Every network-address counter auto-deleted after 2 days, the retention table matches the code, the consent record written as it is (no tick box)",
+  "title": "The shared console bridge copied again at build 3 (invitation limits, hand-off checks, the pay gate); Host and Co-host invitations go with the game's personal data",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

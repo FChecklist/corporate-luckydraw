@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.7.4",
+    "date": "2026-12-24",
+    "commit": "unverified",
+    "title": "The shared console bridge is copied again at build 3: limits on Host and Co-host invitations, checks on the console hand-off and the pay gate (owner decision D-23, answer A)",
+    "changes": [
+      "The console bridge is the console's own build 3, copied without a change: invitations from the console have daily and per-game limits, and an address with hidden characters is refused",
+      "A hand-off link from the console is made only for a key the console made, and a game that is over opens only its results page for its Organizer",
+      "The console pay routes answer only when the pay switch is on; the switch itself is not changed",
+      "Host and Co-host invitations made through the console are deleted with the game's other personal data; nothing on the pages, prices or payment is changed"
+    ]
+  },
+  {
     "version": "1.7.3",
     "date": "2026-12-24",
     "commit": "unverified",
