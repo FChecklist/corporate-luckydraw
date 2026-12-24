@@ -23,6 +23,8 @@ import { layoutReport, layoutPeoplePart, istDate, istFull, emptyAgg, type Agg, t
 import { purgeOutbox, retryOutbox, sendReportMail, type PayEnv } from "./pay";
 import { eraseCohostsSql, mailDataDeleted, mailErasureHeadsUp } from "./cancel";
 import { creditTick } from "./credit";
+import { eraseRoles } from "./console-bridge/bridge";
+import { consoleAdapter } from "./console-adapter";
 import type { D1, Env } from "./worker";
 
 export const GENESIS = 1692803367;
@@ -148,6 +150,10 @@ export async function acceptOver(env: Env, e: any, eid: string, b: any, now: num
 // ------------------------------------------------------------------------------------------------ deletion
 /** Deletes every participant's name, number, seat, invite record, card link and working copy of the report, and crypto-shreds the participants' personal part of the audit log (unless the owner set a legal hold). The winners record, the prize hand-over record, the organizer's details and the engagement itself stay. */
 export async function erasePersonal(env: Env, eid: string, now: number, by: string): Promise<void> {
+  // WO-32 (24 Dec 2026, D-23, REG-S1019): the console's Host and Co-host invitations of this game (bridge table game_role, each row holds a sealed e-mail address)
+  // go with the game's personal data: eraseRoles stops their keys and deletes the role rows, the unopened hand-off links and the game's invitation counter.
+  // It runs BEFORE the batch below, so a failure stops this step before the game is marked as done and the next run tries the whole step again.
+  await eraseRoles(consoleAdapter(now), env, eid);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM claim WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM settled WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM rvote WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM rcand WHERE eid=?").bind(eid),
     env.DB.prepare("DELETE FROM participant WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM consent_log WHERE kind='K4' AND ref=?").bind(eid), env.DB.prepare("DELETE FROM seat WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM person WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM waiting WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM overvote WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM data_request WHERE eid=?").bind(eid), // players' data requests (rights.ts) go with the people they are about
