@@ -2,9 +2,9 @@
 // The bridge itself (console-bridge/, copied byte for byte from the console repo) never reads this game's tables: everything game-specific is answered here.
 // DARK BY DEFAULT: with no CONSOLE_PUBKEYS setting every /api/console/* route answers the game's normal 404 (the bridge hands the request back).
 // What the console may ask this game to do is only what the owner rules allow: the SIGNED "paid" notice (one use of the assertion, and one use of the order id) and the read-only lists.
-// 1.7.4 (WO-32, 24 Dec 2026, CORP_TAMBOLA / Lucky Draw): the bridge is build 3 from console commit 6a8fb89 (console 0.5.6); this file adds payFlag (the D-23 pay gate) and the sendRoleInvite rule note.
-// GAPS (listed in docs/STATE.md): Host and Co-host keys through the console are not wired yet (mintKey refuses them, features.roles is false); upgrade, game log and the player's screen view are not offered.
-import { consolePayOff } from "./pay-flag";
+// 1.7.4 (WO-32, 24 Dec 2026, CORP_TAMBOLA / Lucky Draw): the bridge is build 3 from console commit 6a8fb89 (console 0.5.6); this file adds payFlag (the D-23 pay gate, exactly "1" only) and the sendRoleInvite rule note.
+// GAPS (listed in docs/STATE.md): Host and Co-host keys through the console are not wired yet (mintKey refuses them, features.roles is false); upgrade, game log and the participant's screen view are not offered.
+import { consolePayOff, isOne } from "./pay-flag";
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { DEMO_CAP, GRACE_ROUNDS } from "../../../packages/beacon/src/config";
 import { LATE_PAY_LEAD_ROUNDS } from "./pay";
@@ -190,10 +190,10 @@ export function consoleAdapter(now: number): Adapter<Env> & { payInfo: typeof pa
      *  The work is ONE batch (one transaction): the size, the people limit, the new time for a late payment, the order record and the paid-by note. A game with a pack whose record does not name this order is refused (X-01).
      *  The same order again finishes, and an already paid game is never touched again (its time is never moved on a repeat). */
     markPaid: async (env, o) => markPaid(env, o),
-    // WO-32 (24 Dec 2026, D-23): bridge build 3 opens /api/console/payable and /api/console/paid only when payFlag answers exactly "1".
-    // The answer comes from the game's ONE reader of PAY_VIA_CONSOLE (pay-flag.ts), so this route reads the switch the same way as every other pay check:
-    // "1" (or unset, as before) opens them; "0", an empty value or a typing slip closes them with the ordinary 404. The switch itself is not changed here.
-    payFlag: (env) => (consolePayOff(env) ? "0" : "1"),
+    // WO-32 (24 Dec 2026, D-23; owner answer on audit Med1 of PR 38): bridge build 3 opens /api/console/payable and /api/console/paid only when payFlag answers "1".
+    // It answers "1" ONLY when PAY_VIA_CONSOLE is exactly "1" (isOne in pay-flag.ts), as docs/CONTRACT_V1.md 8(c) says: unset, empty, "0" and typing slips all keep
+    // both routes closed with the ordinary 404. The live value is "1" (pages/wrangler.toml), so live behaviour does not change. No other reader and not the switch itself is changed.
+    payFlag: (env) => (isOne((env as { PAY_VIA_CONSOLE?: unknown }).PAY_VIA_CONSOLE) ? "1" : "0"),
   };
   return Object.assign(ad, { payInfo }); // payInfo(env,{eid,sub}): read only, {owner,item,paid}
 }

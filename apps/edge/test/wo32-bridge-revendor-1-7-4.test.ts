@@ -4,8 +4,10 @@
 //   2. sendRoleInvite follows rule 8(e) of docs/CONTRACT_V1.md: it may throw only when no mail left. This game's function sends nothing and never throws,
 //      so through the bridge an invitation is recorded and counted but no mail leaves (pinned here as it is; the owner question is in the pull request);
 //   3. the game's own erase step (erasePersonal) calls eraseRoles, so the Host and Co-host invitation rows (sealed e-mail addresses) go with the game's personal data;
-//   4. the D-23 pay gate: /api/console/payable and /api/console/paid answer only when the game's one reader of PAY_VIA_CONSOLE says it is on.
-// FALSIFIED BY: one changed byte in apps/edge/src/console-bridge; a sendRoleInvite that sends or throws; erasePersonal without eraseRoles; payFlag missing or reading the switch its own way.
+//   4. the D-23 pay gate: /api/console/payable and /api/console/paid answer only when PAY_VIA_CONSOLE is exactly "1" (owner answer on audit Med1 of PR 38);
+//   5. audit M1 of PR 38: a failing eraseRoles never stops the participants' delete, leaves a retry mark, and the tick retries it until it works.
+// FALSIFIED BY: one changed byte in apps/edge/src/console-bridge; a sendRoleInvite that sends or throws; erasePersonal without eraseRoles; eraseRoles before the participants' batch
+// or unguarded; no retry mark or no retry in the tick; payFlag "1" for anything but exactly "1".
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -15,16 +17,20 @@ import { makeD1 } from "./d1-sqlite";
 import { makeKeyPair, signAssertion, type Payload } from "../src/console-bridge/assertion";
 import { BRIDGE_SCHEMA_NUMBER, INVITE_LIMITS, eraseRoles } from "../src/console-bridge/bridge";
 import { consoleAdapter } from "../src/console-adapter";
-import { erasePersonal } from "../src/lifecycle";
+import { eraseEverything, erasePersonal, lifecycleTick, roleErasePass, ROLE_ERASE_MARK } from "../src/lifecycle";
 
 const T = Date.UTC(2026, 10, 20, 10, 0, 0), ORIGIN = "https://luckydraw.test", EMAIL = "demo5@demo-test.invalid", GUEST = "demo7@demo-test.invalid";
 const roundAt = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
 const realFetch = globalThis.fetch;
 const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("");
 let env: any; let raw: ReturnType<typeof makeD1>["raw"]; let kp: Awaited<ReturnType<typeof makeKeyPair>>; let jti = 0; let outbound: string[] = [];
+/** while true, every statement on a bridge table (game_role, console_*) fails: a lasting fault in the bridge part of the database */
+let bridgeFault = false;
+const failing = (): any => ({ bind: () => failing(), run: async () => { throw new Error("bridge table fault"); }, all: async () => { throw new Error("bridge table fault"); }, first: async () => { throw new Error("bridge table fault"); } });
 beforeEach(async () => {
-  const d = makeD1(); raw = d.raw; kp = await makeKeyPair(); outbound = [];
-  env = { DB: d.db, ORGANIZER_SECRET: "plat", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: ORIGIN, PHONE_SALT: "salt", CONSOLE_PUBKEYS: "k1:" + kp.publicB64u };
+  const d = makeD1(); raw = d.raw; kp = await makeKeyPair(); outbound = []; bridgeFault = false;
+  const db = { prepare: (q: string) => (bridgeFault && /\b(game_role|console_\w+)\b/.test(q) ? failing() : d.db.prepare(q)), batch: (xs: any[]) => d.db.batch(xs) };
+  env = { DB: db, ORGANIZER_SECRET: "plat", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: ORIGIN, PHONE_SALT: "salt", CONSOLE_PUBKEYS: "k1:" + kp.publicB64u };
   // every outbound call (a mail provider included) is written down, so a test can prove that nothing left
   (globalThis as any).fetch = async (u: any) => { outbound.push(String(u)); return new Response("{}", { status: 404 }); };
 });
@@ -125,21 +131,104 @@ describe("eraseRoles runs in the game's own erase step (erasePersonal)", () => {
   });
 });
 
-describe("the D-23 pay gate reads PAY_VIA_CONSOLE through the game's one reader (pay-flag.ts)", () => {
-  test("payFlag is \"1\" only for \"1\" (or unset, as the game reads it); \"0\", empty and typing slips are \"0\"", () => {
+describe("the D-23 pay gate: the console pay routes answer only when PAY_VIA_CONSOLE is exactly \"1\"", () => {
+  test("payFlag is \"1\" only for exactly \"1\"; unset, empty, \"0\" and typing slips are \"0\"", () => {
     const ad = consoleAdapter(T);
     const flag = (v: unknown) => ad.payFlag!({ ...env, PAY_VIA_CONSOLE: v });
-    expect([flag("1"), flag(undefined), flag("0"), flag(""), flag("true"), flag("1 "), flag("yes")]).toEqual(["1", "1", "0", "0", "0", "0", "0"]);
+    expect([flag("1"), flag(undefined), flag(null), flag("0"), flag(""), flag("true"), flag("1 "), flag(" 1"), flag("yes"), flag(1)]).toEqual(["1", "0", "0", "0", "0", "0", "0", "0", "0", "0"]);
+    expect("PAY_VIA_CONSOLE" in env).toBe(false);
+    expect(ad.payFlag!(env)).toBe("0");
   });
   test("switched on, payable answers; switched off, both routes give the ordinary 404 and the game stays unpaid", async () => {
     await world("W32-4");
     const on = await call("POST", "/api/console/payable", { eid: "W32-4", assertion: await assertion("payable", { eid: "W32-4" }) }, {}, { PAY_VIA_CONSOLE: "1" });
     expect([on.status, on.j.owner, on.j.item, on.j.paid]).toEqual([200, true, "100", false]);
-    for (const v of ["0", "", "true"]) {
+    const values: (string | undefined)[] = [undefined, "0", "", "true"];
+    for (const [i, v] of values.entries()) {
       const p = await call("POST", "/api/console/payable", { eid: "W32-4", assertion: await assertion("payable", { eid: "W32-4" }) }, {}, { PAY_VIA_CONSOLE: v });
-      const q = await call("POST", "/api/console/paid", { eid: "W32-4", item: "100", orderRef: "ord-w32-" + (v || "empty"), assertion: await assertion("paid", { eid: "W32-4" }) }, {}, { PAY_VIA_CONSOLE: v });
+      const q = await call("POST", "/api/console/paid", { eid: "W32-4", item: "100", orderRef: "ord-w32-" + i, assertion: await assertion("paid", { eid: "W32-4" }) }, {}, { PAY_VIA_CONSOLE: v });
       expect([v, p.status, p.j.error, q.status, q.j.error]).toEqual([v, 404, "not_found", 404, "not_found"]);
     }
     expect(count("SELECT pack c FROM engagement WHERE id='W32-4'")).toBe(0);
+  });
+});
+
+describe("audit M1 of PR 38: a failing eraseRoles never stops the participants' delete, and it is retried", () => {
+  const H = 3600_000;
+  /** one participant row (no real name or number: only what the delete must remove) */
+  const addParticipant = (eid: string) => raw.prepare("INSERT INTO participant(eid,pid,phone_hash,name,joined_ms) VALUES(?,?,?,?,?)").run(eid, "p-" + eid, "test-hash-" + eid, "Test Person", T);
+  const mark = (eid: string) => count("SELECT COUNT(*) c FROM kv WHERE k=?", ROLE_ERASE_MARK + eid);
+  const roles = (eid: string) => count("SELECT COUNT(*) c FROM game_role WHERE eid=?", eid);
+  const people = (eid: string) => count("SELECT COUNT(*) c FROM participant WHERE eid=?", eid);
+
+  test("eraseRoles throwing: the participants are deleted, the game is marked done, the retry mark is set; the next tick retries and clears it", async () => {
+    const w = await world("W32-5");
+    expect((await invite(w.key, "W32-5", "host", GUEST)).status).toBe(200);
+    addParticipant("W32-5");
+    bridgeFault = true;
+    await erasePersonal(env, "W32-5", T + H, "auto");
+    expect(people("W32-5")).toBe(0);
+    expect(count("SELECT COUNT(*) c FROM life WHERE eid='W32-5' AND purged_ms IS NOT NULL")).toBe(1);
+    expect(mark("W32-5")).toBe(1);
+    expect(roles("W32-5")).toBe(1);
+    await lifecycleTick(env, T + 2 * H);
+    expect([roles("W32-5"), mark("W32-5")]).toEqual([1, 1]);
+    bridgeFault = false;
+    await lifecycleTick(env, T + 3 * H);
+    expect([roles("W32-5"), mark("W32-5")]).toEqual([0, 0]);
+  });
+
+  test("a bridge table missing after this connection already made it: the participants are deleted, and the retry makes the table again and finishes", async () => {
+    const w = await world("W32-6");
+    expect((await invite(w.key, "W32-6", "cohost", GUEST)).status).toBe(200);
+    addParticipant("W32-6");
+    raw.run("DROP TABLE console_invite_count");
+    await erasePersonal(env, "W32-6", T + H, "auto");
+    expect(people("W32-6")).toBe(0);
+    expect(mark("W32-6")).toBe(1);
+    expect(await roleErasePass(env, T + 2 * H)).toBe(1);
+    expect([roles("W32-6"), mark("W32-6")]).toEqual([0, 0]);
+    expect(count("SELECT COUNT(*) c FROM sqlite_master WHERE type='table' AND name='console_invite_count'")).toBe(1);
+  });
+
+  test("the Organizer's own erase answers 200 when only the role erase fails, and the participants are deleted", async () => {
+    const w = await world("W32-7");
+    expect((await invite(w.key, "W32-7", "host", GUEST)).status).toBe(200);
+    addParticipant("W32-7");
+    bridgeFault = true;
+    const r = await call("POST", "/api/z/W32-7/erase", {}, { "x-organizer": w.key });
+    expect(r.status).toBe(200); expect(r.j.ok).toBe(true);
+    expect(people("W32-7")).toBe(0);
+    expect(mark("W32-7")).toBe(1);
+    bridgeFault = false;
+    await roleErasePass(env, T + H);
+    expect([roles("W32-7"), mark("W32-7")]).toEqual([0, 0]);
+  });
+
+  test("the 365-day step (eraseEverything) runs the role erase too, and a failure there is retried after the game row is gone", async () => {
+    const w = await world("W32-8");
+    expect((await invite(w.key, "W32-8", "host", GUEST)).status).toBe(200);
+    bridgeFault = true;
+    await eraseEverything(env, "W32-8", T + H);
+    expect(count("SELECT COUNT(*) c FROM engagement WHERE id='W32-8'")).toBe(0);
+    expect(mark("W32-8")).toBe(1);
+    bridgeFault = false;
+    await roleErasePass(env, T + 2 * H);
+    expect([roles("W32-8"), mark("W32-8")]).toEqual([0, 0]);
+    const w2 = await world("W32-9");
+    expect((await invite(w2.key, "W32-9", "host", GUEST)).status).toBe(200);
+    await eraseEverything(env, "W32-9", T + H);
+    expect([roles("W32-9"), mark("W32-9")]).toEqual([0, 0]);
+  });
+
+  test("invitations of a game whose participants' data was deleted earlier (before 1.7.4) are swept; an invitation made after an early delete stays", async () => {
+    const w = await world("W32-10");
+    expect((await invite(w.key, "W32-10", "host", GUEST)).status).toBe(200);
+    raw.prepare("INSERT INTO life(eid,end_ms,end_src,purged_ms) VALUES('W32-10',?,'organizer',?)").run(T, T + 1000);
+    expect((await call("POST", "/api/z", { id: "W32-11", startRound: roundAt(T) + 1200, callSeconds: 12, cap: 100, whoCanJoin: "list", verify: "id", idKind: "emp" }, { "x-organizer": w.key })).status).toBe(200);
+    raw.prepare("INSERT INTO life(eid,end_ms,end_src,purged_ms) VALUES('W32-11',?,'organizer',?)").run(T, T - 1000);
+    expect((await invite(w.key, "W32-11", "cohost", GUEST)).status).toBe(200);
+    expect(await roleErasePass(env, T + H)).toBe(1);
+    expect([roles("W32-10"), roles("W32-11")]).toEqual([0, 1]);
   });
 });
