@@ -2,7 +2,7 @@
 // The bridge itself (console-bridge/, copied byte for byte from the console repo) never reads this game's tables: everything game-specific is answered here.
 // DARK BY DEFAULT: with no CONSOLE_PUBKEYS setting every /api/console/* route answers the game's normal 404 (the bridge hands the request back).
 // What the console may ask this game to do is only what the owner rules allow: the SIGNED "paid" notice (one use of the assertion, and one use of the order id) and the read-only lists.
-// 1.7.4 (WO-32, 24 Dec 2026, CORP_TAMBOLA / Lucky Draw): the bridge is build 3 from console commit 7562661; this file adds payFlag (the D-23 pay gate) and the sendRoleInvite rule note.
+// 1.7.4 (WO-32, 24 Dec 2026, CORP_TAMBOLA / Lucky Draw): the bridge is build 3 from console commit 6a8fb89 (console 0.5.6); this file adds payFlag (the D-23 pay gate) and the sendRoleInvite rule note.
 // GAPS (listed in docs/STATE.md): Host and Co-host keys through the console are not wired yet (mintKey refuses them, features.roles is false); upgrade, game log and the player's screen view are not offered.
 import { consolePayOff } from "./pay-flag";
 import { PACKS, price } from "../../../packages/shared/src/pricing";

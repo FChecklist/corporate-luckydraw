@@ -1,5 +1,5 @@
 // WO-32 (24 Dec 2026), CORP_TAMBOLA group, Corporate Lucky Draw 1.7.4. Owner answer A on D-23 (role invitation mail limits), point_ids REG-S0920, REG-S0967, REG-S1019, REG-S1158.
-// Purpose: pin the re-vendored console bridge (build 3, console commit 756266133e89579d8205c2fe3b2750c1a960e0ba) and what this game must do with it:
+// Purpose: pin the re-vendored console bridge (build 3, console commit 6a8fb89ca8e7c6a20fd3da179ad2d56730299ae9) and what this game must do with it:
 //   1. the copied files are the console's bytes (the hashes below are the console's own, made by its tools/vendor-bridge.mjs);
 //   2. sendRoleInvite follows rule 8(e) of docs/CONTRACT_V1.md: it may throw only when no mail left. This game's function sends nothing and never throws,
 //      so through the bridge an invitation is recorded and counted but no mail leaves (pinned here as it is; the owner question is in the pull request);
@@ -51,11 +51,11 @@ const invite = async (key: string, eid: string, role: "host" | "cohost", email: 
   call("POST", "/api/console/role", { op: "invite", eid, role, email }, { "x-organizer": key, "x-console-step": await assertion("stepup", { eid, sa: "role-add" }) });
 const count = (sql: string, ...v: unknown[]) => Number((raw.prepare(sql).get(...(v as any[])) as any).c);
 
-// The console's own hashes of packages/bridge/src at commit 756266133e89579d8205c2fe3b2750c1a960e0ba (sha256 of the text with Unix line ends, as tools/vendor-bridge.mjs makes them).
-const CONSOLE_COMMIT = "756266133e89579d8205c2fe3b2750c1a960e0ba";
+// The console's own hashes of packages/bridge/src at commit 6a8fb89ca8e7c6a20fd3da179ad2d56730299ae9 (sha256 of the text with Unix line ends, as tools/vendor-bridge.mjs makes them).
+const CONSOLE_COMMIT = "6a8fb89ca8e7c6a20fd3da179ad2d56730299ae9";
 const CONSOLE_HASHES: Record<string, string> = {
   "assertion.ts": "324b2ea362bb5d3e22177343b27c4d2cdc20751fff4470b4923fe5d7b613430c",
-  "bridge.ts": "7f45709135f198cc75249e54dd7cff5c9d5013204057fcd98762a562d717d0b1",
+  "bridge.ts": "80e7b2bc36edd4ee7b76270fee2d17d6fc642f49a0ca75f2823a81b881060b36",
   "d1.ts": "e3da85a6a478cecfab79793ef46161866b4412b61c3ae2b159bd0363abe09238",
   "email.ts": "6c4b7b719b9dfbfcc30857a36dc33f409ba2cd302faeca4179cd9a1b7eb87898",
   "schema.ts": "4dc6a6b499fe8b74d858c4de443e143946df926409275025aa76ea5b61446978",
