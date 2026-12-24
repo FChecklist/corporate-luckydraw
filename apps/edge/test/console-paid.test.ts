@@ -28,7 +28,8 @@ const note = async (o: { sub: string; eid: string; now?: number; key?: CryptoKey
   const iat = Math.floor((o.now ?? T) / 1000), pl = { v: 1, kid: o.kid ?? "k1", aud: o.aud ?? ORIGIN, sub: o.sub, act: o.act ?? "paid", eid: o.eid, jti: "jti-" + String(++jtiN).padStart(16, "0"), iat, exp: o.exp ?? iat + 60 } as Payload;
   return signAssertion(pl, o.key ?? kp.privateKey);
 };
-const paid = (a: string, eid: string, orderRef: string, item = "100", now = T) => call(now, "POST", "/api/console/paid", { assertion: a, eid, item, orderRef }, undefined, {});
+// 1.7.4 (WO-32, D-23): the console pay routes answer only when PAY_VIA_CONSOLE is exactly "1", so every paid notice here is sent with the switch on
+const paid = (a: string, eid: string, orderRef: string, item = "100", now = T) => call(now, "POST", "/api/console/paid", { assertion: a, eid, item, orderRef }, undefined, { PAY_VIA_CONSOLE: "1" });
 async function game(email: string, o: { id: string; cap?: number; mode?: "auto" | "manual" } ) {
   const st = await j(await handle(new Request("http://x/api/start", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": `8.8.8.${++ipN}` }, body: JSON.stringify({ email }) }), env as any, T));
   const key = st.token as string;

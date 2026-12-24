@@ -36,7 +36,8 @@ async function draft(email: string, id: string) {
 /** the draft, paid through the console (the signed paid notice), then cancelled by the Organizer before its start */
 async function consolePaidCancelled(email: string, id: string) {
   const g = await draft(email, id);
-  const r = await call(T, "POST", "/api/console/paid", { assertion: await note(g.sub, id), eid: id, item: "100", orderRef: "ord-" + id });
+  // 1.7.4 (WO-32, D-23): the console pay routes answer only when PAY_VIA_CONSOLE is exactly "1", so this paid notice is sent with the switch on
+  const r = await call(T, "POST", "/api/console/paid", { assertion: await note(g.sub, id), eid: id, item: "100", orderRef: "ord-" + id }, undefined, { PAY_VIA_CONSOLE: "1" });
   expect(r.status).toBe(200);
   expect((raw.prepare("SELECT pack FROM engagement WHERE id=?").get(id) as any).pack).toBe(100);
   const c = await call(T + 10 * MIN, "POST", `/api/z/${id}/cancel`, { confirmations: 3 }, g.key);

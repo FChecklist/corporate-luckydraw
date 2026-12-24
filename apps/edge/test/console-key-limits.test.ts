@@ -64,12 +64,14 @@ describe("hand-off is for keys the console made", () => {
 });
 
 describe("payment switched off: nothing is payable and no paid notice is taken", () => {
-  test("payable names no item, the paid notice is refused, the game stays unpaid", async () => {
+  // 1.7.4 (WO-32, bridge build 3, D-23): with the switch off the bridge closes both routes before the game is asked (the ordinary 404);
+  // before 1.7.4 the routes answered and the game refused (payable 200 with no item, paid 409 game_refused). The game's own refusals are still checked below.
+  test("payable and the paid notice answer the ordinary 404, the game stays unpaid", async () => {
     await world();
     const p = await call("POST", "/api/console/payable", { eid: "LIM-1", assertion: await assertion("payable", "LIM-1") });
-    expect([p.status, p.j.owner, p.j.item, p.j.paid]).toEqual([200, true, null, false]);
+    expect([p.status, p.j.error]).toEqual([404, "not_found"]);
     const r = await call("POST", "/api/console/paid", { eid: "LIM-1", item: "100", orderRef: "ord-lim-0001", assertion: await assertion("paid", "LIM-1") });
-    expect([r.status, r.j.error]).toEqual([409, "game_refused"]);
+    expect([r.status, r.j.error]).toEqual([404, "not_found"]);
     expect((raw.prepare("SELECT pack FROM engagement WHERE id='LIM-1'").get() as any).pack).toBe(0);
     const sub = await sha("email|" + EMAIL);
     for (const flag of ["0", "", "true"]) {

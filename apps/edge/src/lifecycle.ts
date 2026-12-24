@@ -23,6 +23,9 @@ import { layoutReport, layoutPeoplePart, istDate, istFull, emptyAgg, type Agg, t
 import { purgeOutbox, retryOutbox, sendReportMail, type PayEnv } from "./pay";
 import { eraseCohostsSql, mailDataDeleted, mailErasureHeadsUp } from "./cancel";
 import { creditTick } from "./credit";
+import { eraseRoles } from "./console-bridge/bridge";
+import { BRIDGE_SCHEMA } from "./console-bridge/schema";
+import { consoleAdapter } from "./console-adapter";
 import type { D1, Env } from "./worker";
 
 export const GENESIS = 1692803367;
@@ -156,7 +159,43 @@ export async function erasePersonal(env: Env, eid: string, now: number, by: stri
     env.DB.prepare(eraseCohostsSql).bind(eid), // the game's Co-hosts: name, mobile number and key go with the participants' data
     env.DB.prepare("INSERT INTO life(eid,end_ms,end_src,purged_ms,report_state) VALUES(?,?, 'organizer', ?, ?) ON CONFLICT(eid) DO UPDATE SET purged_ms=?, report_state=COALESCE(life.report_state, ?)").bind(eid, now, now, by, now, by),
   ]);
+  // WO-32 (24 Dec 2026, D-23, REG-S1019; audit M1 of PR 38): the console's Host and Co-host invitations of this game (bridge table game_role, each row holds a sealed
+  // e-mail address) go with the game's personal data. This runs AFTER the participants' batch above and never throws, so a fault in the bridge's tables can never
+  // stop the participants' data from being deleted. A role erase that fails leaves its own retry mark (kv roleerase/<game>), and the tick tries it again until it works.
+  await eraseRolesOrMark(env, eid, now);
   await shredParticipantAudit(env as any, eid, now); // best effort inside: a held engagement keeps its log until the hold is lifted, then the tick shreds it
+}
+
+/** WO-32 (audit M1 of PR 38): the retry mark of a role erase that did not finish. It holds only the time of the failure, no address. */
+export const ROLE_ERASE_MARK = "roleerase/";
+/** Deletes the game's console invitations (eraseRoles) and clears the retry mark. On any failure it sets the mark instead and answers false; it never throws.
+ *  `recreate` runs the bridge's own CREATE TABLE IF NOT EXISTS statements first: a retry then also heals a bridge table that went missing after this connection
+ *  had already made the tables once (the bridge makes them only once per connection). */
+export async function eraseRolesOrMark(env: Env, eid: string, now: number, recreate = false): Promise<boolean> {
+  try {
+    if (recreate) for (const q of BRIDGE_SCHEMA) await env.DB.prepare(q).run();
+    await eraseRoles(consoleAdapter(now), env, eid);
+    await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(ROLE_ERASE_MARK + eid).run();
+    return true;
+  } catch {
+    try { await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(ROLE_ERASE_MARK + eid, String(now)).run(); } catch { /* the sweep in roleErasePass still finds the rows */ }
+    return false;
+  }
+}
+/** WO-32 (audit M1 and Min2 of PR 38), run by the tick: (1) every game with a retry mark is tried again; (2) a sweep finds console invitations of games whose
+ *  participants' data is already deleted (an invitation made before life.purged_ms, also in games deleted before 1.7.4) or whose game row is gone,
+ *  (an invitation made after an Organizer's early delete is newer than purged_ms and stays until the game's own erase), so no sealed address waits for the 365-day step.
+ *  A game under a legal hold is left alone. Bounded: 25 games per part. Answers how many games were cleaned. */
+export async function roleErasePass(env: Env, now: number): Promise<number> {
+  let done = 0;
+  const marks = (await env.DB.prepare("SELECT k FROM kv WHERE k >= ? AND k < ? ORDER BY k LIMIT 25").bind(ROLE_ERASE_MARK, prefixEnd(ROLE_ERASE_MARK)).all<{ k: string }>()).results ?? [];
+  for (const m of marks) { const eid = m.k.slice(ROLE_ERASE_MARK.length); if (!(await isHeld(env.DB, eid)) && (await eraseRolesOrMark(env, eid, now, true))) done++; }
+  let left: { eid: string }[] = [];
+  try {
+    left = (await env.DB.prepare("SELECT DISTINCT r.eid AS eid FROM game_role r LEFT JOIN life l ON l.eid=r.eid LEFT JOIN engagement e ON e.id=r.eid WHERE (l.purged_ms IS NOT NULL AND r.invited_ms <= l.purged_ms) OR e.id IS NULL LIMIT 25").all<{ eid: string }>()).results ?? [];
+  } catch { /* no bridge table yet: nothing was ever invited */ }
+  for (const r of left) if (!(await isHeld(env.DB, r.eid)) && (await eraseRolesOrMark(env, r.eid, now, true))) done++;
+  return done;
 }
 /** Everything about an engagement, at the end of its 365 days (or for a draft nobody published). */
 export async function eraseEverything(env: Env, id: string, now = Date.now()): Promise<void> {
@@ -420,6 +459,8 @@ export async function lifecycleTick(env: LifeEnv, now: number): Promise<{ checke
   } catch { /* tried again at the next tick */ }
   // games that did not start (nobody paid, or still a draft): guest data goes 23 hours after the game was MEANT to end; a published one is then closed ("This game did not start")
   try { out.purged += await unplayedPass(env, now); } catch { /* tried again at the next tick */ }
+  // WO-32 (audit M1 of PR 38): console invitations whose erase failed (retry mark) or that outlived the participants' data are deleted here
+  try { (out as any).rolesErased = await roleErasePass(env as any, now); } catch { /* tried again at the next tick */ }
   try { const c = await creditTick(env as any, now); (out as any).creditLapsed = c.lapsed; (out as any).creditMails = c.mailed; } catch { /* tried again at the next tick */ }
   // a game's Co-hosts (name + mobile) go 23 hours after it ends even when nobody ever joined, so no participant erasure ever ran for it
   try {
