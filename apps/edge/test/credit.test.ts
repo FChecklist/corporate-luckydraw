@@ -187,3 +187,37 @@ describe("lapse, expiry and the e-mails", () => {
   });
 });
 
+
+// WO-26: this game cannot spend the credit it holds, so no mail, page or AI text may tell a customer to use it.
+describe("held credit: no promise that it can be spent here", () => {
+  const HELD = "This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com.";
+  const UNTRUE = /use it for your next game|for (the organizer's|your) next game\b.{0,20}until|credit for the organizer's next game|credit is offered first|credit from an earlier game is counted|pays for the next game|still yours for a new game/i;
+  const bodies = () => mailsTo("boss@acme.com").map((m) => m.body);
+
+  test("cancel mail and 30-day mail say so and keep the credit record", async () => {
+    const t = await team(); await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1");
+    await creditTick(env, creditExpiryMs(T) - 20 * DAY);
+    const about = bodies().filter((b) => b.includes(HELD));
+    expect(about).toHaveLength(2);
+    for (const b of bodies()) { expect(b).not.toMatch(UNTRUE); if (b.includes(HELD)) expect(b).not.toContain("comes back as Moneypenny Credits"); }
+    expect(raw.prepare("SELECT status, remaining_inr FROM credit").get()).toEqual({ status: "active", remaining_inr: paidOf(300) });
+  });
+
+  test("a payment that arrives after the cancel: both mails say so", async () => {
+    const t = await team(); const c = await j(await pay(t.master, "GAME-1")); await cancelIt(t.master, "GAME-1");
+    await complete(c, "pay_late", T + 30 * 60_000);
+    const all = mailsTo("boss@acme.com").concat(mailsTo("payer@acme.com")).map((m) => m.body);
+    expect(all.filter((b) => b.includes(HELD)).length).toBeGreaterThanOrEqual(2);
+    for (const b of all) expect(b).not.toMatch(UNTRUE);
+  });
+
+  test("source of every mail, page and AI text carries no such promise", async () => {
+    for (const f of ["edge/src/credit.ts", "edge/src/cancel.ts", "edge/src/pay.ts", "edge/src/ai-functions.ts", "web/public/guide.html", "web/public/guide.js", "web/public/terms.html"]) {
+      const s = (await Bun.file(new URL(`../../${f}`, import.meta.url)).text()).split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
+      expect([f, UNTRUE.exec(s)?.[0] ?? null]).toEqual([f, null]);
+    }
+    const terms = await Bun.file(new URL("../../web/public/terms.html", import.meta.url)).text();
+    expect(terms).toContain("Credit that this site itself holds from an earlier payment cannot be used to pay for another game here");
+    expect(terms).not.toContain("A test payment is only for trying");
+  });
+});

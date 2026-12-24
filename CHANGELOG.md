@@ -16,6 +16,7 @@ Not merged and not deployed; the PR holds the status. Built on 1.7.4 (the base b
 - Rolling back `PAY_VIA_CONSOLE` to "0" no longer brings an own checkout back.
 - Tests: tests of the removed routes and pages are removed (among them the spending of game-held credit). Two that guard live behaviour are kept: who sees an account's credit, and the busy-day write limit on a payment. Older tests that need a paid game now seed it with `apps/edge/test/old-order.ts`. New guard: `apps/edge/test/wo26-no-own-checkout.test.ts`.
 - The service worker cache moves to cb-game-v45.
+- Wording: held credit can no longer be spent here, so mails, the guide, the terms page and the AI text no longer say it can. They name hello@corporatetambola.com for an unused credit. No credit record is changed.
 
 ## 1.7.4 - 24 Dec 2026
 
