@@ -70,10 +70,10 @@ describe("the console page: what its CSP allows", () => {
   const dev = readFileSync(new URL("../../web/public/_headers", import.meta.url), "utf8");
   test("the build ran", () => { expect(out.status).toBe(0); });
   for (const [label, src, paths] of [["deployed (pages/build.mjs)", () => headers, ["/zc", "/zc.html"]], ["the file in the repo (apps/web/public/_headers)", () => dev, ["/zc.html"]]] as const) {
-    test(`${label}: frame-src is the payment window only; connect-src lets the page ask the console; no wildcard, no Google, no Razorpay`, () => {
+    test(`${label}: no frame rule of its own (nothing frames a payment window); connect-src lets the page ask the console; no wildcard, no Google, no Razorpay`, () => {
       for (const p of paths) {
         const csp = rule(src(), p); expect([p, csp.length > 0]).toEqual([p, true]);
-        expect(csp.match(/frame-src ([^;]*);/)?.[1]).toBe("https://itservices-rajat-agarwal.pages.dev");
+        expect(csp.match(/frame-src ([^;]*);/)?.[1]).toBeUndefined();
         expect(csp.match(/connect-src ([^;]*);/)?.[1]).toContain("https://console.corporatetambola.com");
         expect([p, /\*|https:\s*;|google|razorpay/i.test(csp)]).toEqual([p, false]);
       }

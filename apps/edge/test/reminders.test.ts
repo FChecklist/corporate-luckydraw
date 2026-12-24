@@ -19,7 +19,7 @@ describe("which reminder is due (pure)", () => {
     const d = unpaidReminderMail({ id: "G1", when: "1 Oct, 8:00 pm", label: "2 hours", draft: true, origin: "https://bingo.test" });
     expect(d.subject).toMatch(/G1.*starts in 2 hours/); expect(d.text).toMatch(/still a draft/); expect(d.text).toContain("https://bingo.test/zc.html?e=G1");
     const p = unpaidReminderMail({ id: "G2", when: "1 Oct, 8:00 pm", label: "30 minutes", draft: false, origin: "https://bingo.test" });
-    expect(p.subject).toMatch(/G2.*starts in 30 minutes/); expect(p.text).toContain("https://bingo.test/pay.html?e=G2"); expect(p.text).not.toMatch(/draft/i);
+    expect(p.subject).toMatch(/G2.*starts in 30 minutes/); expect(p.text).toContain("https://console.corporatetambola.com/?game=luckydraw&eid=G2"); expect(p.text).not.toMatch(/draft/i);
     expect(d.text + p.text).not.toMatch(/\bprivate\b/i);
   });
 });

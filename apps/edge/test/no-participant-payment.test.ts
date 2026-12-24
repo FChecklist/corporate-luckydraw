@@ -37,16 +37,4 @@ describe("LR-1: no code path takes money from a participant", () => {
       expect([path, /razorpay|payUrl|checkout|invoice/i.test(s)]).toEqual([path, false]);
     }
   });
-  test("every route that makes a payment needs the payer's e-mail and a licence pack, and none takes a game id from a participant's card", async () => {
-    // the participant's card id (pid) and seat are not accepted as a payer: a checkout for a game needs an organizer key or a pay link the organizer made
-    const k = (await j(await call("POST", "/api/start", { email: "boss@acme.com" }))).token as string;
-    await call("POST", "/api/z", { id: "LR1-2", startRound: START, callSeconds: 6, cap: 100 }, k);
-    await call("POST", "/api/z/LR1-2/publish", { email: "boss@acme.com", phone: "98765 43210" }, k);
-    const joined = await j(await call("POST", "/api/z/LR1-2/join", { name: "Maya Lopez", device: dev(9) }));
-    const r = await call("POST", "/api/checkout", { eid: "LR1-2", org: "Maya", email: "maya@x.com", country: "IN", currency: "INR", pid: joined.pid, name: "Maya Lopez" });
-    expect(r.status).toBeGreaterThanOrEqual(400); // not an organizer, not a pay link: nothing to pay for
-    const r2 = await call("POST", "/api/z/LR1-2/paylink", {}, undefined);
-    expect(r2.status).toBeGreaterThanOrEqual(400);
-    expect(raw.query("SELECT COUNT(*) c FROM payment WHERE eid='LR1-2'").get()).toEqual({ c: 0 });
-  });
 });

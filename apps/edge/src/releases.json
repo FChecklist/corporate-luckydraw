@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.7.5",
+    "date": "2026-12-24",
+    "commit": "unverified",
+    "title": "The game has no checkout of its own any more: the old pay routes and pages are removed; payment is only in the console",
+    "changes": [
+      "The old payment pages (pay, payment link, payment test), their routes and the hidden checkout on the home page are removed",
+      "Every 'pay here' link from the game opens the console; old links still land there",
+      "Razorpay's notice for money already paid, invoices and credit records are kept; no price or payment setting is changed"
+    ]
+  },
+  {
     "version": "1.7.4",
     "date": "2026-12-24",
     "commit": "unverified",

@@ -4,7 +4,7 @@ import { withDevice } from "./device";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { lifecycleTick } from "../src/lifecycle";
-import { applyCreditToGame, creditExpiryMs, creditLastDay, creditTick } from "../src/credit";
+import { creditExpiryMs, creditLastDay, creditTick } from "../src/credit";
 import type { PayEnv } from "../src/pay";
 import { makeD1 } from "./d1-sqlite";
 
@@ -60,7 +60,6 @@ const complete = async (c: any, id = "pay_" + (Object.keys(payments).length + 1)
 };
 const paidWithMoney = async (key: string, eid: string, now = T) => { const c = await j(await pay(key, eid, now));  const r = await j(await complete(c, undefined, now)); expect(r.published).toBe(true); return c; };
 const cancelIt = (key: string, eid: string, now = T) => call("POST", `/api/z/${eid}/cancel`, { confirmations: 3 }, key, now);
-const withCredit = (key: string | undefined, eid: string, now = T, body: unknown = {}) => call("POST", `/api/z/${eid}/pay-with-credit`, body, key, now);
 const credits = async (key: string, now = T) => j(await call("GET", "/api/org/credit", undefined, key, now));
 const paidOf = (cap: number) => ({ 100: 2399, 250: 3499, 300: 4699, 750: 5899 } as Record<number, number>)[cap]!;
 
@@ -123,164 +122,16 @@ describe("GET /api/org/credit", () => {
     const other = await start("rival@other.com");
     const r = await credits(other); expect(r.credits).toEqual([]); expect(r.activeTotalInr).toBe(0); expect(r.nextExpiryMs).toBeNull();
     await game(other, "RIV-1", 100, T + 5 * H);
-    const p = await j(await withCredit(other, "RIV-1")); expect(p).toMatchObject({ ok: true, paid: false, usedInr: 0, toPayInr: paidOf(100) });
-    expect((await withCredit(other, "NOPE-1")).status).toBe(404);
-    expect((await withCredit(t.master, "RIV-1")).status).toBe(404); // not their game
     expect(raw.prepare("SELECT remaining_inr FROM credit").get()).toEqual({ remaining_inr: paidOf(300) });
   });
-});
-
-describe("using credit: pay-with-credit", () => {
-  const setup = async () => { const t = await team(); await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1"); return t; };
-  test("credit >= price pays the game in full with no Razorpay: paid by credit, published, the remainder stays with the same expiry", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H);
-    const before = razorpayCalls; const orders0 = orders.length;
-    const r = await j(await withCredit(t.master, "GAME-2"));
-    expect(r).toEqual({ ok: true, paid: true, usedInr: paidOf(100), toPayInr: 0 });
-    expect(razorpayCalls).toBe(before); expect(orders.length).toBe(orders0);
-    expect(raw.prepare("SELECT pack FROM engagement WHERE id='GAME-2'").get()).toEqual({ pack: 100 });
-    const s = await j(await call("GET", "/api/z/GAME-2/summary", undefined, t.master));
-    expect(s.paid).toBe(true); expect(s.payment).toMatchObject({ status: "paid", paidBy: "organizer", paidVia: "credit" });
-    const c = await credits(t.master);
-    expect(c.credits[0]).toMatchObject({ remainingInr: Math.round((paidOf(300) - paidOf(100)) * 100) / 100, status: "active", expiresMs: creditExpiryMs(T), uses: [{ game: "GAME-2", amountInr: paidOf(100), atMs: T }] });
-    expect(c.activeTotalInr).toBe(Math.round((paidOf(300) - paidOf(100)) * 100) / 100);
-  });
-  test("a game paid by credit gets an invoice record that says 'Paid from credit of invoice <number>' with no new GST", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H); await withCredit(t.master, "GAME-2");
-    const orig = raw.prepare("SELECT number FROM invoice ORDER BY issued_ms, seq LIMIT 1").get() as any;
-    const rows = raw.prepare("SELECT number, data FROM invoice ORDER BY seq").all() as any[];
-    expect(rows).toHaveLength(2);
-    const d = JSON.parse(rows[1].data);
-    expect(d.note).toContain(`Paid from credit of invoice ${orig.number}`); expect(d.tax.total).toBe(0); expect(d.tax.taxable).toBe(0);
-    expect(d.lines[0].description).toMatch(/paid from credit/);
-  });
-  test("credit < price: ALL of it is used and only the difference is paid through the normal checkout, bound to the same game", async () => {
-    const t = await setup(); await game(t.master, "GAME-3", 750, T + 6 * H);
-    const r = await j(await withCredit(t.master, "GAME-3"));
-    expect(r).toEqual({ ok: true, paid: false, usedInr: paidOf(300), toPayInr: 1200 });
-    expect((await credits(t.master)).activeTotalInr).toBe(0);
-    expect(raw.prepare("SELECT pack FROM engagement WHERE id='GAME-3'").get()).toEqual({ pack: 0 });
-    const c = await j(await pay(t.master, "GAME-3"));
-    expect(c.razorpay.amount).toBe(120000); // paise: exactly the difference
-    expect(raw.prepare("SELECT amount, pack FROM payment WHERE id=?").get(c.paymentId)).toEqual({ amount: 1200, pack: 750 });
-    const done = await j(await complete(c)); expect(done.published).toBe(true);
-    expect((await j(await call("GET", "/api/z/GAME-3/summary", undefined, t.master))).paid).toBe(true);
-    const inv = raw.prepare("SELECT data FROM invoice WHERE payment_id=?").get(c.paymentId) as any; const d = JSON.parse(inv.data);
-    expect(d.tax.total).toBe(1200); expect(d.note).toMatch(/Paid from credit of invoice/); expect(d.lines[0].description).toMatch(/balance after credit/);
-  });
-  test("asking twice (or two taps at once) never uses credit twice: a game can never get more credit than its price", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H);
-    const rs = await Promise.all([withCredit(t.master, "GAME-2"), withCredit(t.master, "GAME-2"), withCredit(t.host, "GAME-2")]);
-    for (const r of rs) expect(r.status).toBe(200);
-    const again = await j(await withCredit(t.master, "GAME-2")); expect(again).toMatchObject({ ok: true, paid: true, toPayInr: 0 });
-    expect(raw.prepare("SELECT COALESCE(SUM(amount_inr),0) AS s FROM credit_use WHERE eid='GAME-2' AND status='applied'").get()).toEqual({ s: paidOf(100) });
-    expect(raw.prepare("SELECT remaining_inr FROM credit").get()).toEqual({ remaining_inr: Math.round((paidOf(300) - paidOf(100)) * 100) / 100 });
-    expect(raw.prepare("SELECT COUNT(*) AS c FROM payment WHERE eid='GAME-2'").get()).toEqual({ c: 1 });
-    expect(raw.prepare("SELECT COUNT(*) AS c FROM invoice").get()).toEqual({ c: 2 });
-    // a partial game asked twice also uses the credit once
-    await game(t.master, "GAME-4", 750, T + 7 * H);
-    await withCredit(t.master, "GAME-4"); await withCredit(t.master, "GAME-4");
-    expect(raw.prepare("SELECT COALESCE(SUM(amount_inr),0) AS s FROM credit_use WHERE eid='GAME-4' AND status='applied'").get()).toEqual({ s: Math.round((paidOf(300) - paidOf(100)) * 100) / 100 });
-    expect((raw.prepare("SELECT remaining_inr AS r FROM credit").get() as any).r).toBeGreaterThanOrEqual(0);
-  });
-  test("the guard inside the insert holds in a real race: even when a stale read says nothing is applied yet, a game never gets more credit than its price", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H);
-    const orgId = (raw.prepare("SELECT org FROM engagement WHERE id='GAME-2'").get() as any).org as string;
-    const real = env.DB;
-    const stale: any = { batch: real.batch.bind(real), prepare: (sql: string) => {
-      const st = real.prepare(sql);
-      if (/^SELECT COALESCE\(SUM\(amount_inr\),0\) AS s FROM credit_use WHERE eid=\? AND status='applied'$/.test(sql)) return { ...st, bind: (...v: unknown[]) => ({ ...st.bind(...v), first: async () => ({ s: 0 }) }) }; // the other request's use is not visible yet
-      return st;
-    } };
-    await applyCreditToGame(stale, orgId, "GAME-2", paidOf(100), "INR", T);
-    await applyCreditToGame(stale, orgId, "GAME-2", paidOf(100), "INR", T); // the second request saw the same stale 0
-    expect(raw.prepare("SELECT COALESCE(SUM(amount_inr),0) AS s FROM credit_use WHERE eid='GAME-2' AND status='applied'").get()).toEqual({ s: paidOf(100) });
-    expect((raw.prepare("SELECT remaining_inr AS r FROM credit").get() as any).r).toBe(Math.round((paidOf(300) - paidOf(100)) * 100) / 100);
-  });
-  test("a credit can never go below zero, even when a second game races for the last rupees", async () => {
-    const t = await setup(); await game(t.master, "GAME-5", 750, T + 6 * H); await game(t.master, "GAME-6", 750, T + 6 * H);
-    const rs = await Promise.all([withCredit(t.master, "GAME-5"), withCredit(t.master, "GAME-6")]);
-    for (const r of rs) expect(r.status).toBe(200);
-    const left = (raw.prepare("SELECT remaining_inr AS r FROM credit").get() as any).r;
-    const used = (raw.prepare("SELECT COALESCE(SUM(amount_inr),0) AS s FROM credit_use WHERE status='applied'").get() as any).s;
-    expect(left).toBeGreaterThanOrEqual(0); expect(Math.round((left + used) * 100) / 100).toBe(paidOf(300));
-  });
-  test("oldest-expiring credit is used first; two credits are drawn in order", async () => {
-    const t = await team(); const LATER = T + 10 * DAY;
-    await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1");
-    await game(t.master, "GAME-7", 100, LATER + 3 * H, LATER); await paidWithMoney(t.master, "GAME-7", LATER); await cancelIt(t.master, "GAME-7", LATER);
-    const c = await credits(t.master, LATER); expect(c.credits).toHaveLength(2);
-    const first = c.credits.find((x: any) => x.sourceGame === "GAME-1"), second = c.credits.find((x: any) => x.sourceGame === "GAME-7");
-    expect(first.expiresMs).toBeLessThan(second.expiresMs);
-    await game(t.master, "GAME-8", 750, LATER + 5 * H, LATER);
-    const r = await j(await withCredit(t.master, "GAME-8", LATER));
-    expect(r).toMatchObject({ paid: true, usedInr: paidOf(750), toPayInr: 0 }); // the older Rs 4,699 first, then Rs 1,200 of the newer one
-    const after = await credits(t.master, LATER);
-    expect(after.credits.find((x: any) => x.sourceGame === "GAME-1").uses).toEqual([{ game: "GAME-8", amountInr: paidOf(300), atMs: LATER }]);
-    expect(after.credits.find((x: any) => x.sourceGame === "GAME-1").status).toBe("used");
-    expect(after.credits.find((x: any) => x.sourceGame === "GAME-7").uses).toEqual([{ game: "GAME-8", amountInr: 1200, atMs: LATER }]);
-    expect(after.credits.find((x: any) => x.sourceGame === "GAME-7").remainingInr).toBe(Math.round((paidOf(100) - 1200) * 100) / 100);
-  });
-  test("oldest first within one draw: a small game takes only the older credit", async () => {
-    const t = await team(); const LATER = T + 10 * DAY;
-    await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1");
-    await game(t.master, "GAME-7", 300, LATER + 3 * H, LATER); await paidWithMoney(t.master, "GAME-7", LATER); await cancelIt(t.master, "GAME-7", LATER);
-    await game(t.master, "GAME-9", 100, LATER + 6 * H, LATER);
-    await withCredit(t.master, "GAME-9", LATER);
-    const c = await credits(t.master, LATER);
-    expect(c.credits.find((x: any) => x.sourceGame === "GAME-1").uses).toHaveLength(1);
-    expect(c.credits.find((x: any) => x.sourceGame === "GAME-7").uses).toHaveLength(0);
-    expect(c.credits.find((x: any) => x.sourceGame === "GAME-7").remainingInr).toBe(paidOf(300));
-  });
-  test("who may use it: the Organizer, a Host, and a Co-host of that game; never an AI key, a stranger, or another account; refused for a cancelled game", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H);
-    expect((await withCredit(t.ai, "GAME-2")).status).toBe(403); expect((await withCredit(undefined, "GAME-2")).status).toBe(403);
-    const other = await start("rival@other.com"); expect((await withCredit(other, "GAME-2")).status).toBe(404);
-    await cancelIt(t.master, "GAME-2");
-    expect((await withCredit(t.master, "GAME-2")).status).toBe(409);
-    await game(t.master, "GAME-10", 100, T + 7 * H);
-    const co = await j(await call("POST", "/api/org/cohost", { label: "Ravi2", phone: "98765 00002", e: "GAME-10" }, t.master));
-    expect((await withCredit(co.cohostKey, "GAME-10")).status).toBe(200);
-    expect((await withCredit(co.cohostKey, "GAME-10")).status).toBe(200); // the same answer again
-  });
-  test("paying with credit after the start time follows the late-payment rule: the first number comes 2 minutes after", async () => {
-    const t = await setup(); await game(t.master, "GAME-11", 100, T + 6 * H);
-    await call("POST", "/api/z/GAME-11/publish", { email: "boss@acme.com", phone: "9876543210" }, t.master);
-    const late = T + 7 * H + 1234;
-    const r = await j(await withCredit(t.master, "GAME-11", late));
-    expect(r.paid).toBe(true); const firstNumber = r.restartedAtMs + 40 * 3000;
-    expect(firstNumber - late).toBeGreaterThanOrEqual(120_000); expect(firstNumber - late).toBeLessThanOrEqual(123_100);
-  });
   test("info and summary carry the caller's active credit; an outside caller and a stranger see none", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H);
+    const t = await team(); await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1");
+    await game(t.master, "GAME-2", 100, T + 6 * H);
     await call("POST", "/api/z/GAME-2/publish", { email: "boss@acme.com", phone: "9876543210" }, t.master);
     for (const key of [t.master, t.host]) { expect((await j(await call("GET", "/api/z/GAME-2/info", undefined, key))).credit).toBe(paidOf(300)); }
     expect((await j(await call("GET", "/api/z/GAME-2/summary", undefined, t.master))).credit).toBe(paidOf(300));
     expect((await j(await call("GET", "/api/z/GAME-2/info"))).credit).toBeNull();
     expect((await j(await call("GET", "/api/z/GAME-2/info", undefined, t.ai))).credit).toBeNull();
-  });
-});
-
-describe("credit that has not been used is never visible to, or used by, an outside pay-link payer", () => {
-  const setup = async () => { const t = await team(); await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1"); return t; };
-  const tokenOf = (url: string) => url.split("t=")[1]!;
-  test("the pay link shows and charges the FULL price and never mentions credit, even though the account has credit", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H);
-    const link = await j(await call("POST", "/api/z/GAME-2/paylink", {}, t.master)); const tok = tokenOf(link.url);
-    const v = await call("GET", `/api/paylink/${tok}`); const body = await v.text();
-    expect(JSON.parse(body).price.total).toBe(paidOf(100)); expect(body).not.toMatch(/credit/i);
-    const c = await j(await call("POST", `/api/paylink/${tok}/checkout`, { name: "Finance", email: "fin@acme.com" }, undefined, T, "7.7.7.7"));
-    expect(c.razorpay.amount).toBe(Math.round(paidOf(100) * 100));
-    expect(raw.prepare("SELECT COUNT(*) AS c FROM credit_use").get()).toEqual({ c: 0 });
-    expect((await credits(t.master)).activeTotalInr).toBe(paidOf(300));
-  });
-  test("if the creator applied credit BEFORE making the link, the link charges only the difference (and still shows no credit)", async () => {
-    const t = await setup(); await game(t.master, "GAME-3", 750, T + 6 * H);
-    await withCredit(t.master, "GAME-3");
-    const link = await j(await call("POST", "/api/z/GAME-3/paylink", {}, t.master)); const tok = tokenOf(link.url);
-    const body = await (await call("GET", `/api/paylink/${tok}`)).text(); expect(JSON.parse(body).price.total).toBe(1200); expect(body).not.toMatch(/credit/i);
-    const c = await j(await call("POST", `/api/paylink/${tok}/checkout`, { name: "Finance", email: "fin@acme.com" }, undefined, T, "7.7.7.8"));
-    expect(c.razorpay.amount).toBe(120000);
   });
 });
 
@@ -318,21 +169,6 @@ describe("payment after a cancel is credit, not a refund", () => {
 });
 
 describe("a credit-paid game that is cancelled gives the credit back with the SAME expiry (cancelling never stretches 365 days)", () => {
-  test("restored to the original credit; partly-applied credit on an unpaid game returns on cancel", async () => {
-    const t = await team(); await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1");
-    await game(t.master, "GAME-2", 100, T + 6 * H); await withCredit(t.master, "GAME-2");
-    const mid = await credits(t.master); expect(mid.credits[0].remainingInr).toBe(Math.round((paidOf(300) - paidOf(100)) * 100) / 100);
-    const pre = await j(await call("GET", "/api/z/GAME-2/cancel-preview", undefined, t.master, T + H)); expect(pre.credit).toEqual({ amountInr: paidOf(100), expiresMs: creditExpiryMs(T) });
-    const r = await j(await cancelIt(t.master, "GAME-2", T + H));
-    expect(r.credit).toMatchObject({ amountInr: paidOf(100), expiresMs: creditExpiryMs(T) });
-    const after = await credits(t.master, T + H);
-    expect(after.credits).toHaveLength(1); expect(after.credits[0]).toMatchObject({ remainingInr: paidOf(300), expiresMs: creditExpiryMs(T), status: "active", uses: [] });
-    // an unpaid game with credit applied (partial) gives it back when cancelled
-    await game(t.master, "GAME-3", 750, T + 8 * H); await withCredit(t.master, "GAME-3", T + H);
-    expect((await credits(t.master, T + H)).activeTotalInr).toBe(0);
-    const c3 = await j(await cancelIt(t.master, "GAME-3", T + H));
-    expect((await credits(t.master, T + H)).activeTotalInr).toBe(paidOf(300)); expect(c3.cancelled).toBe(true);
-  });
 });
 
 describe("lapse, expiry and the e-mails", () => {
@@ -349,21 +185,39 @@ describe("lapse, expiry and the e-mails", () => {
     const c = await credits(t.master, exp); expect(c.credits[0]).toMatchObject({ status: "expired", remainingInr: 0, lapsedInr: paidOf(300) }); expect(c.activeTotalInr).toBe(0); expect(c.nextExpiryMs).toBeNull();
     expect(raw.prepare("SELECT COUNT(*) AS c FROM refund").get()).toEqual({ c: 0 }); expect(raw.prepare("SELECT COUNT(*) AS c FROM credit_note").get()).toEqual({ c: 0 });
   });
-  test("expired credit cannot be used (even before the tick has run), and the game is simply charged in full", async () => {
-    const t = await setup(); await game(t.master, "GAME-Y", 100, exp + 5 * H, exp + H);
-    const r = await j(await withCredit(t.master, "GAME-Y", exp)); // exactly at the lapse instant, tick not run
-    expect(r).toMatchObject({ ok: true, paid: false, usedInr: 0, toPayInr: paidOf(100) });
-    expect(raw.prepare("SELECT COUNT(*) AS c FROM credit_use").get()).toEqual({ c: 0 });
-    expect((await j(await call("GET", "/api/z/GAME-Y/info", undefined, t.master, exp))).credit).toBe(0);
-  });
-  test("using credit mails 'Rs X of credit used for <game>' to the Organizer and Host, once per use", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H); await withCredit(t.master, "GAME-2"); await withCredit(t.master, "GAME-2");
-    for (const a of ["boss@acme.com", "priya@acme.com"]) { const m = mailsLike(a, /of credit used for/); expect(m).toHaveLength(1); expect(m[0]!.subject).toContain(paidOf(100).toLocaleString("en-IN")); }
-  });
-  test("a credit used up completely is never mailed about lapsing", async () => {
-    const t = await setup(); await game(t.master, "GAME-3", 750, T + 6 * H); await withCredit(t.master, "GAME-3"); // uses it all
-    await creditTick(env, exp - 29 * DAY); await creditTick(env, exp - 2 * DAY); await creditTick(env, exp + 1);
-    expect(mailsLike("boss@acme.com", /lapse/)).toHaveLength(0);
-  });
 });
 
+
+// WO-26: this game cannot spend the credit it holds, so no mail, page or AI text may tell a customer to use it.
+describe("held credit: no promise that it can be spent here", () => {
+  const HELD = "This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com.";
+  const UNTRUE = /use it for your next game|for (the organizer's|your) next game\b.{0,20}until|credit for the organizer's next game|credit is offered first|credit from an earlier game is counted|pays for the next game|still yours for a new game/i;
+  const bodies = () => mailsTo("boss@acme.com").map((m) => m.body);
+
+  test("cancel mail and 30-day mail say so and keep the credit record", async () => {
+    const t = await team(); await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1");
+    await creditTick(env, creditExpiryMs(T) - 20 * DAY);
+    const about = bodies().filter((b) => b.includes(HELD));
+    expect(about).toHaveLength(2);
+    for (const b of bodies()) { expect(b).not.toMatch(UNTRUE); if (b.includes(HELD)) expect(b).not.toContain("comes back as Moneypenny Credits"); }
+    expect(raw.prepare("SELECT status, remaining_inr FROM credit").get()).toEqual({ status: "active", remaining_inr: paidOf(300) });
+  });
+
+  test("a payment that arrives after the cancel: both mails say so", async () => {
+    const t = await team(); const c = await j(await pay(t.master, "GAME-1")); await cancelIt(t.master, "GAME-1");
+    await complete(c, "pay_late", T + 30 * 60_000);
+    const all = mailsTo("boss@acme.com").concat(mailsTo("payer@acme.com")).map((m) => m.body);
+    expect(all.filter((b) => b.includes(HELD)).length).toBeGreaterThanOrEqual(2);
+    for (const b of all) expect(b).not.toMatch(UNTRUE);
+  });
+
+  test("source of every mail, page and AI text carries no such promise", async () => {
+    for (const f of ["edge/src/credit.ts", "edge/src/cancel.ts", "edge/src/pay.ts", "edge/src/ai-functions.ts", "web/public/guide.html", "web/public/guide.js", "web/public/terms.html"]) {
+      const s = (await Bun.file(new URL(`../../${f}`, import.meta.url)).text()).split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
+      expect([f, UNTRUE.exec(s)?.[0] ?? null]).toEqual([f, null]);
+    }
+    const terms = await Bun.file(new URL("../../web/public/terms.html", import.meta.url)).text();
+    expect(terms).toContain("Credit that this site itself holds from an earlier payment cannot be used to pay for another game here");
+    expect(terms).not.toContain("A test payment is only for trying");
+  });
+});

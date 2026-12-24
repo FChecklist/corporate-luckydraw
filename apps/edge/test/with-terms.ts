@@ -3,6 +3,7 @@
 // instead of repeating `consent: {...}` in hundreds of requests. A request that already carries `consent` is passed on untouched.
 // A Co-host key also has to have accepted the role before it can do anything; the wrapper records that tick the first time such a key is used.
 import { handle as realHandle, type Env } from "../src/worker";
+import { oldOrder } from "./old-order";
 import { CONSENT_VERSION, boxesOf, recordConsent, type ConsentKind } from "../src/consent";
 
 export const consentFor = (kind: ConsentKind) => ({ v: CONSENT_VERSION, boxes: boxesOf(kind) });
@@ -22,6 +23,7 @@ const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.d
 
 export async function handle(req: Request, env: Env, now?: number): Promise<Response> {
   const path = new URL(req.url).pathname;
+  if ((env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE !== "1") { const old = await oldOrder(req.clone() as Request, env as any, now); if (old) return old; } // a payment made before WO-26 (old-order.ts)
   const key = req.headers.get("x-organizer");
   if (key && env.DB) { // a Co-host who has "accepted" before using the console
     const kh = await sha("key|" + key);

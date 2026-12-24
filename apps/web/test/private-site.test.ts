@@ -31,6 +31,6 @@ describe("the game site is private (not listed by search engines) but still reac
   }, 60000);
 
   test("hiding changes nothing a person uses: the join, organizer, payment, report and sign-in pages and the version stamp are still shipped", () => {
-    for (const f of ["index.html", "zc.html", "signin.html", "pay.html", "version.json"]) expect(existsSync(join(OUT, f)), f).toBe(true);
+    for (const f of ["index.html", "zc.html", "signin.html", "version.json"]) expect(existsSync(join(OUT, f)), f).toBe(true);
   }, 60000);
 });

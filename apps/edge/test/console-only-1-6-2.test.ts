@@ -54,11 +54,8 @@ beforeEach(async () => {
 afterEach(() => { globalThis.fetch = realFetch; });
 
 describe("GET /api/payments/status says how payment is taken (LIVE-PAY-RECHECK G2)", () => {
-  test("PAY_VIA_CONSOLE=1 (or, since 1.6.3, any odd value): viaConsole true with the console address; 0 or unset: viaConsole false", async () => {
-    const on = await j(await call(T, "GET", "/api/payments/status", undefined, undefined, { PAY_VIA_CONSOLE: "1" }));
-    expect(on.viaConsole).toBe(true); expect(on.consoleOrigin).toBe("https://console.corporatetambola.com");
-    expect((await j(await call(T, "GET", "/api/payments/status", undefined, undefined, { PAY_VIA_CONSOLE: "yes" }))).viaConsole).toBe(true);
-    for (const v of ["0", undefined]) expect((await j(await call(T, "GET", "/api/payments/status", undefined, undefined, { PAY_VIA_CONSOLE: v }))).viaConsole).toBe(false);
+  test("viaConsole is true with the console address whatever the switch says: there is no other way to pay (WO-26)", async () => {
+    for (const v of ["1", "yes", "0", undefined]) expect(await j(await call(T, "GET", "/api/payments/status", undefined, undefined, { PAY_VIA_CONSOLE: v }))).toMatchObject({ viaConsole: true, consoleOrigin: "https://console.corporatetambola.com" });
   });
   test("the declared switch in pages/wrangler.toml is \"1\" (and the console keys are set, so the go-live is one complete step)", () => {
     const toml = readFileSync(join(ROOT, "pages/wrangler.toml"), "utf8");
@@ -110,15 +107,6 @@ describe("no own order while the console takes the payment, fail closed (S0575, 
     expect(outbound.filter((u) => /razorpay|rzp\.test|\/api\/pay\/order/i.test(u))).toEqual([]);
     expect((raw.prepare("SELECT pack FROM engagement WHERE id='BIG-1'").get() as any).pack).toBe(0);
   });
-  test("even with the console keys missing, the pay module itself refuses the own checkout while PAY_VIA_CONSOLE is 1", async () => {
-    const g = await draft("nokeys@acme.com", "BIG-2");
-    for (const p of ["/api/checkout", "/api/payments/test", "/api/payments/paytest"]) {
-      const r = await call(T, "POST", p, { eid: g.id, pack: 100, country: "IN", currency: "INR", consent: {} }, g.key, { PAY_VIA_CONSOLE: "1", CONSOLE_PUBKEYS: "" });
-      expect([p, r.status, (await j(r)).code]).toEqual([p, 410, "pay-in-console"]);
-    }
-    expect(raw.prepare("SELECT COUNT(*) AS c FROM payment").get()).toEqual({ c: 0 });
-    expect(outbound.filter((u) => /razorpay|rzp\.test|\/api\/pay\/order/i.test(u))).toEqual([]);
-  });
   test("the old pay pages (also at their short addresses) go to the console, to the right game", async () => {
     for (const [p, to] of [["/pay.html?e=BIG-3", "?game=luckydraw&eid=BIG-3&currency=INR"], ["/pay?e=BIG-3", "?game=luckydraw&eid=BIG-3&currency=INR"], ["/paylink.html?t=x", "?currency=INR"], ["/paylink", "?currency=INR"], ["/paytest.html", "?currency=INR"], ["/paytest", "?currency=INR"]] as const) {
       const r = await call(T, "GET", p, undefined, undefined, { PAY_VIA_CONSOLE: "1" });
@@ -143,7 +131,7 @@ describe("no payment window of the site's own (LIVE-PAY-RECHECK G4)", () => {
 
 describe("one refund sentence: the owner's", () => {
   const OLD = /stays (with you )?as credit for (your|their|the) next game|becomes credit for (your|the) next game|stays with the game as credit for 365 days|Unused credit lapses at the end of day 365/;
-  const files = ["apps/web/public/index.html", "apps/web/public/terms.html", "apps/web/public/trust.html", "apps/web/public/guide.html", "apps/web/public/site.js", "apps/web/public/pay.js", "apps/web/tools/brochure-print.html", "apps/web/tools/make_site.py",
+  const files = ["apps/web/public/index.html", "apps/web/public/terms.html", "apps/web/public/trust.html", "apps/web/public/guide.html", "apps/web/tools/brochure-print.html", "apps/web/tools/make_site.py",
     "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/ai-functions.ts", "apps/edge/src/worker.ts", "docs/AI_WORK_PROMPT_ORGANIZER.md"];
   test("credit.ts: the rule line used in every cancel mail (NO_REFUND_LINE) is the owner's sentence", () => {
     expect(readFileSync(join(ROOT, "apps/edge/src/credit.ts"), "utf8")).toContain(`export const NO_REFUND_LINE = "${OWNER.replace("Moneypenny Credits, valid", "Moneypenny Credits in the same currency, valid")}";`); // 1.6.5 (BOSS ruling A2-c): the mail line adds "in the same currency"

@@ -147,7 +147,7 @@ describe("page scripts: no ruled-out word in any text the scripts draw", () => {
     expect(scriptHits(files)).toEqual([]);
   });
   test("the payment and rights screens, named one by one", () => {
-    for (const f of ["pay.js", "paykit.js", "paylink.js", "paytest.js", "rights.js", "zc.js", "z.js", "site.js"]) expect([f, scriptHits([join(PUB, f)])]).toEqual([f, []]);
+    for (const f of ["common.js", "rights.js", "zc.js", "z.js", "site.js"]) expect([f, scriptHits([join(PUB, f)])]).toEqual([f, []]);
   });
 });
 

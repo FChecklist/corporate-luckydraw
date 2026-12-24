@@ -6,6 +6,8 @@ import { PAY_IN_CONSOLE } from "./console-words";
 import { isOne } from "./pay-flag";
 import { countryOf, currencyByCountry } from "./visitor-currency";
 export const CONSOLE_ORIGIN = "https://console.corporatetambola.com";
+/** Where the organizer pays for one game: the console. Used for every "pay here" link this game hands out (WO-26). */
+export const consolePayUrl = (eid: string): string => `${CONSOLE_ORIGIN}/?game=luckydraw&eid=${encodeURIComponent(eid)}`;
 export const LEGACY_PAY_EXTRA: RegExp[] = [
   /^\/(pay|paylink|paytest)$/, // the same pages without .html (Cloudflare Pages serves both spellings)
   /^\/paylink\/.+/, /^\/api\/(checkout|proforma)$/, /^\/api\/payments\/(test|paytest|verify|create|order)$/, /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/pay-with-credit$/, /^\/api\/paylink(\/.*)?$/,

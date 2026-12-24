@@ -122,7 +122,7 @@ describe("legal drafts (1.6.5)", () => {
 describe("fix round 3 (audit A3)", () => {
   test("every page that loads consent.js asks for the 1.6.5 copy (?v=1.6.5), so no cached 1.6.4 copy is used", () => {
     const pages = readdirSync(PUB).filter((f) => f.endsWith(".html")).filter((f) => readFileSync(join(PUB, f), "utf8").includes("/consent.js"));
-    expect(pages.length).toBe(9);
+    expect(pages.length).toBe(6);
     for (const f of pages) expect([f, readFileSync(join(PUB, f), "utf8").match(/<script src="\/consent\.js[^"]*">/g)]).toEqual([f, ['<script src="/consent.js?v=1.6.5">']]);
   });
   test("no 'tick the box' / 'Please tick' text in any public page, page script or server answer; the refresh line is used instead", () => {

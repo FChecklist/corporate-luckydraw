@@ -4,6 +4,20 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.5 - 24 Dec 2026
+
+Not merged and not deployed; the PR holds the status. Built on 1.7.4 (the base branch `feat/luckydraw-on-engine-2026-10-31` with PR 38 merged). Work order WO-26: payment goes only through the console.
+- Removed routes: `POST /api/checkout`, `/api/proforma`, `/api/payments/test`, `/api/payments/paytest`, `/api/payments/verify`, `GET /api/payments/where`, `/api/payments/paytest/{id}`, `/api/payments/{id}/receipt` and `/invoice`, `POST /api/z/{id}/paylink`, `GET /api/paylink/{token}` and its `/checkout`, `POST /api/z/{id}/pay-with-credit`.
+- Removed code: the Razorpay and central order code, applying game-held credit, the pay link maker, `paysummary.ts`, `payfields.ts`; the pay, payment link and payment test pages with `paykit.js`, `paykit.css`, `payfields.js`; the hidden checkout and free sign-up pop-up in `site.js`; the own-payment block in `zc.js`; the payment window code in `common.js`; Razorpay in the security headers.
+- "Pay here" links in mails, the summary and publish answers now open the console for that game.
+- Kept: `/api/payments/webhook` (money already paid must be recorded), invoices and credit notes, the credit list, `/api/payments/status` (`viaConsole` is now always true), the 302 / 410 answer for old addresses once the console go-live is complete, every database table.
+- A browser that used the old payment page has its saved payer details (`cb-payer`) deleted on the next visit.
+- Not changed: `pages/wrangler.toml`, any switch, key or secret, prices. No longer read by any code: `PAY_HOP_URL`.
+- Rolling back `PAY_VIA_CONSOLE` to "0" no longer brings an own checkout back.
+- Tests: tests of the removed routes and pages are removed (among them the spending of game-held credit). Two that guard live behaviour are kept: who sees an account's credit, and the busy-day write limit on a payment. Older tests that need a paid game now seed it with `apps/edge/test/old-order.ts`. New guard: `apps/edge/test/wo26-no-own-checkout.test.ts`.
+- The service worker cache moves to cb-game-v45.
+- Wording: held credit can no longer be spent here, so mails, the guide, the terms page and the AI text no longer say it can. They name hello@corporatetambola.com for an unused credit. No credit record is changed.
+
 ## 1.7.4 - 24 Dec 2026
 
 Not merged and not deployed; the PR holds the status. Built on 1.7.3 (commit 231cb73, the base branch `feat/luckydraw-on-engine-2026-10-31` with PR 37 merged). Work order WO-32; owner answer A on D-23 (role invitation mail limits) of the 23 Dec 2026 decision pack. Branch `fix/wo32-revendor-bridge-2026-12-24`. Point_ids: REG-S0920, REG-S0967, REG-S1019, REG-S1158 (the shared bridge fixes reach this game).

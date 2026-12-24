@@ -52,14 +52,6 @@ describe("1. refused without the tick (and with a missing box or an old version)
     expect(raw.query("SELECT pack FROM engagement WHERE id=?").get(id)).toEqual({ pack: 0 });
     expect(raw.query("SELECT COUNT(*) c FROM kv WHERE k=?").get(`pub/${id}`)).toEqual({ c: 0 });
   });
-  test("K3: no payment is created, on the checkout and on the pay link alike", async () => {
-    const key = await published("CON-2");
-    const pay = { eid: "CON-2", org: "Acme Ltd", email: "boss@acme.com", country: "IN", taxId: "", currency: "INR", pack: 100 };
-    await refusal(await call("POST", "/api/checkout", pay, key), "K3");
-    const link = await j(await call("POST", "/api/z/CON-2/paylink", {}, key)); const tok = new URL(link.url).searchParams.get("t")!;
-    await refusal(await call("POST", `/api/paylink/${tok}/checkout`, { name: "Ravi Kumar", email: "r@acme.com", country: "IN" }), "K3");
-    expect(raw.query("SELECT COUNT(*) c FROM payment").get()).toEqual({ c: 0 });
-  });
   test("K4: no seat, no name, no number is kept", async () => {
     await published("CON-3");
     const body = { name: "Maya Lopez", device: dev(1) };
@@ -101,12 +93,6 @@ describe("2 and 3. accepted with the tick; the row is read back from the databas
     const org = (raw.query("SELECT org FROM engagement WHERE id=?").get(id) as any).org;
     expect(rows("K1")).toHaveLength(1);
     expect(rows("K1")[0]).toMatchObject({ subject: org, kind: "K1", ref: id, version: CONSENT_VERSION, boxes: "A,B", text_hash: hashOf("K1"), at_ms: T + 9 });
-  });
-  test("K3 checkout", async () => {
-    const key = await published("CON-7");
-    const ok = await call("POST", "/api/checkout", { eid: "CON-7", org: "Acme Ltd", email: "boss@acme.com", country: "IN", taxId: "", currency: "INR", consent: ticks("K3") }, key, T + 3); expect(ok.status).toBe(200);
-    const pay = raw.query("SELECT id, org FROM payment").get() as any;
-    expect(rows("K3")[0]).toMatchObject({ subject: pay.org, kind: "K3", ref: pay.id, version: CONSENT_VERSION, boxes: "A", text_hash: hashOf("K3"), at_ms: T + 3 });
   });
   test("K4 join: both boxes, stored under the seat, and the person comes in", async () => {
     await published("CON-8");

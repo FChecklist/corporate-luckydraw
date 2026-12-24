@@ -91,7 +91,7 @@ describe("reopen: a cancelled paid game moved to a new date within 365 days of t
   test("the cancel mail tells the owner the game can be moved, and until when", async () => {
     const t = await team(); await paidGame(t); await cancelIt(t.master);
     const m = outbox().find((x) => x.subject.includes("Game cancelled"))!;
-    expect(m.body).toContain("move this game to a new date until"); expect(m.body).toContain("If you use the credit for another game first");
+    expect(m.body).toContain("move this game to a new date until"); expect(m.body).toContain("This credit cannot be used to pay for another game here."); expect(m.body).not.toContain("use the credit for another game first");
   });
   test("30 days after the cancel the game can still be moved; day 364 of the payment is allowed, day 366 is refused; after the money lapses it cannot be moved but the credit story is over", async () => {
     const t = await team(); await paidGame(t); await cancelIt(t.master);
@@ -129,32 +129,10 @@ describe("reopen: a cancelled paid game moved to a new date within 365 days of t
     const r = await reopen(t.master, T + 5 * DAY); expect(r.status).toBe(400); expect((await j(r)).code).toBe("after-credit-end");
     expect((await reopen(t.master, T + 2 * DAY)).status).toBe(200);
   });
-  test("credit already spent on another game: this game can no longer be moved, and nothing is returned", async () => {
-    const t = await team(); await paidGame(t); await cancelIt(t.master);
-    await call("POST", "/api/z", { id: "CAN-2", startRound: START, callSeconds: 9, cap: 300 }, t.master);
-    const w = await j(await withCredit(t.master, "CAN-2")); expect(w.paid).toBe(true);
-    const pv = await j(await call("GET", "/api/z/CAN-1/cancel-preview", undefined, t.master));
-    expect(pv.canReschedule).toBe(false); expect(pv.rescheduleReason).toContain("already been used");
-    const r = await reopen(t.master, T + 5 * DAY); expect(r.status).toBe(409); expect((await j(r)).code).toBe("credit-gone");
-    expect(eng().cancelled_ms).not.toBeNull(); expect(creditsOf("CAN-1")[0].status).toBe("used");
-  });
   test("a half-used credit also blocks it (the money is no longer all here)", async () => {
     const t = await team(); await paidGame(t); await cancelIt(t.master);
     raw.prepare("UPDATE credit SET remaining_inr=remaining_inr-100 WHERE eid='CAN-1'").run();
     const r = await reopen(t.master, T + 5 * DAY); expect(r.status).toBe(409); expect(eng().cancelled_ms).not.toBeNull();
-  });
-  test("a game that credit paid for: moving it puts the credit back on the game, and the older game's money stays spent", async () => {
-    const t = await team(); await paidGame(t); await cancelIt(t.master); // CAN-1 paid in cash, cancelled -> credit C1
-    await call("POST", "/api/z", { id: "CAN-2", startRound: START, callSeconds: 9, cap: 300 }, t.master);
-    expect((await j(await withCredit(t.master, "CAN-2"))).paid).toBe(true); // C1 pays CAN-2
-    await call("POST", "/api/z/CAN-2/cancel", { confirmations: 3 }, t.master, T + 1000); // C1 comes back
-    const c1 = () => raw.prepare("SELECT * FROM credit WHERE eid='CAN-1'").get() as any;
-    expect(c1().status).toBe("active");
-    const r = await reopen(t.master, T + 6 * DAY, "CAN-2", T + 2000); expect(r.status).toBe(200);
-    expect(eng("CAN-2").cancelled_ms).toBeNull();
-    expect(c1().status).toBe("used"); expect(c1().remaining_inr).toBe(0); // C1 is on CAN-2 again, exactly once
-    expect(raw.prepare("SELECT status FROM credit_use WHERE eid='CAN-2'").all()).toEqual([{ status: "applied" }]);
-    const r1 = await reopen(t.master, T + 6 * DAY, "CAN-1", T + 3000); expect(r1.status).toBe(409); // CAN-1's money is on CAN-2 now
   });
   test("moved, then cancelled a second time: the payment makes credit again, still lapsing 365 days after the original payment", async () => {
     const t = await team(); await paidGame(t); await cancelIt(t.master);

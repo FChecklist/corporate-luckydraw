@@ -38,8 +38,6 @@
         "cbz-next",
         "cbz-login-email",
         "cbz-aimsg",
-        "cbz-pl",
-        "cbz-cap",
         "cb-auto-done"
       ]
     },
@@ -66,17 +64,9 @@
     {
       "id": "payer",
       "store": "localStorage",
-      "say": "In an organizer's browser: the name, e-mail, mobile number and invoice details typed on the payment page, so the form is filled in next time.",
+      "say": "In a browser that once used this site's old payment page: the name, e-mail, mobile number and invoice details it kept are deleted the next time a page of this site opens.",
       "keys": [
         "cb-payer"
-      ]
-    },
-    {
-      "id": "pay-draft",
-      "store": "sessionStorage",
-      "say": "On the screen of whoever is paying: the country chosen, the Game ID typed on the payment test and, after paying, the payment's reference and the optional invoice details typed (name, company, tax number). Kept only in this tab so nothing is lost if the page reloads, and gone when the tab closes.",
-      "keys": [
-        "cbz-paydraft-*"
       ]
     },
     {

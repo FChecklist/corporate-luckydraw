@@ -231,8 +231,7 @@ def reskin_app(fn):
     return s
 
 
-CONSOLE_PAGES = {"zc.html": False, "z.html": False, "signin.html": True, "pay.html": False, "paylink.html": False, "paytest.html": False,
-                 "report.html": False, "ai-link.html": False, "helpdesk-accept.html": False, "helpdesk-approve.html": False}  # file: also wear the website header and footer?
+CONSOLE_PAGES = {"zc.html": False, "z.html": False, "signin.html": True, "report.html": False, "ai-link.html": False, "helpdesk-accept.html": False, "helpdesk-approve.html": False}  # file: also wear the website header and footer?
 
 
 def reskin_console(fn, frame):

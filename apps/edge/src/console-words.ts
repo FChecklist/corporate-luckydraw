@@ -10,3 +10,6 @@ export const CONSOLE_CREDIT_REOPEN = "This game's payment came back as Moneypenn
 
 /** an old pay route asked while payments go through the console (fail closed, gentle) */
 export const PAY_IN_CONSOLE = "Payment is made in your console now. Please open your console and press Pay.";
+
+/** WO-26: said wherever this game mentions credit it holds itself. That credit can no longer be spent here; no refund is promised. */
+export const HELD_CREDIT_LINE = "This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com.";
