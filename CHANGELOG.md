@@ -4,6 +4,13 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.6 - 25 Dec 2026
+
+Privacy wording corrected to match the code. Terms 1.2, 3.1 to 3.4, 4.1 and 6.1, the home and about pages, the Trust page and llms.txt (AI facts), the report line and the text fragments in `tools/legal` (not rebuilt: the generator refuses to run).
+- A draw can register people by Email ID, so the claim that no e-mail address is taken is removed.
+- A winner's ID is kept 365 days with the prize record; a winner's e-mail sits in the mail log for up to 3 days; delivery and bounce records stay 90 days.
+- "What is held about me" now lists the ID. The terms version (2026-11-01) is unchanged.
+
 ## 1.7.5 - 24 Dec 2026
 
 Not merged and not deployed; the PR holds the status. Built on 1.7.4 (the base branch `feat/luckydraw-on-engine-2026-10-31` with PR 38 merged). Work order WO-26: payment goes only through the console.

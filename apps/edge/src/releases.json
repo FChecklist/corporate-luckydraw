@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.7.6",
+    "date": "2026-12-25",
+    "commit": "unverified",
+    "title": "Privacy wording corrected: what is kept for an employee ID or an Email ID, and for how long",
+    "changes": [
+      "The Terms no longer say that no e-mail address is taken: a draw can register people by Email ID",
+      "Winners' IDs are listed as kept for 365 days",
+      "What a player sees under what is held now includes the ID"
+    ]
+  },
+  {
     "version": "1.7.5",
     "date": "2026-12-24",
     "commit": "unverified",
