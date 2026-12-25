@@ -281,7 +281,7 @@
   const parseIds = (text) => String(text || "").split(/[\n\r,;\t]+/).map((x) => x.trim()).filter(Boolean);
   function inviteBlock() {
     const f = S.f;
-    return `<div class="zc-block" id="invite"><h3>${INVITE.h}</h3><p>${INVITE.p1}</p><p>${INVITE.p2}</p><p>${INVITE.p3}</p><p class="zc-small">${INVITE.p4}</p>
+    return `<div class="zc-block" id="invite"><h3>${INVITE.h}</h3><p>${f.idKind === "email" ? "No names are needed." : INVITE.p1}</p><p>${f.idKind === "email" ? "Just upload or paste the Email IDs of the people you want to invite." : INVITE.p2}</p><p>${INVITE.p3}</p><p class="zc-small">${INVITE.p4}</p>
       ${eid ? `<label class="zc-lbl" for="f-ids">Paste IDs (one on each line)</label><textarea class="zc-in" id="f-ids" rows="5" maxlength="60000" placeholder="A-1101&#10;A 1102&#10;A/1103">${esc(S.ids)}</textarea>
       <div class="zc-chips" style="margin-top:8px"><label class="zc-btn zc-btn-s zc-btn-alt" for="f-file" style="min-height:44px;display:inline-flex;align-items:center">Upload a file (.csv or .txt)</label><input id="f-file" type="file" accept=".csv,.txt,text/csv,text/plain" style="position:absolute;left:-9999px"><button type="button" class="zc-btn zc-btn-s" id="addids" style="min-height:44px">Add to your list</button></div>
       <p class="zc-small">Spaces, dashes and slashes do not matter: A-1101, A 1101 and A/1101 are the same ID.</p><div id="k6"></div>` : `<p class="zc-small">Press Save and continue first. Then you can paste or upload your IDs here.</p>`}
