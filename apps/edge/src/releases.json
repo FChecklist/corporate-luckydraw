@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.7.7",
+    "date": "2026-12-25",
+    "commit": "unverified",
+    "title": "PDF mark, What's new link and bigger buttons",
+    "changes": [
+      "The Devanagari mark is on the first page of every PDF.",
+      "The footer of each page has a What's new link to the list of changes.",
+      "Menu, footer and close buttons that were 40 px are now 44 px."
+    ]
+  },
+  {
     "version": "1.7.6",
     "date": "2026-12-25",
     "commit": "unverified",

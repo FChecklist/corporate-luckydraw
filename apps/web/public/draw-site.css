@@ -75,3 +75,9 @@
 .ck .sheet,.ck .sheetbox{background:var(--paper);color:var(--ink)}
 .ck .sheet h2,.ck .sheet h3{font-family:var(--serif)}
 .ck .btn{background:var(--action);color:var(--on-action);border-radius:var(--r-pill);font-weight:650}
+
+/* The What's new link under the version number: a 44 px touch target. */
+.ck-changes a{display:inline-flex;align-items:center;min-height:44px}
+
+/* Top menu on wide screens: 44 px (components.css, a byte copy of the brand kit, has 40 px). */
+@media (min-width:1024px){.ck .ck-nav>a{min-height:var(--tap)}}

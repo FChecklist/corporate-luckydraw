@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.6",
+  "version": "1.7.7",
   "date": "2026-12-25",
-  "title": "Privacy wording corrected: what is kept for an employee ID or an Email ID, and for how long",
+  "title": "PDF mark, What's new link and bigger buttons",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
