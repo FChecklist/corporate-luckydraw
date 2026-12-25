@@ -4,6 +4,15 @@ The newest release is first. The version is kept in four places that must agree 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.7 - 25 Dec 2026
+
+Not deployed by this change. No switch, price, payment or server rule change. Phone cache `cb-game-v46`.
+
+- The Devanagari mark is on the first page of every PDF.
+- The footer of each page has a What's new link to the list of changes.
+- Menu, footer and close buttons that were 40 px are now 44 px.
+- Notes on what is merged and live are brought up to date.
+
 ## 1.7.6 - 25 Dec 2026
 
 Privacy wording corrected to match the code. Terms 1.2, 3.1 to 3.4, 4.1 and 6.1, the home and about pages, the Trust page and llms.txt (AI facts), the report line and the text fragments in `tools/legal` (not rebuilt: the generator refuses to run).
@@ -13,7 +22,7 @@ Privacy wording corrected to match the code. Terms 1.2, 3.1 to 3.4, 4.1 and 6.1,
 
 ## 1.7.5 - 24 Dec 2026
 
-Not merged and not deployed; the PR holds the status. Built on 1.7.4 (the base branch `feat/luckydraw-on-engine-2026-10-31` with PR 38 merged). Work order WO-26: payment goes only through the console.
+Merged (PR 39); part of the live release 1.7.6. Built on 1.7.4 (the base branch `feat/luckydraw-on-engine-2026-10-31` with PR 38 merged). Work order WO-26: payment goes only through the console.
 - Removed routes: `POST /api/checkout`, `/api/proforma`, `/api/payments/test`, `/api/payments/paytest`, `/api/payments/verify`, `GET /api/payments/where`, `/api/payments/paytest/{id}`, `/api/payments/{id}/receipt` and `/invoice`, `POST /api/z/{id}/paylink`, `GET /api/paylink/{token}` and its `/checkout`, `POST /api/z/{id}/pay-with-credit`.
 - Removed code: the Razorpay and central order code, applying game-held credit, the pay link maker, `paysummary.ts`, `payfields.ts`; the pay, payment link and payment test pages with `paykit.js`, `paykit.css`, `payfields.js`; the hidden checkout and free sign-up pop-up in `site.js`; the own-payment block in `zc.js`; the payment window code in `common.js`; Razorpay in the security headers.
 - "Pay here" links in mails, the summary and publish answers now open the console for that game.
@@ -27,7 +36,7 @@ Not merged and not deployed; the PR holds the status. Built on 1.7.4 (the base b
 
 ## 1.7.4 - 24 Dec 2026
 
-Not merged and not deployed; the PR holds the status. Built on 1.7.3 (commit 231cb73, the base branch `feat/luckydraw-on-engine-2026-10-31` with PR 37 merged). Work order WO-32; owner answer A on D-23 (role invitation mail limits) of the 23 Dec 2026 decision pack. Branch `fix/wo32-revendor-bridge-2026-12-24`. Point_ids: REG-S0920, REG-S0967, REG-S1019, REG-S1158 (the shared bridge fixes reach this game).
+Merged (PR 38); part of the live release 1.7.6. Built on 1.7.3 (commit 231cb73, the base branch `feat/luckydraw-on-engine-2026-10-31` with PR 37 merged). Work order WO-32; owner answer A on D-23 (role invitation mail limits) of the 23 Dec 2026 decision pack. Branch `fix/wo32-revendor-bridge-2026-12-24`. Point_ids: REG-S0920, REG-S0967, REG-S1019, REG-S1158 (the shared bridge fixes reach this game).
 - Re-vendor: `apps/edge/src/console-bridge/` is the console's `packages/bridge` at build 3, copied with the console's own `tools/vendor-bridge.mjs --game` from FChecklist/corporate-console commit 6a8fb89ca8e7c6a20fd3da179ad2d56730299ae9 (console 0.5.6, default branch `claude/master-console-complete-882589`, holding console PRs 40, 41, 43 and 44; first copied from 756266133e89, then again after console PR 44), with no edit here; `--check` answers "identical". The contract kit in `apps/edge/test/console-contract/` was identical to the first copy (756266133e89); the second copy (6a8fb89) changed its `fixtures.json` and manifest (audit Min1 of PR 38: the earlier sentence said it was already identical). `docs/CONTRACT_V1.md` is the console's copy again (section 8, the D-23 rules, and the error code `unavailable`).
 - What build 3 brings (all inside the copied files): role invitations use up allowances (5 live Hosts and 5 live Co-hosts per game, 20 invitations per game, 30 per organizer account per day, 3 per mailbox per day; DRAFT numbers waiting for the owner's words in the console), an invitation address must be plain printable ASCII, a failed invitation is taken back completely (503 `unavailable`), a hand-off link is made only for a key the console made, a game that is over is handed off only to its Organizer for its results, and `eraseRoles`.
 - `sendRoleInvite` (rule 8(e): it may throw only when no mail left): this game's function sends nothing and never throws, so it can never let a mail out uncounted. Through the bridge an invitation is therefore recorded and counted, and no mail leaves; roles through the console are not wired in this game (`features.roles` is false, `mintKey` refuses Host and Co-host keys). Unchanged; pinned by the new test; owner question in the PR.
