@@ -59,13 +59,13 @@ game -> console -> Moneypenny -> IT Services -> Razorpay. The game never shows a
 - `payInfo(env,{eid,sub})` read-only: `{owner,item,paid}`.
 - `markPaid(env,{eid,sub,item,orderRef,nowMs})`: re-checks owner and size every call (`definite` refusal when wrong), one statement sets size, people limit and (late payment) the new time, notes are INSERT OR IGNORE, a repeat of the same order is a no-op and never resets, a different order on a paid game is refused.
 - Descriptor in `zc.js`: `payGame: "luckydraw"`, `consoleOrigin: "https://console.corporatetambola.com"`.
-- CSP of the console page (`pages/build.mjs`): `frame-src` = `https://itservices-rajat-agarwal.pages.dev` only; `connect-src` allows `https://console.corporatetambola.com`; no wildcard, no Google, no Razorpay.
+- CSP of the console page (`pages/build.mjs`): no frame is allowed (`frame-src 'none'`); `connect-src` allows `https://console.corporatetambola.com`; no wildcard, no Google, no Razorpay.
 
 ## Go-live (one step)
 Set `CONSOLE_PUBKEYS` (the console's public keys) AND `PAY_VIA_CONSOLE=1` together. The redirects switch on only when both are set; `/api/status/health` shows `go_live.problems` and fails on a half switch. Then set `EMP_LEGACY_BEFORE_MS` in `people.ts` to the deploy instant. Never set `TEST_OPEN_JOIN`.
 
-### Free path only (1.5.4, not deployed)
-Set `CONSOLE_PUBKEYS` and `PAY_VIA_CONSOLE=0` together. The console can then sign a person in, start a new game and open it here; a draw for up to 10 people is published without money. Nothing is redirected, this game's own pages keep working, and the health check shows `go_live.free_only: true` with no problems. `DEMO_GAME=1` is separate and optional: with it, arriving for a free game makes the demo draw at once; without it the six steps open with 10 people set. Payment from the console is not part of this state: do not rely on it for games over 10 people.
+### Free path only (the setting used from 1.5.4 until console payment was set)
+`pages/wrangler.toml` now has `PAY_VIA_CONSOLE="1"`. With `CONSOLE_PUBKEYS` and `PAY_VIA_CONSOLE=0` instead, the console can sign a person in, start a new game and open it here, a draw for up to 10 people is published without money, and the health check shows `go_live.free_only: true`. `DEMO_GAME=1` is separate and optional: with it, arriving for a free game makes the demo draw at once; without it the six steps open with 10 people set.
 
 ## Tests
 - `bun run typecheck`

@@ -1,6 +1,6 @@
 # STATE: Corporate Lucky Draw, P1 owner rules v1.1 (20 Nov 2026)
 
-**Live now (read from /version.json on 25 Dec 2026):** 1.7.6, commit `ae1435e33e73`. The dated sections below are history.
+**Live now (read from /version.json on 25 Dec 2026):** 1.7.7, commit `423d8f8f96b4`; `PAY_VIA_CONSOLE` is "1" in `pages/wrangler.toml`. The dated sections below are history.
 
 ## AUDIT: FAIL on `42ae412` - what was fixed (release 1.5.1, 22 Nov 2026)
 H-A (a Start pressed early could still be undone by delete, erase, cancel, un-bind, resend), M-A (stuck paid notice), L-1, L-2 and the organizer "you" voice are fixed with tests; see `CHANGELOG.md` 1.5.1. Not fixed here: M-B (assertion does not cover `item`/`orderRef`) and L-3 (bridge `*` header), both in the console repo's bridge; L-4 is an owner decision. Not deployed.
@@ -62,7 +62,7 @@ Result of the second pass (a test, `apps/web/test/owner-claims.test.ts`, now kee
 5. The start option text changed back to "I press Draw": the page test and the voice test failed. Restored.
 
 ## Needs (owner or another repo)
-1. **Owner go to deploy** (written at 1.5.x, when nothing was deployed). At go-live set together: `CONSOLE_PUBKEYS` (the console's public keys, from the console repo) and `PAY_VIA_CONSOLE=1`. Then `EMP_LEGACY_BEFORE_MS` in `people.ts` should be set to the exact deploy instant (it is far in the future now, which is safe: every game is also looked up in the old ID form).
+1. **Go-live settings** (history: written at 1.5.x, before the first deploy). `CONSOLE_PUBKEYS` (the console's public keys) and `PAY_VIA_CONSOLE=1` go together; both are now written in `pages/wrangler.toml`. `EMP_LEGACY_BEFORE_MS` in `people.ts` is the matching deploy instant setting.
 2. **Consent wording (owner approves legal text).** The consent point texts K4 ("my name (and my mobile number...)") and K6 ("these names and numbers") still talk about names and numbers. With ID-only invites they should say IDs. They are legal text, so they were NOT changed. Changing them changes the consent version.
 3. **Winners' details are kept 365 days.** K4 and the prize hand-over form keep a winner's name and mobile number for 365 days so the prize can be handed over. The privacy line on every screen says all participant information is deleted within 24 hours. The two do not agree for winners. The owner decides which one changes. (The line was left as the owner wrote it.)
 4. **Host and Co-host keys through the console** are not wired in this game (`mintKey` refuses them; `features.roles` is false). The console can sign in the organizer, hand off, list games and send the paid notice. Hosts and Co-hosts still use their own links.
