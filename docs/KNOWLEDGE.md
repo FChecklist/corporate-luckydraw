@@ -54,12 +54,12 @@ Never write "100% secure" or the like anywhere (a test keeps it out). Voice: sim
 - **Result:** written once (`drawn_ms IS NULL` guard; a repeat answers "already drawn"), together with the `drawpend/<game>` marker; the tail (end of game, winner and prize rows, e-mails) is then finished and, if it stops, finished by the next request or scheduled run.
 - Not exercised here: the live beacon, the lateness of the scheduled job and mail delivery.
 
-## Payment chain (deployed dark)
+## Payment chain
 game -> console -> Moneypenny -> IT Services -> Razorpay. The game never shows a payment page. The console sends a SIGNED notice (Ed25519, 60 seconds, one use) to `/api/console/paid`. The bridge (`apps/edge/src/console-bridge/`) is copied from the console repo and must NOT be edited here.
 - `payInfo(env,{eid,sub})` read-only: `{owner,item,paid}`.
 - `markPaid(env,{eid,sub,item,orderRef,nowMs})`: re-checks owner and size every call (`definite` refusal when wrong), one statement sets size, people limit and (late payment) the new time, notes are INSERT OR IGNORE, a repeat of the same order is a no-op and never resets, a different order on a paid game is refused.
 - Descriptor in `zc.js`: `payGame: "luckydraw"`, `consoleOrigin: "https://console.corporatetambola.com"`.
-- CSP of the console page (`pages/build.mjs`): no frame is allowed (`frame-src 'none'`); `connect-src` allows `https://console.corporatetambola.com`; no wildcard, no Google, no Razorpay.
+- CSP of the console page (`pages/build.mjs`): no outside frame is allowed (no `frame-src`, so `default-src 'self'` applies); `connect-src` allows `https://console.corporatetambola.com`; no wildcard, no Google, no Razorpay.
 
 ## Go-live (one step)
 Set `CONSOLE_PUBKEYS` (the console's public keys) AND `PAY_VIA_CONSOLE=1` together. The redirects switch on only when both are set; `/api/status/health` shows `go_live.problems` and fails on a half switch. Then set `EMP_LEGACY_BEFORE_MS` in `people.ts` to the deploy instant. Never set `TEST_OPEN_JOIN`.
