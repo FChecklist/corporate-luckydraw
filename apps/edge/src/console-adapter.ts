@@ -37,7 +37,7 @@ async function statusOf(env: Env, e: any, now: number): Promise<{ status: string
 const nameOf = (e: any): string => { try { const j = e.config ? JSON.parse(e.config) : {}; return String(j.name || e.id).slice(0, 80); } catch { return String(e.id).slice(0, 80); } };
 
 
-/** Payment through the console is switched off when PAY_VIA_CONSOLE is written and is not "1" (the live setting is "0"): then nothing is payable and no paid notice is taken. */
+/** Payment through the console is switched off when PAY_VIA_CONSOLE is written and is not "1" (the free-only setting; `pages/wrangler.toml` has "1"): then nothing is payable and no paid notice is taken. */
 const payOff = (env: Env): boolean => consolePayOff(env); // 1.6.5: the one shared reader (pay-flag.ts)
 
 /** Who owns the game and what size it is, read only. `owner` is true only when the game exists and belongs to the account `sub` names; to anybody else the answer is the same as for a game that does not exist. */
