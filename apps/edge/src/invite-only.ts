@@ -6,7 +6,7 @@
 // TEST_OPEN_JOIN is the ONE exception, and it exists only so the older engine tests (cards, claims, retention: written for open games) can still run. It is never set in wrangler.toml
 // or in the Pages settings, no request can set it, and test/invite-only.test.ts proves that no config file names it and that without it nothing open can be made.
 export const INVITE_ONLY_MSG = "This game is by invitation only. Your ID list decides who can join, so \"anyone with the link\" is not available.";
-export const ID_ONLY_MSG = "In this game people join with just an ID. A name, a mobile number or an e-mail address is not asked for.";
+export const ID_ONLY_MSG = "In this game people join with just the ID asked for: an employee ID or an Email ID. A name or a mobile number is not asked for.";
 export const testOpenJoin = (env: unknown): boolean => (env as { TEST_OPEN_JOIN?: string } | null | undefined)?.TEST_OPEN_JOIN === "1";
 /** Is this game a closed group? Always, except an old test game made open under TEST_OPEN_JOIN. */
 export const isInviteOnly = (env: unknown, e: { closed?: number | null }): boolean => !(testOpenJoin(env) && !e.closed);

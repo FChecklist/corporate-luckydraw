@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.5",
-  "date": "2026-12-24",
-  "title": "The game has no checkout of its own any more: the old pay routes and pages are removed; payment is only in the console",
+  "version": "1.7.6",
+  "date": "2026-12-25",
+  "title": "Privacy wording corrected: what is kept for an employee ID or an Email ID, and for how long",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

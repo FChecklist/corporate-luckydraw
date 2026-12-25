@@ -113,6 +113,8 @@ export async function heldAbout(c: RightsCtx, s: Seat): Promise<{ what: string; 
   const p = await c.db.prepare("SELECT pii, joined_ms FROM participant WHERE eid=? AND pid=?").bind(c.eid, s.pid).first<{ pii: string | null; joined_ms: number }>();
   const who = await openPii(c.env as any, p?.pii);
   out.push({ what: "Your name for this game", value: who?.name ? who.name : "none" });
+  // the ID is what the person joined with, so it is part of "what is held"
+  if (who?.empId) out.push({ what: "Your ID", value: who.empId });
   if (who?.phone) out.push({ what: "Your mobile number (given by the organizer's list)", value: "ending " + who.phone.slice(-2) });
   out.push({ what: `Your ${NOUN} number`, value: String(s.seq) });
   if (p?.joined_ms) out.push({ what: "When you joined", value: istTime(p.joined_ms) });
@@ -122,7 +124,7 @@ export async function heldAbout(c: RightsCtx, s: Seat): Promise<{ what: string; 
   const pr = (await c.db.prepare("SELECT pii FROM prize WHERE eid=? AND seat=? AND pii IS NOT NULL").bind(c.eid, s.seq).all<{ pii: string }>()).results ?? [];
   if (pr.length) { const w = await openPii(c.env as any, pr[0]!.pii); out.push({ what: "Details you confirmed to collect a prize", value: `${w?.name ?? ""}${w?.phone ? ", mobile ending " + w.phone.slice(-2) : ""}`.trim() || "yes" }); }
   out.push({ what: "Your phone", value: `only a scrambled form of its random id, to keep one ${NOUN} to one phone` });
-  out.push({ what: "Deleted for good", value: istTime(await c.erasureMs()) + " at the latest (within 24 hours after the game ends)" });
+  out.push({ what: "Deleted for good", value: istTime(await c.erasureMs()) + " at the latest (within 24 hours after the game ends). A winner's details are kept for 365 days" });
   return out;
 }
 
