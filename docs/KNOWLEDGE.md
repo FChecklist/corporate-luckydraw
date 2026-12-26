@@ -1,6 +1,6 @@
 # Knowledge: Corporate Lucky Draw
 
-**Version 1.7.7** (25 Dec 2026, PDF mark, What's new link, 44 px buttons; not deployed by this change).
+**Version 1.7.7** (25 Dec 2026, PDF mark, What's new link, 44 px buttons; live, as read from /version.json on 27 Dec 2026).
 
 **Live now (read from /version.json on 25 Dec 2026):** 1.7.6, commit `ae1435e33e73`.
 
