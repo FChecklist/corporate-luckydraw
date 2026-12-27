@@ -373,7 +373,7 @@
     if (canRun() && !d.drawn && !d.drawing) h += `<div class="zc-block"><h3>Change of phone</h3><p class="zc-small">A card plays on one phone only. If someone lost or changed their phone, enter their ID or mobile number (or # and their card number), then press Move to this phone: the next phone they join with keeps their card.</p><label class="zc-sr" for="ubph">Their ID, mobile number or card number</label><input id="ubph" class="zc-in" autocomplete="off" placeholder="ID, mobile or #12" value="${esc(S.ub || "")}"><button type="button" class="zc-btn zc-btn-s" id="unbind" style="min-height:44px">Move to this phone</button></div>`;
     if (d.drawn) h += `<div class="zc-block"><h3>Result</h3>${(d.result || []).map((w) => `<div class="zrow"><span><b>${esc(w.place)}</b> ${esc(w.who)}</span><i>${esc(w.prize)}</i></div>`).join("")}<p class="zc-small">${esc(d.entries)} entries. Beacon round ${esc(d.round)}. ${esc(d.fairness)}</p></div>`;
     if (isOrg() && !/draft/.test(s.status || "")) h += `<div class="zc-block"><h3>Report</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="newreport" style="min-height:44px">New report link</button>${S.reportUrl ? `<p class="zc-small"><code style="word-break:break-all">${esc(S.reportUrl)}</code></p>` : ""}<p class="zc-small">The report link works for 19 hours after the draw. A new link stops the old one.</p></div>`;
-    h += `<div class="zc-block"><h3>Next</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="cloneme" style="min-height:44px">New draw like this one</button><p class="zc-small">Copies the settings only: number of winners, prizes, automatic or manual, and your Hosts and Co-hosts with new links. Never the people, the time or the result.</p><a class="zc-small" href="/zc.html">Your draws</a></div>`;
+    h += `<div class="zc-block"><h3>Next</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="cloneme" style="min-height:44px">New draw like this one</button><p class="zc-small">Copies the settings: number of winners, prizes, automatic or manual. Co-hosts the old draw still holds get new links; they are deleted about 20 hours after a draw. Never the people, the time or the result.</p><a class="zc-small" href="/zc.html">Your draws</a></div>`;
     return h;
   }
 
@@ -404,7 +404,7 @@
     { const box = $("ubph"); if (box) box.oninput = () => { S.ub = box.value; }; }
     on("unbind", async () => { // REG-S1320: "#12" is a card number, a long run of digits is a mobile number, anything else is the person's ID
       const t = String(S.ub || "").trim(), n = /^#\s*(\d{1,5})$/.exec(t);
-      const body = n ? { seat: Number(n[1]) } : /^\+?[\d\s()-]+$/.test(t) && t.replace(/\D/g, "").length >= 10 ? { phone: t } : { empId: t };
+      const body = n ? { seat: Number(n[1]) } : /^\+?[\d\s()-]+$/.test(t) && t.replace(/\D/g, "").length >= 10 ? { phone: t } : /^\d+$/.test(t) ? { phone: t, empId: t } : { empId: t };
       try { await api("POST", `/api/z/${eid}/unbind`, body); S.ub = ""; S.err = ""; S.note = "Done. The next phone they join with keeps their card."; } catch (e) { S.err = e.message; }
       paint();
     });
@@ -477,7 +477,7 @@
   async function cloneGame(from) {
     try {
       const r = await api("POST", `/api/z/${from}/clone`, {}), url = "/zc.html?e=" + r.id;
-      if (!r.cohostLinks || !r.cohostLinks.length) { location.href = url; return; }
+      if (!r.cohostLinks || !r.cohostLinks.length) { if (r.teamNote) alert(r.teamNote); location.href = url; return; }
       showCohostLinks(r.cohostLinks, url); // REG-S1303: the new Co-host links are shown once, before the new draw is opened
     } catch (e) { S.err = e.message; paint(); }
   }
