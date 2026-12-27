@@ -30,7 +30,7 @@
   const WAITKEY = "ld-wait-" + EID;
   try { const w = store.get(WAITKEY); if (w && !S.pid) S.wait = { id: w, with: "" }; } catch (e) { /* the page still works */ }
 
-  const prizeList = (d) => { const rows = []; for (let i = 0; i < d.winners && i < 12; i++) rows.push(`<li><b>${["1st", "2nd", "3rd"][i] || i + 1 + "th"}</b>${d.prizes[i] ? " " + esc(d.prizes[i]) : ""}</li>`); return `<ul class="zlist">${rows.join("")}${d.winners > 12 ? `<li>and ${d.winners - 12} more places</li>` : ""}</ul>`; };
+  const prizeList = (d) => { const rows = []; for (let i = 0; i < d.winners && i < 12; i++) rows.push(`<li><b>${["1st", "2nd", "3rd"][i] || i + 1 + "th"}</b>${d.prizes[i] ? " " + esc(d.prizes[i]) : ""}</li>`); return `<ul class="zlist">${rows.join("")}${d.winners > 12 ? `<li>and ${d.winners - 12} more winners</li>` : ""}</ul>`; };
 
   function view() {
     if (!EID) return `<div class="zcard"><h2>Lucky Draw</h2><p>Open the link you were sent to join a draw.</p></div>`;

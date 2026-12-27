@@ -64,7 +64,7 @@ export function cfgOfRow(e: { tickets?: number; config?: string | null }): Engag
 async function schedule(env: Env, e: any) {
   const f = await readPublished(d1kv(env), e.id);
   const st = f ? resolveControl(controlCfg(f), f.messages) : null;
-  return { cfg: cfgOfRow(e), st, start: e.start_round + GRACE_ROUNDS, stride: e.call_seconds / 3 };
+  return { cfg: cfgOfRow(e), st, signed: f?.messages ?? [], start: e.start_round + GRACE_ROUNDS, stride: e.call_seconds / 3 };
 }
 async function callTimeMs(env: Env, e: any, round: number, idx: number, sch?: Awaited<ReturnType<typeof schedule>>): Promise<number | null> {
   const s = sch ?? (await schedule(env, e));
@@ -78,7 +78,7 @@ async function keepGameLog(env: Env, e: any, life: any, now: number): Promise<vo
     const isDraw = !!(await env.DB.prepare("SELECT 1 AS x FROM draw WHERE eid=?").bind(e.id).first().catch(() => null)); // a Lucky Draw keeps its own short log (LD-41); the 'lucky' winners are its winners
     const w = (await env.DB.prepare(isDraw ? "SELECT round, pattern, ordinal, seat, idx FROM winner WHERE eid=? AND pattern='lucky' ORDER BY ordinal, seat" : "SELECT round, pattern, ordinal, seat, idx FROM winner WHERE eid=? AND pattern<>'lucky' ORDER BY round, idx, ordinal, seat").bind(e.id).all<any>()).results ?? [];
     const lines: Record<string, number> = {}; for (const r of sch.cfg.rewards) lines[r.pattern] = (lines[r.pattern] ?? 0) + 1;
-    await writeGameLog(env, { id: e.id, tz: sch.cfg.tz, startRound: e.start_round, callSeconds: e.call_seconds, rounds: sch.cfg.rounds, st: sch.st, breaks: sch.cfg.breaks, endMs: life.end_ms, endSrc: life.end_src, winners: w, lines, ...(isDraw ? { lucky: { dueMs: roundMs(callRoundR(sch.st, e.start_round, 1, [], 1, 0) ?? e.start_round) } } : {}) }, now);
+    await writeGameLog(env, { id: e.id, tz: sch.cfg.tz, startRound: e.start_round, callSeconds: e.call_seconds, rounds: sch.cfg.rounds, st: sch.st, signed: sch.signed, breaks: sch.cfg.breaks, endMs: life.end_ms, endSrc: life.end_src, winners: w, lines, ...(isDraw ? { lucky: { dueMs: roundMs(callRoundR(sch.st, e.start_round, 1, [], 1, 0) ?? e.start_round) } } : {}) }, now);
   } catch { /* the log is a help, never a reason to stop the lifecycle */ }
 }
 /** When the game will have ended if nobody ends it sooner: the last call of the last round, or the organizer's stop. */
