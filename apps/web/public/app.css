@@ -370,3 +370,5 @@ html[data-theme] .chip.on{background:#fff}
 .optbox .opts{margin:0;font-size:14px;line-height:1.5;color:var(--ink)}
 /* Gentle motion: people who ask their device for less movement get none (Corporate Games standard, rule U5) */
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* 44 px tap targets on every button of these screens (owner rule U3) */
+.rfoot a{min-height:44px;line-height:24px}

@@ -284,3 +284,5 @@ body:has(#go) #cb-notify{display:none}
 /* ===== design pass 2026-11-02: bigger tap targets ===== */
 .mkownbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box}
 .rfoot a{display:inline-block;padding:14px 12px}
+/* 44 px tap targets on every button of these screens (owner rule U3) */
+.zsnd,.zmia .zbtn{min-height:44px}

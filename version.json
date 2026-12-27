@@ -1,7 +1,8 @@
 {
   "name": "corporate-luckydraw",
   "version": "1.7.8",
-  "date": "2026-12-27",
+  "date": "2026-12-28",
+  "releasedAtIST": "2026-12-28T18:00:00+05:30",
   "title": "PDF mark, What's new link and bigger buttons",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
