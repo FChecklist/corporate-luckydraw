@@ -33,7 +33,7 @@ describe("console voice: you, never I", () => {
     const s = pub("zc.js");
     for (const t of ["The game starts by itself", "The game begins at the time you set. You do nothing.", "You start the game", "The game waits for you. Press Start when you are ready.",
       "Invite people with just an ID", "No names or personal details are needed.",
-      "Just upload or paste the IDs of the people you want to invite: Employee, Associate, Vendor or Member ID, whichever you use.",
+      "Just upload or paste the IDs of the people you want to invite: employee ID, associate ID, vendor ID or customer ID, whichever you use.",
       "Your invitee opens the game link and enters their ID. If it is on your list, they join and play. If it is not, you get a request to approve or decline.",
       "The list and all IDs are deleted within 24 hours after the game ends."]) expect([t, s.includes(t)]).toEqual([t, true]);
   });
