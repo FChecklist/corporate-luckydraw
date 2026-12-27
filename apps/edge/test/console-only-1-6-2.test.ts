@@ -13,7 +13,7 @@ import { makeKeyPair, signAssertion, type Payload } from "../src/console-bridge/
 import { CONSOLE_CREDIT_REOPEN, MONEYPENNY_CREDIT_LINE, PAY_IN_CONSOLE } from "../src/console-words";
 
 const ROOT = join(import.meta.dir, "../../..");
-const OWNER = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+const OWNER = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
 const T = Date.UTC(2026, 11, 5, 10, 0, 0), GEN = 1692803367, MIN = 60_000, DAY = 86_400_000;
 const roundAt = (ms: number) => Math.floor((ms / 1000 - GEN) / 3) + 1;
 const ORIGIN = "https://luckydraw.test";

@@ -1,4 +1,4 @@
-// POST /api/z/:id/who: once an employee ID is typed and the K4 boxes are ticked it says whether the ID is on the list. It never shows the person's name (audit M1 of 9024db89): a typed ID is matched, not proven.
+// POST /api/z/:id/who: once an Employee, Associate, Vendor or Member ID is typed and the K4 boxes are ticked it says whether the ID is on the list. It never shows the person's name (audit M1 of 9024db89): a typed ID is matched, not proven.
 // Review finding 1 of the join-redesign WIP: the route was written but not in the worker's action list, so every call was a 404. These tests go through the real handle().
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { type Env } from "../src/worker";

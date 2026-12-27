@@ -2,11 +2,11 @@
    sits where the boxes used to be, and the request still carries the version so the server keeps its proof (apps/edge/src/consent.ts: version, sha256 of the shown line, time; nothing personal). */
 (function () {
   const C = (window.CBConsent = {});
-  C.version = "2026-12-06"; // 1.6.5: the K3 wording changed (Moneypenny Credits), so consent records carry a new version
+  C.version = "2026-12-27"; // 1.6.5: the K3 wording changed (Moneypenny Credits), so consent records carry a new version
   C.text = {
     K1: {
       A: "You have read and agree to the Terms & Conditions, the Privacy Policy and the Refund Policy.",
-      B: "You confirm: players pay nothing to play. You provide and hand over any prize. This game is allowed in your State. You are allowed to invite these guests.",
+      B: "You confirm: participants pay nothing to play. You provide and hand over any prize. This game is allowed in your State. You are allowed to invite these guests.",
     },
     K2: { A: "You have read and agree to the Terms & Conditions and the Privacy Policy." },
     K3: { A: "You agree to the Terms and the Refund Policy. If a paid game is cancelled before it starts, the payment comes back as Moneypenny Credits in the same currency, usable within 365 days." },
@@ -14,7 +14,7 @@
       A: "I am happy for my ID to be used for this game alone, and I know it is deleted within 24 hours of the draw. I understand that the record of who invited me stays only until then. If I am lucky enough to win, I may share my name and mobile number, only if I choose to, so my prize can reach me: these and the prize record are kept for 365 days and are then deleted. Billing records are kept as the law requires for audit and tax. This notice is available in Hindi on request.",
       B: "I am 18 or older.",
     },
-    K5: { A: "You will not charge any player. You will hand over prizes as the organizer decides. You follow the Terms." },
+    K5: { A: "You will not charge any participant. You will hand over prizes as the organizer decides. You follow the Terms." },
     K6: { A: "You are allowed to use these IDs for this game, and the people on your list have been told." },
   };
   const DOC = "https://luckydraw.corporatetambola.com"; // this game's own legal addresses (they redirect to the one legal document on the home site, so they keep working)

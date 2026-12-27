@@ -4,6 +4,17 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.8 - 27 Dec 2026
+
+Not deployed by this change. No switch, price, key or payment setting change.
+
+- The footer links to the ₹1 test payment on the IT Services page. A link only: no price, key or payment setting changed.
+- Terms and privacy links open the one legal document for all Corporate Games sites.
+- One refund sentence is used everywhere.
+- The footer of each page opens the What's new page of this game.
+- Screens, mails and reports say participant and game link.
+- For the team: Phase 1 batch 1 (REG-S0465, S0494, S0466, S0482, S0513, S0639, S0636, S1740, S0486, AUD-LKD-08).
+
 ## 1.7.7 - 25 Dec 2026
 
 Not deployed by this change. No switch, price, payment or server rule change. Phone cache `cb-game-v46`.

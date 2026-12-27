@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import { versionStamp } from "./version.mjs";
 import { versionRefs } from "./cache-bust.mjs";
+import { writeChanges } from "./changes.mjs";
 import { hideFromSearch, PRIVATE_ROBOTS_HEADER } from "./private-site.mjs";
 const SRC = join(import.meta.dir, "../apps/web/public"), OUT = join(import.meta.dir, "public");
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true }); const STAMP = versionStamp({ root: join(import.meta.dir, ".."), game: JSON.parse(readFileSync(join(import.meta.dir, "../package.json"), "utf8")).name }), BUILT_SIG = [STAMP.commit, STAMP.builtAt, ""].join("|"); /* what this build calls itself: written to version.json and baked into autoupdate.js (the same text autoupdate.js builds from /version.json) */
@@ -33,8 +34,9 @@ const hdr = (csp, extra = "") => `\n  Content-Security-Policy: ${csp}\n  X-Conte
 const NOINDEX = "\n  X-Robots-Tag: noindex, noai, noimageai";
 const PAGES = [ // [clean path, csp, noindex]
   ["/z", GAMECSP, true], ["/trust", PLAINCSP, false], ["/zc", ZCCSP, true], ["/report", PLAINCSP, true], ["/signin", SIGNCSP, true], ["/owner-visits", PLAINCSP, true], ["/owner-versions", PLAINCSP, true], ["/ai-link", PLAINCSP, true],
-  ["/partner", PLAINCSP, true], ["/helpdesk", PLAINCSP, false], ["/helpdesk-accept", PLAINCSP, true], ["/helpdesk-approve", PLAINCSP, true], ["/legal", PLAINCSP, false], ["/terms", PLAINCSP, false], ["/privacy", PLAINCSP, false], ["/legal-position", PLAINCSP, false], ["/about", PLAINCSP, false], ["/contact", PLAINCSP, false], ["/pricing", PLAINCSP, false], ["/refund-policy", PLAINCSP, false], ["/dpa", PLAINCSP, false], ["/subprocessors", PLAINCSP, false], ["/partner-terms", PLAINCSP, false], ["/organizer-guide", PLAINCSP, true], ["/guide", PLAINCSP, false], ["/how-it-works", PLAINCSP, false], ["/brochure", PLAINCSP, false], ["/404", PLAINCSP, true], ["/index", GOOGLECSP, false],
+  ["/changes", PLAINCSP, false], ["/partner", PLAINCSP, true], ["/helpdesk", PLAINCSP, false], ["/helpdesk-accept", PLAINCSP, true], ["/helpdesk-approve", PLAINCSP, true], ["/legal", PLAINCSP, false], ["/terms", PLAINCSP, false], ["/privacy", PLAINCSP, false], ["/legal-position", PLAINCSP, false], ["/about", PLAINCSP, false], ["/contact", PLAINCSP, false], ["/pricing", PLAINCSP, false], ["/refund-policy", PLAINCSP, false], ["/dpa", PLAINCSP, false], ["/subprocessors", PLAINCSP, false], ["/partner-terms", PLAINCSP, false], ["/organizer-guide", PLAINCSP, true], ["/guide", PLAINCSP, false], ["/how-it-works", PLAINCSP, false], ["/brochure", PLAINCSP, false], ["/404", PLAINCSP, true], ["/index", GOOGLECSP, false],
 ];
+writeChanges(OUT, "Corporate Lucky Draw", import.meta.dir); // /changes: what is new, in plain words
 let rules = "";
 for (const [path, csp, noindex] of PAGES) { const h = hdr(csp, noindex ? NOINDEX : ""); rules += `${path}.html${h}${path}${h}`; }
 rules += "/" + hdr(GOOGLECSP);
@@ -42,6 +44,12 @@ rules += "/*\n  Strict-Transport-Security: max-age=31536000" + PRIVATE_ROBOTS_HE
 rules += "/version.json\n  Cache-Control: no-store\n";
 rules += "/*.js\n  Cache-Control: no-cache\n  X-Robots-Tag: noindex, noai, noimageai\n/img/*\n  Cache-Control: public, max-age=604800\n/*.css\n  Cache-Control: no-cache\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n";
 hideFromSearch(OUT); /* owner order 1 Nov 2026 */
+// One legal document (owner, 1 Nov 2026): the separate legal pages answer a permanent redirect to their section of the document on home.corporatetambola.com (nothing is deleted without a redirect). Both spellings, as for the headers.
+const DOC = "https://home.corporatetambola.com/terms", MOVED = { "/terms": "terms", "/legal": "terms", "/legal-position": "acceptable-use", "/privacy": "privacy", "/refund-policy": "payments", "/dpa": "processors", "/subprocessors": "processors", "/trust": "terms", "/partner-terms": "terms" };
+let redirects = ""; for (const [p, sec] of Object.entries(MOVED)) redirects += `${p}.html ${DOC}#${sec} 301
+${p} ${DOC}#${sec} 301
+`;
+writeFileSync(join(OUT, "_redirects"), redirects);
 writeFileSync(join(OUT, "_headers"), rules);
 writeFileSync(join(OUT, "version.json"), JSON.stringify(STAMP) + "\n"); // what is live (P12): served at /version.json
 writeFileSync(join(OUT, "_routes.json"), JSON.stringify({ version: 1, include: ["/*"], exclude: ["/img/*", "/fonts/*", "/*.js", "/*.css", "/*.png", "/*.svg", "/*.webmanifest", "/*.txt", "/*.xml", "/*.pdf", "/*.mp4", "/*.ico", "/*.woff2"] }));

@@ -1,8 +1,8 @@
 {
-  "version": "2026-12-06",
+  "version": "2026-12-27",
   "K1": {
     "A": "You have read and agree to the Terms & Conditions, the Privacy Policy and the Refund Policy.",
-    "B": "You confirm: players pay nothing to play. You provide and hand over any prize. This game is allowed in your State. You are allowed to invite these guests."
+    "B": "You confirm: participants pay nothing to play. You provide and hand over any prize. This game is allowed in your State. You are allowed to invite these guests."
   },
   "K2": {
     "A": "You have read and agree to the Terms & Conditions and the Privacy Policy."
@@ -15,7 +15,7 @@
     "B": "I am 18 or older."
   },
   "K5": {
-    "A": "You will not charge any player. You will hand over prizes as the organizer decides. You follow the Terms."
+    "A": "You will not charge any participant. You will hand over prizes as the organizer decides. You follow the Terms."
   },
   "K6": {
     "A": "You are allowed to use these IDs for this game, and the people on your list have been told."

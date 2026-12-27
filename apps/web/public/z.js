@@ -7,7 +7,7 @@
   let EID = (q.get("e") || location.hash.replace(/^#/, "") || "").trim();
   try { if (EID) localStorage.setItem(LAST, EID); else EID = localStorage.getItem(LAST) || ""; } catch (e) { /* the page still works */ }
   const BASE = (q.get("api") || "").replace(/\/$/, "");
-  const TOKEN = (q.get("t") || "").trim().slice(0, 80); // a personal invitation link: sent as `token`
+  const TOKEN = (q.get("t") || "").trim().slice(0, 80); // a personal game link: sent as `token`
   const FROM = Number.isInteger(Number(q.get("from"))) && Number(q.get("from")) > 0 ? Number(q.get("from")) : 0; // a family link: the person who invited this guest
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* kept for this visit only */ } } };

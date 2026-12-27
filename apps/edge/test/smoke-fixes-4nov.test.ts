@@ -31,6 +31,6 @@ describe("LD-14: everybody seated in a rehearsal is in the draw", () => {
     expect(s.entries.length).toBe(10);
   });
 });
-describe("LD-27: the platform and the game core clean an employee ID the same way", () => {
+describe("LD-27: the platform and the game core clean an Employee, Associate, Vendor or Member ID the same way", () => {
   for (const raw of ["FGZ75GM8Jß", "-KＡz_-QǰA_ıbßßßKAＡQŉǰ٣-ǰ_", "1b-678", "ﬃx", "é1", "ı", "ẞ1"]) test(JSON.stringify(raw), () => expect(cleanEmpId(raw)).toBe(empClean(raw)));
 });
