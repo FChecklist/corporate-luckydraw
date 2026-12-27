@@ -20,10 +20,10 @@ describe("the events of a finished Lucky Draw (pure)", () => {
     const ev = gameLogEvents({ ...base, winners: [lw(3, 9), lw(1, 5), lw(21, 7), lw(2, 4)] });
     expect(ev.map((e) => e.text)).toEqual([
       `Game G-1: the draw is due at ${TT(dueMs)}.`,
-      "1st place was won by seat 5.",
-      "2nd place was won by seat 4.",
-      "3rd place was won by seat 9.",
-      "21st place was won by seat 7.",
+      "1st place was won by entry 5.",
+      "2nd place was won by entry 4.",
+      "3rd place was won by entry 9.",
+      "21st place was won by entry 7.",
       `The draw was made (4 winners). The game ended at ${TT(endMs)}.`,
     ]);
   });
@@ -59,8 +59,8 @@ describe("through the real lifecycle", () => {
     const e = one("SELECT * FROM engagement WHERE id=?", id);
     expect(lines).toEqual([
       `Game ${id}: the draw is due at ${TT(rms(e.start_round))}.`,
-      "1st place was won by seat 2.",
-      "2nd place was won by seat 3.",
+      "1st place was won by entry 2.",
+      "2nd place was won by entry 3.",
       `The draw was made (2 winners). The game ended at ${TT(drawnMs)}.`,
     ]);
     expect(q("SELECT 1 FROM game_log WHERE eid=? AND text LIKE 'Call %'", id).length).toBe(0);

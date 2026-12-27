@@ -1,6 +1,6 @@
 # Knowledge: Corporate Lucky Draw
 
-**Version 1.7.8** (27 Dec 2026, not deployed by this change; Phase 1 batch 1: one legal document, one refund sentence, /changes page). Before it: **1.7.7** (25 Dec 2026, PDF mark, What's new link, 44 px buttons; live, as read from /version.json on 27 Dec 2026).
+**Version 1.7.8** (27 Dec 2026, not deployed by this change; Phase 1 batch 1: one legal document, /changes page). Before it: **1.7.7** (25 Dec 2026, PDF mark, What's new link, 44 px buttons; live, as read from /version.json on 27 Dec 2026).
 
 **Live now (read from /version.json on 27 Dec 2026):** 1.7.7, commit `cb0c86a28f5a`.
 

@@ -89,9 +89,9 @@ describe("fix round 2 (audit A2, BOSS rulings b and c)", () => {
   test("the consent version is bumped to 2026-12-06 in both copies, and the server records and checks that version", async () => {
     const { CONSENT_VERSION } = await import("../src/consent");
     const json = JSON.parse(readFileSync(join(ROOT, "apps/edge/src/consent-text.json"), "utf8"));
-    expect(json.version).toBe("2026-12-06");
-    expect(CONSENT_VERSION).toBe("2026-12-06");
-    expect(readFileSync(join(ROOT, "apps/web/public/consent.js"), "utf8")).toContain('C.version = "2026-12-06";');
+    expect(json.version).toBe("2026-12-27");
+    expect(CONSENT_VERSION).toBe("2026-12-27");
+    expect(readFileSync(join(ROOT, "apps/web/public/consent.js"), "utf8")).toContain('C.version = "2026-12-27";');
   });
   test("the credit e-mail line says the credits come back in the same currency", async () => {
     const { NO_REFUND_LINE } = await import("../src/credit");
@@ -119,7 +119,7 @@ describe("fix round 3 (audit A3): no one is stopped by the consent version", () 
     await recordConsent(db, { subject: "h:old", kind: "K5", ref: "g", now: 1, version: "2026-11-01" });
     await recordConsent(db, { subject: "h:new", kind: "K5", ref: "g", now: 1, version: "2026-12-06" });
     await recordConsent(db, { subject: "h:odd", kind: "K5", ref: "g", now: 1, version: "1999-01-01" });
-    expect(rows.map((x) => x[4])).toEqual(["2026-11-01", "2026-12-06", "2026-12-06"]);
+    expect(rows.map((x) => x[4])).toEqual(["2026-11-01", "2026-12-06", "2026-12-27"]);
     expect(await hasConsent(db, "h:old", "K5")).toBe(true);
     expect(await hasConsent(db, "h:new", "K5")).toBe(true);
   });
