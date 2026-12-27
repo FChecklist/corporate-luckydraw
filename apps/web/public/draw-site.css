@@ -81,3 +81,6 @@
 
 /* Top menu on wide screens: 44 px (components.css, a byte copy of the brand kit, has 40 px). */
 @media (min-width:1024px){.ck .ck-nav>a{min-height:var(--tap)}}
+
+/* 44 px tap targets for the shared header (the brand kit file itself is not edited) */
+.ck .ck-nav>a{min-height:44px}.ck .ck-dots button{width:44px;height:44px}

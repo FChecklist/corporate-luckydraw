@@ -18,7 +18,7 @@ export const CONSENT_TEXT = TEXT as Record<string, any>;
 /** 1.6.5 fix round 3 (audit A3): the versions the server accepts. A browser still holding the 1.6.4 consent.js sends 2026-11-01; it is accepted, and the record
  *  keeps exactly the version the browser sent, so nobody is ever stopped by a version mismatch and a stored record never claims wording that was not shown.
  *  A role or point accepted under either version (K5 co-host role included) is not asked again because of this change. */
-export const ACCEPTED_CONSENT_VERSIONS: readonly string[] = ["2026-11-01", CONSENT_VERSION];
+export const ACCEPTED_CONSENT_VERSIONS: readonly string[] = ["2026-11-01", "2026-12-06", CONSENT_VERSION];
 export const acceptedVersion = (v: unknown): string | null => (typeof v === "string" && ACCEPTED_CONSENT_VERSIONS.includes(v) ? v : null);
 /** the gentle line when the agreement did not arrive (owner rule: no checkbox or accept wording anywhere) */
 export const CONSENT_REFRESH = "Please refresh this page.";
