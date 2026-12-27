@@ -32,6 +32,7 @@ export interface LogInput {
   id: string; tz?: string; startRound: number; callSeconds: number; rounds: number;
   st: Pick<ControlState, "intervals" | "stopRound"> | null; breaks: unknown[];
   endMs: number; endSrc: string; winners: { round: number; pattern: string; ordinal: number; seat: number; idx: number | null }[];
+  signed?: readonly { action: string; atBeaconRound: number; by?: "organizer" | "host" }[]; // REG-S1292: the signed Pause and Resume presses, so the log can name the role (never a person)
   lines: Record<string, number>; // prize lines per house (to say "2nd Line" only when there are several)
   lucky?: { dueMs: number }; // a Lucky Draw: no numbers are called, so the log is the draw time, one line per winner and the end (LD-41); `winners` then holds the draw's places (pattern "lucky", ordinal = place)
 }
@@ -64,10 +65,11 @@ export function gameLogEvents(g: LogInput): LogEvent[] {
       counts.set(r, k + 1); lastCallAt.set(r, roundMs(br));
     }
   }
+  const roleAt = (action: string, round: number) => { const msg = g.signed?.find((x) => x.action === action && x.atBeaconRound === round); return msg ? (msg.by === "host" ? "Host" : "Organizer") : null; }; // REG-S1292
   for (const i of g.st?.intervals ?? []) {
     if (roundMs(i.start) > g.endMs) continue;
-    ev.push({ at: roundMs(i.start), kind: "pause", text: `Paused by the organizer at ${T(roundMs(i.start))}. No number is called while the game is paused.` });
-    if (roundMs(i.end) <= g.endMs) ev.push({ at: roundMs(i.end), kind: "restart", text: `Play restarted at ${T(roundMs(i.end))}.` });
+    ev.push({ at: roundMs(i.start), kind: "pause", text: `Paused by the ${roleAt("pause", i.start) ?? "Organizer"} at ${T(roundMs(i.start))}. No number is called while the game is paused.` });
+    if (roundMs(i.end) <= g.endMs) ev.push({ at: roundMs(i.end), kind: "restart", text: `${roleAt("resume", i.end) ? `Resumed by the ${roleAt("resume", i.end)}. ` : ""}Play restarted at ${T(roundMs(i.end))}.` });
   }
   const stopped = g.st?.stopRound !== null && g.st?.stopRound !== undefined && roundMs(g.st.stopRound) <= g.endMs + 60_000;
   if (stopped) ev.push({ at: roundMs(g.st!.stopRound!), kind: "stop", text: `The organizer ended the game at ${T(roundMs(g.st!.stopRound!))}.` });

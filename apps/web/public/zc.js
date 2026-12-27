@@ -261,7 +261,7 @@
     if (S.step === 4) return `<h3>4 Prizes</h3>${field("f-winners", "Number of winners", f.winners, 'inputmode="numeric" maxlength="4"')}${qLabel("prizes", "The prize for each winner")}<div class="zc-prizes${qBadCls("prizes")}" id="f-prizes" data-q="prizes" role="group" aria-label="The prize for each winner"${qAria("prizes")}>${prizeRows(f)}</div><p class="zc-small">Choose a prize for each place, or Other to write your own. One entry cannot win twice. If there are fewer entries than winners, every entry wins.</p>`;
     if (S.step === 5) return `<h3>5 Brand and Breaks</h3>${field("f-bn", "Company or brand name (optional)", f.brandName, 'maxlength="40"')}${qLabel("brandColor", "Brand colour")}<div class="zc-chips${qBadCls("brandColor")}" data-q="brandColor" role="group"${qAria("brandColor")}>${chip(!f.brandColor, 'data-color=""', "No colour")}${COLORS.map((c) => `<button type="button" class="zc-chip${f.brandColor === c ? " on" : ""}" data-color="${c}" aria-label="Colour ${c}" style="min-height:44px;min-width:44px"><span style="display:inline-block;width:22px;height:22px;border-radius:6px;background:${c}"></span></button>`).join("")}</div>${field("f-msg", "A short message while people wait (optional)", f.message, 'maxlength="80"')}<p class="zc-small">There are no breaks in a Lucky Draw: people register, wait, and see the result.</p>`;
     const sm = S.sum || {}, ps = f.prizes.split("\n").map((x) => x.trim()).filter(Boolean);
-    return `<h3>6 Check and publish</h3><div class="zc-block"><p><b>${esc(f.name || sm.id)}</b></p><p class="zc-small">${esc(f.idKind === "email" ? "Email ID" : "Employee ID")} · up to ${typeof f.cap === "number" ? f.cap.toLocaleString("en-IN") : esc(f.cap)} people · ${esc(f.winners)} winner${f.winners == 1 ? "" : "s"}${ps.length ? " · " + esc(ps.join(", ")) : ""} · ${f.mode === "auto" ? "the game starts by itself" : "you start the game"}${f.who === "list" ? " · only the people on your ID list" : ""}</p><p class="zc-small">Draw time: ${esc(fmt(new Date(`${f.day}T${f.time}`).getTime()))}${f.mode === "auto" ? " (the game can begin a few minutes later)" : ""}</p></div>${S.quickDone ? `<p class="zc-small" id="qs-note">Filled in for you. Tap any step above to change it. To invite people, open 2 People and paste or upload their IDs.</p>` : ""}
+    return `<h3>6 Check and publish</h3><div class="zc-block"><p><b>${esc(f.name || sm.id)}</b></p><p class="zc-small">${esc(f.idKind === "email" ? "Email ID" : "Employee, Associate, Vendor or Member ID")} · up to ${typeof f.cap === "number" ? f.cap.toLocaleString("en-IN") : esc(f.cap)} people · ${esc(f.winners)} winner${f.winners == 1 ? "" : "s"}${ps.length ? " · " + esc(ps.join(", ")) : ""} · ${f.mode === "auto" ? "the game starts by itself" : "you start the game"}${f.who === "list" ? " · only the people on your ID list" : ""}</p><p class="zc-small">Draw time: ${esc(fmt(new Date(`${f.day}T${f.time}`).getTime()))}${f.mode === "auto" ? " (the game can begin a few minutes later)" : ""}</p></div>${S.quickDone ? `<p class="zc-small" id="qs-note">Filled in for you. Tap any step above to change it. To invite people, open 2 People and paste or upload their IDs.</p>` : ""}
       ${field("f-email", "Your e-mail (the result is sent here)", f.email, 'type="email" autocomplete="email"')}${field("f-phone", "Your mobile number", f.phone, 'type="tel" inputmode="tel" autocomplete="tel"')}<div id="k1"></div>
       <button class="zc-btn" id="pub" data-needs="K1" style="min-height:48px;margin-top:10px">Publish</button><p class="zc-small">The game starts only after you have paid in your console.</p>`;
   }
@@ -370,9 +370,10 @@
       if (isOrg() && !s.rehearsal && !/draft/.test(s.status || "") && isDemo()) h += `<div class="zc-block" style="opacity:.55"><h3>Rehearsal</h3><p class="zc-small">A demo is already a practice game, so a rehearsal is not part of it.</p><button class="zc-btn zc-btn-s zc-btn-alt" type="button" disabled aria-disabled="true" style="min-height:44px">Start a rehearsal</button></div>`;
       else if (isOrg() && !s.rehearsal && !/draft/.test(s.status || "")) h += `<div class="zc-block"><h3>Rehearsal</h3><p class="zc-small">A rehearsal has up to 10 people and no prizes. It does not change your real draw.</p><button class="zc-btn zc-btn-s zc-btn-alt" id="rehearse" style="min-height:44px">Start a rehearsal</button>${S.rehLink ? `<p class="zc-small">People link: <code style="word-break:break-all">${esc(S.rehLink)}</code></p>` : ""}</div>`;
     }
+    if (canRun() && !d.drawn && !d.drawing) h += `<div class="zc-block"><h3>Change of phone</h3><p class="zc-small">A card plays on one phone only. If someone lost or changed their phone, enter their ID or mobile number (or # and their card number), then press Move to this phone: the next phone they join with keeps their card.</p><label class="zc-sr" for="ubph">Their ID, mobile number or card number</label><input id="ubph" class="zc-in" autocomplete="off" placeholder="ID, mobile or #12" value="${esc(S.ub || "")}"><button type="button" class="zc-btn zc-btn-s" id="unbind" style="min-height:44px">Move to this phone</button></div>`;
     if (d.drawn) h += `<div class="zc-block"><h3>Result</h3>${(d.result || []).map((w) => `<div class="zrow"><span><b>${esc(w.place)}</b> ${esc(w.who)}</span><i>${esc(w.prize)}</i></div>`).join("")}<p class="zc-small">${esc(d.entries)} entries. Beacon round ${esc(d.round)}. ${esc(d.fairness)}</p></div>`;
     if (isOrg() && !/draft/.test(s.status || "")) h += `<div class="zc-block"><h3>Report</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="newreport" style="min-height:44px">New report link</button>${S.reportUrl ? `<p class="zc-small"><code style="word-break:break-all">${esc(S.reportUrl)}</code></p>` : ""}<p class="zc-small">The report link works for 19 hours after the draw. A new link stops the old one.</p></div>`;
-    h += `<div class="zc-block"><h3>Next</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="cloneme" style="min-height:44px">New draw like this one</button><p class="zc-small">Copies the settings only: number of winners, prizes, automatic or manual. Never the people, the time or the result.</p><a class="zc-small" href="/zc.html">Your draws</a></div>`;
+    h += `<div class="zc-block"><h3>Next</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="cloneme" style="min-height:44px">New draw like this one</button><p class="zc-small">Copies the settings: number of winners, prizes, automatic or manual. Co-hosts the old draw still holds get new links; they are deleted about 20 hours after a draw. Never the people, the time or the result.</p><a class="zc-small" href="/zc.html">Your draws</a></div>`;
     return h;
   }
 
@@ -400,6 +401,13 @@
     on("demo", startDemo);
     document.querySelectorAll("[data-clone]").forEach((b) => (b.onclick = () => cloneGame(b.dataset.clone)));
     on("cloneme", () => cloneGame(eid));
+    { const box = $("ubph"); if (box) box.oninput = () => { S.ub = box.value; }; }
+    on("unbind", async () => { // REG-S1320: "#12" is a card number, a long run of digits is a mobile number, anything else is the person's ID
+      const t = String(S.ub || "").trim(), n = /^#\s*(\d{1,5})$/.exec(t);
+      const body = n ? { seat: Number(n[1]) } : /^\+?[\d\s()-]+$/.test(t) && t.replace(/\D/g, "").length >= 10 ? { phone: t } : /^\d+$/.test(t) ? { phone: t, empId: t } : { empId: t };
+      try { await api("POST", `/api/z/${eid}/unbind`, body); S.ub = ""; S.err = ""; S.note = "Done. The next phone they join with keeps their card."; } catch (e) { S.err = e.message; }
+      paint();
+    });
     document.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { readStep(); S.step = Number(b.dataset.step); S.err = ""; paint(); }));
     document.querySelectorAll("[data-who]").forEach((b) => (b.onclick = async () => { readStep(); S.f.who = b.dataset.who; if (S.f.who === "list" && eid) await loadPeople(); paint(); }));
     document.querySelectorAll("[data-family]").forEach((b) => (b.onclick = () => { readStep(); S.f.family = !S.f.family; paint(); }));
@@ -458,8 +466,20 @@
     } catch (e) { S.err = e.message || "Could not " + action + "."; }
     paint();
   }
+  function showCohostLinks(list, url) {
+    const box = document.createElement("div"); box.className = "zc-alert"; box.id = "cohostlinks"; box.setAttribute("role", "status");
+    const h = document.createElement("h3"); h.textContent = "Your Co-hosts have new links"; box.append(h);
+    const p = document.createElement("p"); p.className = "zc-small"; p.textContent = "Send each person their own link now. It is shown only this once."; box.append(p);
+    for (const l of list) { const lab = document.createElement("label"); lab.className = "zc-lbl"; lab.textContent = l.label; const i = document.createElement("input"); i.className = "zc-in"; i.readOnly = true; i.value = l.link; lab.append(i); box.append(lab); }
+    const a = document.createElement("a"); a.className = "zc-btn zc-btn-s"; a.href = url; a.textContent = "Open the new draw"; box.append(a);
+    document.body.prepend(box); box.scrollIntoView();
+  }
   async function cloneGame(from) {
-    try { const r = await api("POST", `/api/z/${from}/clone`, {}); location.href = "/zc.html?e=" + r.id; } catch (e) { S.err = e.message; paint(); }
+    try {
+      const r = await api("POST", `/api/z/${from}/clone`, {}), url = "/zc.html?e=" + r.id;
+      if (!r.cohostLinks || !r.cohostLinks.length) { if (r.teamNote) alert(r.teamNote); location.href = url; return; }
+      showCohostLinks(r.cohostLinks, url); // REG-S1303: the new Co-host links are shown once, before the new draw is opened
+    } catch (e) { S.err = e.message; paint(); }
   }
   async function load() {
     if (!eid) return;
