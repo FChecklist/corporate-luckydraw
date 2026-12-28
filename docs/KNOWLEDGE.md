@@ -1,5 +1,7 @@
 # Knowledge: Corporate Lucky Draw
 
+**Version 1.7.12** (29 Dec 2026, not deployed by this change; Terms wording for a stopped game).
+
 **Version 1.7.11** (28 Dec 2026, not deployed by this change; name and location for unlisted people in new games, winners stay, Sign out ends the sign-in on the server).
 
 **Live now (read from /version.json on 27 Dec 2026):** 1.7.7, commit `cb0c86a28f5a`.
