@@ -82,7 +82,7 @@ describe("Invite people with just an ID (the owner's text, word for word)", () =
     expect(pl.text()).toContain("If your ID is on the list, you join straight away.");
     pl.$("#rid").value = "Z 9001"; pl.$("#reg").dispatchEvent(new pl.win.Event("submit", { cancelable: true }));
     await pl.waitFor((t) => /Your request is on its way/.test(t));
-    const cp = await consolePage(o, "/zc.html?e=INV-3"); await cp.waitFor((t) => /1 person is waiting for your answer/.test(t));
+    const cp = await consolePage(o, "/zc.html?e=INV-3"); await cp.waitFor((t) => /People asking to join: 1/.test(t));
     expect(cp.text()).toContain("Z9001");
     cp.click("[data-admit]"); await cp.waitFor((t) => /Approved/.test(t) && /Nobody is waiting/.test(t));
     expect(cp.text()).toMatch(/Invite and approval log/);

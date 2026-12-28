@@ -1,6 +1,10 @@
 # Knowledge: Corporate Lucky Draw
 
-**Version 1.7.12** (29 Dec 2026, not deployed by this change; Terms wording for a stopped game).
+**1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
+
+**Version 1.7.13** (28 Dec 2026, not deployed by this change; Rules row on the game page; clearer waiting list; invoice tax line wording).
+
+Before that: **Version 1.7.12** (29 Dec 2026, not deployed by this change; Terms wording for a stopped game).
 
 **Version 1.7.11** (28 Dec 2026, not deployed by this change; name and location for unlisted people in new games, winners stay, Sign out ends the sign-in on the server).
 

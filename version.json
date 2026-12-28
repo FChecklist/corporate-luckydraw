@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.12",
-  "date": "2026-12-29",
-  "releasedAtIST": "2026-12-29T00:00:00+05:30",
-  "title": "Terms wording for a stopped game",
+  "version": "1.7.13",
+  "date": "2026-12-28",
+  "releasedAtIST": "2026-12-28T19:59:00+05:30",
+  "title": "Rules row and clearer waiting list",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
