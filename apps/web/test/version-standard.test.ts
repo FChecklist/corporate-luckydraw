@@ -16,7 +16,7 @@ describe("one version in four places", () => {
     for (const f of [V.changelog, V.knowledge, V.releases]) expect(() => read(f)).not.toThrow();
   });
   test("the footer of every public page says that version and its date", () => {
-    const d = new Date(V.date + "T00:00:00Z"), label = `${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    const d = new Date(V.date + "T00:00:00Z"), label = `${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]} ${d.getUTCFullYear()}, ${V.releasedAtIST.slice(11, 16)} IST`; // date and the real release time in India
     const pages = readdirSync(new URL("apps/web/public/", root)).filter((f) => f.endsWith(".html")); let seen = 0;
     for (const f of pages) { const h = read("apps/web/public/" + f); const m = h.match(/id="siteVersion">([^<]*)</); if (m) { seen++; expect([f, m[1]]).toEqual([f, `Version ${V.version}, released ${label}`]); } }
     expect(seen).toBeGreaterThan(15);
