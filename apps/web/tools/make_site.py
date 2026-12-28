@@ -29,7 +29,7 @@ def landing():
         '<h1>This week, which teams will you invite to a <span class="ck-hl">close group online Lucky Draw?</span></h1>\n'
         '<p class="ck-lead">Everyone enters once with their Employee ID. At the draw time the software picks the winners from the public beacon, and everyone sees the result.</p>\n'
         f'<div class="ck-btn-row"><a class="ck-btn main" href="{DEMO}">Free up to 10 people</a><a class="ck-btn" href="/how-it-works">See how it works</a></div>\n'
-        '<p class="ck-hero-contact">Talk to a person: <a href="https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20corporate%20games" target="_blank" rel="noopener" aria-label="WhatsApp (+91) 96503 97480 (opens WhatsApp)">(+91) 96503 97480</a> or <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a></p>\n'
+        '<p class="ck-hero-contact">Talk to a person: <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a></p>\n'
         '</div>\n'
         '<div class="ck-panel"><svg class="ck-badge" aria-hidden="true" focusable="false"><use href="#i-draw"/></svg><p class="ck-name"><i>Corporate</i><b>Lucky Draw</b></p>'
         '<ul><li>One entry per person</li><li>No app to install</li><li>The software picks every winner</li></ul></div>\n'

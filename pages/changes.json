@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.10",
+    "date": "28 Dec 2026",
+    "changes": [
+      "Search engines can now find the public pages of this site. Game links, participant, organizer and payment pages stay hidden.",
+      "The mobile number is now shown only on the Contact page."
+    ]
+  },
+  {
     "version": "1.7.9",
     "date": "28 Dec 2026",
     "changes": [
