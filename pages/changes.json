@@ -1,7 +1,7 @@
 [
   {
     "version": "1.7.13",
-    "date": "29 Dec 2026",
+    "date": "28 Dec 2026",
     "changes": [
       "The game page has a small Rules row at the bottom.",
       "The waiting list reads \"People asking to join\", with Confirm, Not now and Confirm all. Nobody is left out.",
