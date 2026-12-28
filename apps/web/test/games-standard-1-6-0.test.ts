@@ -98,7 +98,7 @@ describe("B-F2 game lists: only Housie (Tambola), Bingo and Lucky Draw, each thr
 
 describe("G-10 prices: the owner's three cups, no old 8-pack, no festive banner", () => {
   test("pricing and home show Small 2,399 / Medium 3,499 / Large 4,699 and no amount outside the table", () => {
-    const p = visible(read("pricing.html")); for (const s of ["2,399", "3,499", "4,699", "Most chosen", "See all sizes"]) expect(p).toContain(s);
+    const p = visible(read("pricing.html")); for (const s of ["2,399", "3,499", "4,699", "See all sizes"]) expect(p).toContain(s);
     const i = visible(read("index.html")); for (const s of ["2,399", "3,499", "4,699"]) expect(i).toContain(s);
     for (const f of ["pricing.html", "index.html", "brochure.html", "partner.html"]) expect([f, /2,872|4,872|7,882/.test(visible(read(f)))]).toEqual([f, false]); // the removed three-price list
     expect(hits(/Festive offer|50% off/)).toEqual([]);

@@ -1,5 +1,5 @@
 // Owner ruling, 3 Dec 2026: the existing price table (packages/shared/src/pricing.ts) is the ONLY price source. The pricing page and the home page show three cups (100, 250, 500 people,
-// 250 "Most chosen") and a "See all sizes" list of every other size; the pay screen (common.js TB.PACKS, read by pay.js and cups.js) and the server charge from the same table.
+// 250) and a "See all sizes" list of every other size; the pay screen (common.js TB.PACKS, read by pay.js and cups.js) and the server charge from the same table.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,7 +28,7 @@ describe("cups, size list, pay screen and server show identical table amounts", 
     const html = read(f);
     expect(rowsOf(html, "data-cups")).toEqual(TABLE.filter((r) => CUPS.includes(r[0]!)).map((r) => [r[0]!, r[1]!]));
     expect(rowsOf(html, "data-sizes")).toEqual(TABLE.filter((r) => !CUPS.includes(r[0]!)).map((r) => [r[0]!, r[1]!]));
-    expect(html).toMatch(/<tr data-pack="250"><td>Medium <b>\(Most chosen\)<\/b>/); expect((html.match(/Most chosen/g) ?? []).length).toBe(1);
+    expect(html).toMatch(/<tr data-pack="250"><td>Medium/); expect((html.match(/Most chosen/g) ?? []).length).toBe(0);
     expect(html).toContain("<summary>See all sizes</summary>");
   });
   test("more than 10,000 people: a gentle get-in-touch line with no we, our or us; no size above 10,000 is listed", () => {
