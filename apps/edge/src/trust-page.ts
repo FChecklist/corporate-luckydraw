@@ -33,7 +33,7 @@ ${facts}
 </ol>
 <div class="note"><b>Honest limits.</b> The words "designed to follow" are used, never "certified": no outside certification is held. Cheating is called "very hard", never "impossible". Anything not listed here is not known, and questions are welcome by e-mail.</div>
 <p>More detail: <a href="/legal.html#privacy">Rules and privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/legal-position">Legal position</a> &middot; <a href="/dpa">Data processing</a> &middot; <a href="/subprocessors">Sub-processors</a> &middot; <a href="/guide">Guide</a> &middot; <a href="https://console.corporatetambola.com/?from=luckydraw&amp;visit=first&amp;demo=luckydraw">Free up to 10 people</a></p>
-<p>Questions or requests: the Grievance Officer, <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a>. Replies are sent within 30 days.</p>
+<p>Questions or requests: the Grievance Officer, <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a>. Replies are sent within 7 days.</p>
 </main>
 ${SHELL_FOOTER}
 </body></html>
