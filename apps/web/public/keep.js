@@ -24,6 +24,11 @@
     remove: function (k) { if (!tabOnly(k)) { try { localStorage.removeItem(k); } catch (e) {} } sdel(k); },
     signOut: function () {
       var tab = sget("cbz-tab") === "1"; // signing out of a console tab ends that tab only: it stays signed out and the sign-in kept on the device is not touched
+      // the sign-in is also ended on the server (not for a console tab: the console ends its own keys)
+      if (!tab) [window.CTK.get("cbz-org"), window.CTK.get("cbz-alt")].forEach(function (v) {
+        var key = v; try { var o = JSON.parse(v); key = o && (o.token || o.key); } catch (e) {}
+        if (key) try { fetch(((new URLSearchParams(location.search).get("api")) || "").replace(/\/$/, "") + "/api/signout", { method: "POST", headers: { "x-organizer": key }, keepalive: true }).catch(function () {}); } catch (e) {}
+      });
       ["cbz-org", "cbz-alt"].forEach(function (k) { window.CTK.remove(k); });
       if (!tab) { try { localStorage.removeItem("tb_org_token"); } catch (e) {} }
     }

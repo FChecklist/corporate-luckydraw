@@ -23,7 +23,9 @@ import { openPii, openText, sealText, type PiiEnv } from "./pii";
 import { layoutReport, layoutPeoplePart, istDate, istFull, emptyAgg, type Agg, type ReportData, type ReportPerson, type ReportPrize, type ReportWinner } from "./report-layout";
 import { purgeOutbox, retryOutbox, sendReportMail, type PayEnv } from "./pay";
 import { eraseCohostsSql, mailDataDeleted, mailErasureHeadsUp } from "./cancel";
-import { creditTick } from "./credit";
+import { creditTick, teamEmails } from "./credit";
+import { owner28On } from "./owner28";
+import { accountEmail } from "./emailkey";
 import { eraseRoles } from "./console-bridge/bridge";
 import { BRIDGE_SCHEMA } from "./console-bridge/schema";
 import { consoleAdapter } from "./console-adapter";
@@ -235,6 +237,8 @@ async function reportStep(env: LifeEnv, e: any, life: { end_ms: number }, now: n
   const contact = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`contact/${eid}`).first<{ v: string }>();
   const email = contact ? (JSON.parse(contact.v).email as string) : null;
   if (!email) { await env.DB.prepare("UPDATE life SET report_state='no-email' WHERE eid=?").bind(eid).run(); return true; }
+  // 28 Dec 2026: the report mail is tried again only while its link still works (19 hours after the end). Older games keep their rule.
+  if (owner28On(e) && now >= reportLinkUntil(life.end_ms)) { await env.DB.prepare("UPDATE life SET report_state='expired' WHERE eid=?").bind(eid).run(); return true; }
   const sch = await schedule(env, e);
   let st: RptState = JSON.parse((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(stKey).first<{ v: string }>())?.v ?? "null") ?? { stage: "prep", next: 0, total: (await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(eid).first<{ c: number }>())!.c, chunks: 0, sentParts: 0, started: now, tl: [], agg: emptyAgg(), inv: {} };
   const save = () => env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(stKey, JSON.stringify(st)).run();
@@ -279,7 +283,10 @@ async function reportStep(env: LifeEnv, e: any, life: { end_ms: number }, now: n
     const link = await reportLink(env, eid);
     const ok = await sendReportMail(env, email, `Your Corporate Lucky Draw game report ${eid}: open it before ${istFull(reportLinkUntil(endMs), cfg.tz)}`, bodyFor(eid, base, link), []);
     if (!ok) return false; // try again at the next call
-    st.stage = "done"; await save(); return true;
+    st.stage = "done"; await save();
+    // 28 Dec 2026 (REG-S0394): in a new game each Host gets the same link, as the Terms say (never a Co-host). A Host mail that fails does not send the Organizer's again.
+    if (owner28On(e)) for (const to of new Set((await teamEmails(env as PayEnv, e.org, eid)).hosts)) if (accountEmail(to) !== accountEmail(email)) await sendReportMail(env, to, `Your Corporate Lucky Draw game report ${eid}: open it before ${istFull(reportLinkUntil(endMs), cfg.tz)}`, bodyFor(eid, { ...base, organizerEmail: to }, link), []);
+    return true;
   }
   return st.stage === "done";
 }

@@ -64,7 +64,8 @@
       const email = I.idKind === "email";
       h += `<form class="zcard zform" id="reg" novalidate><h2>Register once</h2>
         <label for="rid">${email ? "Enter your Email ID" : "Enter your ID"}</label>
-        <input id="rid" name="id" autocomplete="${email ? "email" : "off"}" inputmode="${email ? "email" : "text"}" maxlength="80" required>
+        <input id="rid" name="id" autocomplete="${email ? "email" : "off"}" inputmode="${email ? "email" : "text"}" maxlength="80" value="${esc(S.rid || "")}" required>
+        ${S.needWho ? `<label for="rnm">Your name</label><input id="rnm" name="name" autocomplete="name" maxlength="60" value="${esc(S.rname || "")}" required><label for="rloc">Your location</label><input id="rloc" name="location" autocomplete="address-level2" maxlength="60" value="${esc(S.rloc || "")}" required>` : ""}
         ${I.whoCanJoin === "list" ? `<p class="zsmall">If your ID is on the list, you join straight away. If it is not, the organizer gets a request to say yes or no. The game matches the ID you type to the organizer's list; it cannot prove who is typing, so the organizer can still check any card.</p>` : ""}
         <div id="k4"></div>
         ${S.err ? `<div class="zbanner bad" role="alert" style="margin-top:12px">${esc(S.err)}</div>` : ""}
@@ -89,7 +90,7 @@
   }
   function prizeForm(m) {
     if (S.prizeDone) return `<div class="zbanner ok">Thank you. Your details are saved for the prize hand-over.</div>`;
-    return `<form class="zcard zform" id="pz"><h2>Where should the prize go?</h2><label for="pn">Your name</label><input id="pn" name="name" maxlength="60" autocomplete="name" value="${esc(S.pname || "")}"><label for="pp">Mobile number (optional)</label><input id="pp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel">${S.perr ? `<div class="zbanner bad" role="alert">${esc(S.perr)}</div>` : ""}<button class="zbtn" type="submit">Save details</button><p class="zsmall">Winners' details are kept for 365 days so the prize can be handed over. Everyone else's are deleted within 24 hours.</p></form>`;
+    return `<form class="zcard zform" id="pz"><h2>Where should the prize go?</h2><label for="pn">Your name</label><input id="pn" name="name" maxlength="60" autocomplete="name" value="${esc(S.pname || "")}"><label for="pp">Mobile number (optional)</label><input id="pp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"><p class="zsmall">Outside India, start with + and the country code.</p>${S.perr ? `<div class="zbanner bad" role="alert">${esc(S.perr)}</div>` : ""}<button class="zbtn" type="submit">Save details</button><p class="zsmall">Winners' details are kept for 365 days so the prize can be handed over. Everyone else's are deleted within 24 hours.</p></form>`;
   }
 
   function paint() {
@@ -103,13 +104,16 @@
         ev.preventDefault(); if (S.busy) return;
         const id = document.getElementById("rid").value.trim();
         if (!id) { S.err = I.idKind === "email" ? "Enter your Email ID." : "Enter your ID."; return paint(); }
+        // asked only of someone whose ID is not on the list (the server says so): name and location go with the request
+        S.rname = (document.getElementById("rnm") || {}).value || S.rname || ""; S.rloc = (document.getElementById("rloc") || {}).value || S.rloc || ""; S.rid = id;
+        const more = S.needWho ? { name: S.rname.trim(), location: S.rloc.trim() } : {};
         S.busy = true; S.err = "";
         try {
-          const body = { empId: id, device: device(), consent: CBConsent.payload(reg, "K4"), ...(TOKEN ? { token: TOKEN } : {}), ...(FROM ? { from: FROM } : {}) };
-          S.waitBody = { empId: id, device: device(), ...(TOKEN ? { token: TOKEN } : {}), ...(FROM ? { from: FROM } : {}) };
+          const body = { ...more, empId: id, device: device(), consent: CBConsent.payload(reg, "K4"), ...(TOKEN ? { token: TOKEN } : {}), ...(FROM ? { from: FROM } : {}) };
+          S.waitBody = { ...more, empId: id, device: device(), ...(TOKEN ? { token: TOKEN } : {}), ...(FROM ? { from: FROM } : {}) };
           let r; try { r = await api("POST", `/api/z/${EID}/join`, body); } catch (e) { if (e && e.status) throw e; await new Promise((ok) => setTimeout(ok, 1500)); r = await api("POST", `/api/z/${EID}/join`, body); } // a join call lost on a slow network is asked once more by itself
           S.pid = r.pid; store.set(pidKey(), r.pid); S.wait = null; rx("hello");
-        } catch (e) { if (e.code === "waiting" || e.code === "invite-full") { S.wait = { id: id, with: e.body && e.body.with, message: e.message }; store.set(WAITKEY, id); S.err = ""; S.busy = false; return paint(); } S.err = e.code === "draw-closed" ? e.message : e.code === "declined" ? e.message : e.code === "device-used" ? "This phone has already registered. One entry for each person." : e.status === 423 ? "This ID is already in the draw from another phone." : e.status === 409 ? "The draw is full." : e.status === 429 ? "It is busy right now. Please try again in a few minutes." : e.message; }
+        } catch (e) { if (e.code === "need-name-location") { S.needWho = true; S.err = e.message; S.busy = false; return paint(); } if (e.code === "waiting" || e.code === "invite-full") { S.wait = { id: id, with: e.body && e.body.with, message: e.message }; store.set(WAITKEY, id); S.err = ""; S.busy = false; return paint(); } S.err = e.code === "draw-closed" ? e.message : e.code === "declined" ? e.message : e.code === "device-used" ? "This phone has already registered. One entry for each person." : e.status === 423 ? "This ID is already in the draw from another phone." : e.status === 409 ? "The draw is full." : e.status === 429 ? "It is busy right now. Please try again in a few minutes." : e.message; }
         S.busy = false; await refresh();
       };
     }

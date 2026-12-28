@@ -12,3 +12,5 @@ class RunnerRequest extends Base {
   }
 }
 (globalThis as any).Request = RunnerRequest;
+// Tests written before the 28 Dec 2026 rules play older games: the rules stay off for them once the release time has passed. test/owner28.test.ts switches them on.
+(globalThis as any).__OWNER28_OFF = true;
