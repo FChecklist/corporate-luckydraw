@@ -72,10 +72,12 @@
         <button class="zbtn" id="go" type="submit" data-needs="K4" style="min-height:48px">Register</button>
         <p class="zsmall">${PRIVACY}</p></form>`;
     }
-    return h + footer();
+    return h + rulesRow() + footer();
   }
   const famLink = () => `${location.origin}/z.html?e=${encodeURIComponent(EID)}&from=${S.fam ? S.fam.seat : ""}`;
   const footer = () => `<p class="zsmall" style="text-align:center">${PRIVACY}</p>`;
+  // The small Rules row at the bottom of the game page (owner rule U12): closed until the participant opens it.
+  const rulesRow = () => `<details class="zsmall zrulesrow"><summary style="min-height:44px;line-height:44px">Rules</summary><ol><li>Each participant registers once with one ID: an Employee, Associate, Vendor or Member ID, or an Email ID.</li><li>At the draw time the software picks the winners from a public random number.</li><li>The organizer chooses and gives the prizes. Corporate Lucky Draw runs the game and keeps the record.</li></ol></details>`;
 
   function resultView(d) {
     let h = "";
@@ -86,7 +88,7 @@
     h += `<div class="zcard"><h2>Winners</h2>${(d.result || []).map((w) => `<div class="zrow"><span><b>${esc(w.place)}</b> ${esc(w.who)}</span><i>${esc(w.prize)}</i></div>`).join("") || "<p>No entries.</p>"}`;
     h += `<p class="zsmall">${esc(d.entries)} ${d.entries === 1 ? "entry" : "entries"}. ${esc(d.fairness)}</p>`;
     h += `<details class="zsmall"><summary>Check it yourself</summary><p>Beacon round ${esc(d.round)}. Value: <code style="word-break:break-all">${esc(d.beacon)}</code></p><p>Each entry is ranked by SHA-256 of <code>CB1-LUCKY|game code|${esc(d.ref || "0")}|beacon value|entry ID</code>. The lowest ranks win, 1st place first. Game code: <code>${esc(EID)}</code>.</p></details></div>`;
-    return h + footer();
+    return h + rulesRow() + footer();
   }
   function prizeForm(m) {
     if (S.prizeDone) return `<div class="zbanner ok">Thank you. Your details are saved for the prize hand-over.</div>`;

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.7.13",
+    "date": "2026-12-29",
+    "commit": "unverified",
+    "title": "Rules row and clearer waiting list",
+    "changes": [
+      "The game page has a small Rules row at the bottom.",
+      "The waiting list reads \"People asking to join\", with Confirm, Not now and Confirm all. Nobody is left out.",
+      "An invoice now says \"GST is not applicable\"."
+    ]
+  },
+  {
     "version": "1.7.12",
     "date": "2026-12-29",
     "commit": "unverified",
