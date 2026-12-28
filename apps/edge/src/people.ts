@@ -541,7 +541,7 @@ async function listWaiting(c: Ctx, who: Caller): Promise<Response> {
   const label = await labelsOf(c), out = [];
   for (const r of await waitingRows(c, who, 200)) {
     const p = await openPii(c.env, r.pii), first = (p?.name ?? "").trim().split(/\s+/)[0] ?? "";
-    out.push({ id: r.id, firstName: first, last4: (p?.phone ?? "").slice(-4), via: r.via, at: r.at_ms, ...(who.all ? { inviter: label(r.inviter), overLimit: !!r.overlimit, ...(p?.empId ? { empId: p.empId } : {}) } : {}) }); // the Employee, Associate, Vendor or Member ID is shown to the Organizer and the Hosts only (they decide whether this person is an employee)
+    out.push({ id: r.id, firstName: first, last4: (p?.phone ?? "").slice(-4), via: r.via, at: r.at_ms, ...(who.all ? { inviter: label(r.inviter), overLimit: !!r.overlimit, ...(p?.empId ? { empId: p.empId } : {}), ...(p?.loc ? { name: p.name ?? "", location: p.loc } : {}) } : {}) }); // the Employee, Associate, Vendor or Member ID is shown to the Organizer and the Hosts only (they decide whether this person is an employee)
   }
   return c.json({ waiting: out });
 }
@@ -679,7 +679,7 @@ export async function waitingWho(c: { env: Env; e: any; eid: string }, inviter: 
 }
 
 /** Joins a person's request to wait. Used by the Worker's `join`. Returns the existing request when the number already asked. */
-export async function addWaiting(c: { env: Env; eid: string; e: any; now: number }, o: { ph: string; digits: string; name: string | null; empId?: string | null; via: "personal-link" | "common-link" | "direct"; inviter: string; overlimit: boolean }): Promise<{ id: string; status: string } | { full: true }> {
+export async function addWaiting(c: { env: Env; eid: string; e: any; now: number }, o: { ph: string; digits: string; name: string | null; empId?: string | null; loc?: string; via: "personal-link" | "common-link" | "direct"; inviter: string; overlimit: boolean }): Promise<{ id: string; status: string } | { full: true }> {
   const db = c.env.DB;
   const have = await db.prepare("SELECT id, status, at_ms FROM waiting WHERE eid=? AND ph=?").bind(c.eid, o.ph).first<{ id: string; status: string; at_ms: number }>();
   const rules = approvalRulesOn(c.e);
@@ -687,15 +687,17 @@ export async function addWaiting(c: { env: Env; eid: string; e: any; now: number
   if (have && !stale) return { id: have.id, status: have.status };
   const n = (await db.prepare("SELECT COUNT(*) AS c FROM waiting WHERE eid=? AND status='waiting' AND at_ms>?").bind(c.eid, waitSince(c.e, c.now)).first<{ c: number }>())?.c ?? 0;
   if (n >= WAITING_MAX) return { full: true };
-  if (have && stale) { // asking again after 30 minutes: the same request starts a new wait
+  if (have && stale) { // asking again after 30 minutes: the same request starts a new wait; a name and location typed before are not lost
+    const old = await openPii(c.env as any, (await db.prepare("SELECT pii FROM waiting WHERE eid=? AND id=?").bind(c.eid, have.id).first<{ pii: string }>())?.pii);
+    o = { ...o, name: o.name ?? old?.name ?? null, loc: o.loc ?? old?.loc };
     const chain2 = o.overlimit ? ",o," : await chainOf(db, c.eid, o.inviter);
     await db.prepare("UPDATE waiting SET status='waiting', at_ms=?, decided_by=NULL, decided_ms=NULL, via=?, inviter=?, chain=?, overlimit=?, pii=? WHERE eid=? AND id=? AND status IN ('waiting','lapsed')")
-      .bind(c.now, o.via, o.inviter, chain2, o.overlimit ? 1 : 0, await sealPii(c.env as any, { phone: o.digits, name: o.name, empId: o.empId }), c.eid, have.id).run();
+      .bind(c.now, o.via, o.inviter, chain2, o.overlimit ? 1 : 0, await sealPii(c.env as any, { phone: o.digits, name: o.name, empId: o.empId, loc: o.loc }), c.eid, have.id).run();
     return { id: have.id, status: "waiting" };
   }
   const id = randHex(6), chain = o.overlimit ? ",o," : await chainOf(db, c.eid, o.inviter);
   await db.prepare("INSERT OR IGNORE INTO waiting(eid,id,ph,pii,via,inviter,chain,overlimit,status,at_ms) VALUES(?,?,?,?,?,?,?,?,'waiting',?)")
-    .bind(c.eid, id, o.ph, await sealPii(c.env as any, { phone: o.digits, name: o.name, empId: o.empId }), o.via, o.inviter, chain, o.overlimit ? 1 : 0, c.now).run();
+    .bind(c.eid, id, o.ph, await sealPii(c.env as any, { phone: o.digits, name: o.name, empId: o.empId, loc: o.loc }), o.via, o.inviter, chain, o.overlimit ? 1 : 0, c.now).run();
   return (await db.prepare("SELECT id, status FROM waiting WHERE eid=? AND ph=?").bind(c.eid, o.ph).first<{ id: string; status: string }>()) ?? { id, status: "waiting" };
 }
 

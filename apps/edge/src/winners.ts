@@ -5,6 +5,7 @@
 //   - Each accepted winner gets a prize record: the winner confirms their name and mobile number on their own phone after the game (every change is kept as an audit trail and
 //     shown to the organizer / co-host), and the organizer / co-host ticks "prize given" with the date.
 //   - Every call the organizer's external AI makes is written to an audit trail with where it came from.
+import { owner28On } from "./owner28";
 import { keysInPlay, linesFor, quorumFor } from "../../../packages/beacon/src/config";
 import { seatOfPid } from "../../../packages/beacon/src/unique-ticket";
 import { openPii, openText, sealPii, sealText, type PiiEnv } from "./pii";
@@ -120,8 +121,9 @@ export async function myPrizes(env: Env & PiiEnv, eid: string, url: URL, json: J
 /** `outside` = an outside AI is asking: mobile numbers are cut to their last two digits and the change history is left out, so a full number never travels through a chat. */
 export async function listPrizes(env: Env & PiiEnv, eid: string, json: Json, outside = false, canOverride = false): Promise<Response> {
   const rows = (await env.DB.prepare("SELECT prize.round AS round, prize.pattern AS pattern, prize.ordinal AS ordinal, prize.seat AS seat, prize.pii AS pii, prize.orig AS orig, prize.trail AS trail, prize.confirmed_ms AS confirmed_ms, prize.given_ms AS given_ms, prize.given_by AS given_by, COALESCE(s.blocked,0) AS removed FROM prize LEFT JOIN seat s ON s.eid=prize.eid AND s.seq=prize.seat WHERE prize.eid=? ORDER BY prize.round, prize.pattern, prize.ordinal, prize.seat LIMIT 400").bind(eid).all<any>()).results ?? [];
-  const out = [];
+  const out = [], fixed = await winnerFixed(env as any, eid);
   for (const r of rows) {
+    if (fixed) r.removed = 0;
     const cur = await openPii(env, r.pii), orig = await openPii(env, r.orig);
     let trail: any[] = []; try { trail = JSON.parse((await openText(env, r.trail)) ?? "[]"); } catch { /* none */ }
     const hide = (ph: string | undefined) => (outside ? (ph ? "XXXXXXXX" + ph.slice(-2) : "") : ph ?? "");
@@ -136,10 +138,13 @@ export async function listPrizes(env: Env & PiiEnv, eid: string, json: Json, out
   return json({ prizes: out });
 }
 
+/** 28 Dec 2026: in a new game nobody can change or remove a winner, so removing a person from the game later does not take the prize away. Older games keep their rule. */
+const winnerFixed = async (env: Env, eid: string): Promise<boolean> => owner28On(await env.DB.prepare("SELECT created_ms FROM engagement WHERE id=?").bind(eid).first<{ created_ms: number | null }>());
+
 /** The organizer / co-host ticks "prize given" (with the date) or takes the tick back. */
 export async function markGiven(env: Env, eid: string, b: any, kind: string | null, now: number, json: Json, spend: Spend): Promise<Response> {
   if (!b || !Number.isInteger(b.round) || !Number.isInteger(b.ordinal) || !Number.isInteger(b.seat) || typeof b.pattern !== "string" || typeof b.given !== "boolean") return json({ error: "Bad request." }, 400);
-  if (b.given && (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND seq=? AND blocked=1").bind(eid, b.seat).first())) return json({ error: "Not given: this person was removed from the game.", code: "removed" }, 409);
+  if (b.given && !(await winnerFixed(env, eid)) && (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND seq=? AND blocked=1").bind(eid, b.seat).first())) return json({ error: "Not given: this person was removed from the game.", code: "removed" }, 409);
   if (!(await spend(env, now))) return json({ error: "Busy day. Please try again after midnight UTC." }, 503);
   const r = await env.DB.prepare("UPDATE prize SET given_ms=?, given_by=? WHERE eid=? AND round=? AND pattern=? AND ordinal=? AND seat=?").bind(b.given ? now : null, b.given ? (kind === "host" ? "co-host" : kind === "ai" ? "organizer's AI" : "organizer") : null, eid, b.round, b.pattern, b.ordinal, b.seat).run();
   return (r.meta?.changes ?? 0) > 0 ? json({ ok: true, givenMs: b.given ? now : null }) : json({ error: "No such reward." }, 404);

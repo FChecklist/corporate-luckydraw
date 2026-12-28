@@ -4,6 +4,17 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.11 - 28 Dec 2026
+
+Not deployed by this change. No switch, price, key or payment setting change. No D1 migration. The rules for new games apply to games made from 28 Dec 2026 17:45 IST (`OWNER28_FROM_MS` in `apps/edge/src/owner28.ts`); older games are unchanged.
+
+- In new games, a person whose ID is not on the list types their name and location with the request. The organizer sees them before saying yes.
+- In new games, removing a person later does not take away a prize they won. The organizer is told when there are more prizes than entries.
+- In new games, each Host also gets the report link, and the report mail is sent only while the link works.
+- Sign out now also ends that sign-in on the server.
+- Mobile numbers from any country are accepted, with a hint to start with + and the country code outside India.
+- For the team: `POST /api/signout` ends the one key presented (Organizer, or a Host's device key). Test: `apps/edge/test/owner28.test.ts`.
+
 ## 1.7.10 - 28 Dec 2026
 
 Not deployed by this change. No switch, price, key or payment setting change. No D1 migration.

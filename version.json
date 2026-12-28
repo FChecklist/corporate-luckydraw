@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.10",
+  "version": "1.7.11",
   "date": "2026-12-28",
-  "releasedAtIST": "2026-12-28T12:00:00+05:30",
-  "title": "Move to this phone, pause log by role, copy without the people list",
+  "releasedAtIST": "2026-12-28T17:45:00+05:30",
+  "title": "Name and location for unlisted people; winners stay; Sign out ends the sign-in",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
