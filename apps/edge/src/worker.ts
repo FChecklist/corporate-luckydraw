@@ -1868,7 +1868,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const wait = async (overlimit: boolean, limit: number | null) => { // the waiting room: no place is used while someone waits
       // 28 Dec 2026: in a new game, someone who is not on the list types a name and a location with their request, so the organizer knows who is asking. No mobile number or e-mail address is asked.
       let loc: string | undefined;
-      if (owner28On(e as any) && !cfgOf(e).demo) {
+      if (owner28On(e as any) && !isDemo(e)) {
         loc = cleanName(b?.location) || undefined;
         const asked = !!(await env.DB.prepare("SELECT 1 AS x FROM waiting WHERE eid=? AND ph=?").bind(eid, ph).first()); // a request already made is only looked up again
         if (!asked && (!lateName || lateName.length < 2 || !loc || loc.length < 2)) return json({ error: "Your ID is not on the list. Type your name and location, then press Register again.", code: "need-name-location" }, 400);
