@@ -4,6 +4,12 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.12 - 29 Dec 2026
+
+Not deployed by this change. No price, key, payment or switch change. No D1 migration.
+
+- Terms, section about stopped games: no payment comes back automatically; any return is as Moneypenny Credits. Wording only; no change to how payments work.
+
 ## 1.7.11 - 28 Dec 2026
 
 Not deployed by this change. No switch, price, key or payment setting change. No D1 migration. The rules for new games apply to games made from 28 Dec 2026 20:00 IST (`OWNER28_FROM_MS` in `apps/edge/src/owner28.ts`); older games are unchanged.

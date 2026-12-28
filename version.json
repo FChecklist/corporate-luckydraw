@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.11",
-  "date": "2026-12-28",
-  "releasedAtIST": "2026-12-28T20:00:00+05:30",
-  "title": "Name and location for unlisted people; winners stay; Sign out ends the sign-in",
+  "version": "1.7.12",
+  "date": "2026-12-29",
+  "releasedAtIST": "2026-12-29T00:00:00+05:30",
+  "title": "Terms wording for a stopped game",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

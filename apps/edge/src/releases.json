@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.7.12",
+    "date": "2026-12-29",
+    "commit": "unverified",
+    "title": "Terms wording for a stopped game",
+    "changes": [
+      "Terms, section about stopped games: no payment comes back automatically; any return is as Moneypenny Credits. Wording only; no change to how payments work."
+    ]
+  },
+  {
     "version": "1.7.11",
     "date": "2026-12-28",
     "commit": "unverified",
