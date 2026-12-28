@@ -13,8 +13,8 @@ beforeAll(() => { g.__OWNER28_OFF = false; });
 afterAll(() => { g.__OWNER28_OFF = true; });
 
 describe("release time", () => {
-  test("17:45 IST on 28 Dec 2026; older games are not touched", () => {
-    expect(OWNER28_FROM_MS).toBe(Date.parse("2026-12-28T17:45:00+05:30"));
+  test("20:00 IST on 28 Dec 2026; older games are not touched", () => {
+    expect(OWNER28_FROM_MS).toBe(Date.parse("2026-12-28T20:00:00+05:30"));
     expect(owner28On({ created_ms: OWNER28_FROM_MS - 1 })).toBe(false);
     expect(owner28On({ created_ms: OWNER28_FROM_MS })).toBe(true);
     expect(owner28On(null)).toBe(false);
