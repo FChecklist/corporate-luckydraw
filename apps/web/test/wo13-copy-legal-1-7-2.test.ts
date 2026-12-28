@@ -19,7 +19,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 /** The visible words of an HTML piece: no tags, entities for the apostrophe and ampersand turned back, spaces squeezed. */
 const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&rsquo;/g, "’").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 /** The owner's one refund sentence (decision pack D-06, answer A, 23 Dec 2026). */
-const REFUND = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+const REFUND = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
 
 describe("AUD-LKD-04: Terms 2.1 says only what the code does", () => {
   const terms = read("apps/web/public/terms.html");

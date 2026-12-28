@@ -13,7 +13,7 @@ import { makeKeyPair, signAssertion, type Payload } from "../src/console-bridge/
 import { CONSOLE_CREDIT_REOPEN, MONEYPENNY_CREDIT_LINE, PAY_IN_CONSOLE } from "../src/console-words";
 
 const ROOT = join(import.meta.dir, "../../..");
-const OWNER = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+const OWNER = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
 const T = Date.UTC(2026, 11, 5, 10, 0, 0), GEN = 1692803367, MIN = 60_000, DAY = 86_400_000;
 const roundAt = (ms: number) => Math.floor((ms / 1000 - GEN) / 3) + 1;
 const ORIGIN = "https://luckydraw.test";
@@ -134,7 +134,7 @@ describe("one refund sentence: the owner's", () => {
   const files = ["apps/web/public/index.html", "apps/web/public/terms.html", "apps/web/public/trust.html", "apps/web/public/guide.html", "apps/web/tools/brochure-print.html", "apps/web/tools/make_site.py",
     "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/ai-functions.ts", "apps/edge/src/worker.ts", "docs/AI_WORK_PROMPT_ORGANIZER.md"];
   test("credit.ts: the rule line used in every cancel mail (NO_REFUND_LINE) is the owner's sentence", () => {
-    expect(readFileSync(join(ROOT, "apps/edge/src/credit.ts"), "utf8")).toContain(`export const NO_REFUND_LINE = "${OWNER.replace("Moneypenny Credits, valid", "Moneypenny Credits in the same currency, valid")}";`); // 1.6.5 (BOSS ruling A2-c): the mail line adds "in the same currency"
+    expect(readFileSync(join(ROOT, "apps/edge/src/credit.ts"), "utf8")).toContain(`export const NO_REFUND_LINE = "${OWNER}";`); // 28 Dec 2026: the one sentence in the mail line too
   });
   // DEC-P05-010 (1.6.8, owner rule "use similar wording as in housie"): the Terms page (clause 2.3) now states the live Corporate Housie (Tambola) cancel sentence instead of the owner sentence.
   // The other 12 pages keep the owner sentence (recorded as an owner item in docs/KNOWN_ISSUES.md). The test still checks one wording per page.

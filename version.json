@@ -1,8 +1,8 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.9",
+  "version": "1.7.10",
   "date": "2026-12-28",
-  "releasedAtIST": "2026-12-28T04:54:00+05:30",
+  "releasedAtIST": "2026-12-28T12:00:00+05:30",
   "title": "Move to this phone, pause log by role, copy without the people list",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",

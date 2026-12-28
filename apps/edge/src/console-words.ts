@@ -3,7 +3,7 @@
 // FALSIFIED BY: any other refund sentence on a customer path, or a "move the game" offer for a game the console has already given the money back for.
 
 /** the owner's sentence (5 Dec 2026), exact */
-export const MONEYPENNY_CREDIT_LINE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+export const MONEYPENNY_CREDIT_LINE = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
 
 /** a cancelled game paid through the console can never be moved back: its money has already gone back to Moneypenny */
 export const CONSOLE_CREDIT_REOPEN = "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.";

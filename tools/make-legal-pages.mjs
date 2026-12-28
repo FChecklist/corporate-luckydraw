@@ -60,7 +60,7 @@ const PAGES = {
     ["payment", "Payment and credit", [
       "A game does not begin until it is paid for.",
       "You can pay at any time until the guest data is erased. A late payment starts the game 2 minutes after it is confirmed.",
-      "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.",
+      "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.",
       "The credit belongs to your organizer account. The exact amount and date are shown before you confirm.",
       "An e-mail is sent to you before it lapses. No credit note is raised for credit that lapses.",
       "Instead of cancelling, you can change the date of the game. A paid game can be moved to any date within 365 days of the payment.",
@@ -127,7 +127,7 @@ const PAGES = {
       "You earn up to half of the software price on every game a company buys through your link, including repeat purchases within 12 months.",
       "Commission rates can change from time to time under the management policy of IT Services by Rajat Agarwal. A change applies to purchases made after it and is shown on your partner page.",
       "No payment from the buyer, no commission.",
-      "A sale stays as earned if the buyer cancels the game. A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.",
+      "A sale stays as earned if the buyer cancels the game. A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.",
       "Using credit is not a new sale and earns no new commission.",
       "IT Services by Rajat Agarwal may refuse or reverse commission for self-referral or misuse.",
     ]],
@@ -166,7 +166,7 @@ const PAGES = {
       "Names and numbers are deleted within 24 hours after the game. Your report link works for 19 hours, so open it before then.",
       "To delete earlier, use your console.",
     ]],
-    ["pay", "Payment", ["Build and publish first. The game does not begin until it is paid for.", "You can pay at any time until the guest data is erased. A late payment starts the game 2 minutes after it is confirmed.", "To cancel, tap Cancel this game in your console.", "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.", "Once the start time has passed, a paid game cannot be cancelled.", "Want another game like this one? Tap Create a new game like this one. Your credit is offered first on the Pay step."]],
+    ["pay", "Payment", ["Build and publish first. The game does not begin until it is paid for.", "You can pay at any time until the guest data is erased. A late payment starts the game 2 minutes after it is confirmed.", "To cancel, tap Cancel this game in your console.", "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.", "Once the start time has passed, a paid game cannot be cancelled.", "Want another game like this one? Tap Create a new game like this one. Your credit is offered first on the Pay step."]],
   ] },
 };
 

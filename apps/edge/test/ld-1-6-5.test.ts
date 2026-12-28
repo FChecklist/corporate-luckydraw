@@ -93,9 +93,9 @@ describe("fix round 2 (audit A2, BOSS rulings b and c)", () => {
     expect(CONSENT_VERSION).toBe("2026-12-27");
     expect(readFileSync(join(ROOT, "apps/web/public/consent.js"), "utf8")).toContain('C.version = "2026-12-27";');
   });
-  test("the credit e-mail line says the credits come back in the same currency", async () => {
+  test("the credit e-mail line says the payment comes back as Moneypenny Credits", async () => {
     const { NO_REFUND_LINE } = await import("../src/credit");
-    expect(NO_REFUND_LINE).toContain("Moneypenny Credits in the same currency, valid for 365 days.");
+    expect(NO_REFUND_LINE).toContain("comes back as Moneypenny Credits, valid for 365 days");
     expect(NO_REFUND_LINE).not.toMatch(/no refund/i);
   });
 });

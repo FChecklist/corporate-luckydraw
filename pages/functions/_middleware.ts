@@ -4,10 +4,11 @@
 // 1.6.5: the home and pricing pages get the visitor's currency by IP (meta tb-cur) and a per-request CSP nonce (apps/edge/src/visitor-currency.ts, the Housie 1.17.7 pattern).
 import { domainRedirect } from "../../apps/edge/src/domain-redirect";
 import { BRAND } from "../../apps/edge/src/brand";
+import { withSearchHeaders } from "../../apps/edge/src/search-visibility";
 import { effectiveFlag, legacyLoginRedirect, legacyPayGate, signinRedirect } from "../../apps/edge/src/console-origin";
 import { decoratePricePage, newNonce, PRICE_PAGE } from "../../apps/edge/src/visitor-currency";
 
-export const onRequest = async (ctx: { request: Request; env: any; next: () => Promise<Response> }) => {
+const handle = async (ctx: { request: Request; env: any; next: () => Promise<Response> }) => {
   const r = domainRedirect(ctx.request, ctx.env.PUBLIC_ORIGIN || BRAND.defaultOrigin)
     ?? legacyPayGate(ctx.request, ctx.env) // 1.6.2: a page goes to the console (302), an old pay route answers 410 with the console line
     ?? signinRedirect(ctx.request, effectiveFlag(ctx.env))
@@ -17,3 +18,7 @@ export const onRequest = async (ctx: { request: Request; env: any; next: () => P
   if (!PRICE_PAGE.test(new URL(ctx.request.url).pathname)) return res;
   try { return await decoratePricePage(ctx.request, res, newNonce()); } catch { return res; }
 };
+
+// 28 Dec 2026 (REG-S1389): every answer leaves here hidden from search engines unless it is one of the named public pages.
+export const onRequest = async (ctx: { request: Request; env: any; next: () => Promise<Response> }) =>
+  withSearchHeaders(ctx.request, await handle(ctx), ctx.env.PUBLIC_ORIGIN || BRAND.defaultOrigin);
