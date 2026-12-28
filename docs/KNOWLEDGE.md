@@ -2,7 +2,9 @@
 
 **1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
 
-**Version 1.7.13** (28 Dec 2026, not deployed by this change; Rules row on the game page; clearer waiting list; invoice tax line wording).
+**Version 1.7.14** (29 Dec 2026, not deployed by this change): The small mark at the top of pages is easier to read on dark backgrounds. The pricing pages no longer mark one size as "Most chosen". The game report PDF shows the rupee sign.
+
+Before that: **Version 1.7.13** (28 Dec 2026, not deployed by this change; Rules row on the game page; clearer waiting list; invoice tax line wording).
 
 Before that: **Version 1.7.12** (29 Dec 2026, not deployed by this change; Terms wording for a stopped game).
 

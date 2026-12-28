@@ -4,6 +4,15 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.14 - 29 Dec 2026
+
+Not deployed by this change. No price, key, payment, mode or TEST_MODE change. No D1 migration.
+
+- The small mark at the top of pages is easier to read on dark backgrounds.
+- The pricing pages no longer mark one size as "Most chosen".
+- The game report PDF shows the rupee sign.
+- The Trust and Contact pages now promise a reply within 7 days, the same as the Terms.
+
 ## 1.7.13 - 28 Dec 2026
 
 Not deployed by this change. No price, key, payment, mode or TEST_MODE change. No D1 migration.
