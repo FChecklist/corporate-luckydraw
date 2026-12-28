@@ -134,7 +134,7 @@ describe("one refund sentence: the owner's", () => {
   const files = ["apps/web/public/index.html", "apps/web/public/terms.html", "apps/web/public/trust.html", "apps/web/public/guide.html", "apps/web/tools/brochure-print.html", "apps/web/tools/make_site.py",
     "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/ai-functions.ts", "apps/edge/src/worker.ts", "docs/AI_WORK_PROMPT_ORGANIZER.md"];
   test("credit.ts: the rule line used in every cancel mail (NO_REFUND_LINE) is the owner's sentence", () => {
-    expect(readFileSync(join(ROOT, "apps/edge/src/credit.ts"), "utf8")).toContain(`export const NO_REFUND_LINE = "${OWNER.replace("Moneypenny Credits, valid", "Moneypenny Credits in the same currency, valid")}";`); // 1.6.5 (BOSS ruling A2-c): the mail line adds "in the same currency"
+    expect(readFileSync(join(ROOT, "apps/edge/src/credit.ts"), "utf8")).toContain(`export const NO_REFUND_LINE = "${OWNER}";`); // 28 Dec 2026: the one sentence in the mail line too
   });
   // DEC-P05-010 (1.6.8, owner rule "use similar wording as in housie"): the Terms page (clause 2.3) now states the live Corporate Housie (Tambola) cancel sentence instead of the owner sentence.
   // The other 12 pages keep the owner sentence (recorded as an owner item in docs/KNOWN_ISSUES.md). The test still checks one wording per page.
