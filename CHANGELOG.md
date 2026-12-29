@@ -4,6 +4,15 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.17 - 29 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-S4QUEUE.
+
+- A game on legal hold is now kept when the Organizer asks to delete it, closes the account or confirms deletion by e-mail. The person is told it is on hold and nothing is deleted.
+- The records of the country, network prefix and program a Host, Co-host or AI link was used from are now deleted after 365 days, also while the link still works.
+- The Organizer's and Host's AI assistant link has a read-only help that answers how-to questions.
+- The game pages now say that Housie and Bingo are won by pressing Claim, and that a Lucky Draw needs no claim.
+
 ## 1.7.16 - 29 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-LDS4TRUST.

@@ -23,6 +23,7 @@ const SETTINGS_BODY = `{startRound?, cap?, whoCanJoin?: list (the only choice: a
 const SETTINGS_NOTE = "Only before the draw. Lists (opening, invites) REPLACE what was saved: always send the complete list (read the summary, change it, send all). Winners, prizes and the draw mode (auto or manual) are NOT set here: use POST or PATCH z/{id}/drawset. Kinds of people (cats): section 1.";
 
 const ORG_ENDPOINTS: Endpoint[] = [
+  { m: "GET", path: "help?q=how%20do%20I%20add%20a%20co-host", what: "Read-only how-to help for the Organizer and Hosts: put their question in q. Reference text only; it pays, publishes and decides nothing." },
   { m: "GET", path: "go", what: "THE GUIDED PATH: short ready-made step links (new game, change a game, links, messages, helpers). Start here; every screen gives you the words to say and the next links to open." },
   { m: "GET", path: "map", what: "Everything you can get done for the organizer, who does each (you / the organizer taps once / only the organizer), and the address for each. ?format=json for data." },
   { m: "GET", path: "facts", what: "The 10 facts to answer questions about safety, privacy, law, cost and what the software does." },
@@ -55,6 +56,7 @@ const ORG_ENDPOINTS: Endpoint[] = [
   { m: "GET", path: "z/suggestions", what: "Ideas from every organizer's AI; POST z/suggestions {kind: feature|improvement|report|bug|other, title, body} adds one (no names or numbers)" },
 ];
 const HOST_ENDPOINTS: Endpoint[] = [
+  { m: "GET", path: "help?q=how%20do%20I%20add%20a%20co-host", what: "Read-only how-to help for the Organizer and Hosts: put their question in q. Reference text only; it pays, publishes and decides nothing." },
   { m: "GET", path: "whoami", what: "Check that the link works and which role it has -> {kind: host}" },
   { m: "GET", path: "z/{id}/summary", what: "Everything saved about the game, and its status" },
   { m: "GET", path: "z/{id}/info", what: "Public settings and start time" },
