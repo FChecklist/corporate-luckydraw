@@ -2,6 +2,8 @@
 
 **1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
 
+**Version 1.7.18** (29 Dec 2026, not deployed by this change): Internal housekeeping of the counters that limit repeated requests. The counters that limit repeated requests from one network start again once when this release goes out.
+
 **Version 1.7.17** (29 Dec 2026, not deployed by this change): A game on legal hold is now kept when the Organizer asks to delete it, closes the account or confirms deletion by e-mail. The person is told it is on hold and nothing is deleted. The records of the country, network prefix and program a Host, Co-host or AI link was used from are now deleted after 365 days, also while the link still works. The Organizer's and Host's AI assistant link has a read-only help that answers how-to questions. The game pages now say that Housie and Bingo are won by pressing Claim, and that a Lucky Draw needs no claim.
 
 **Version 1.7.16** (29 Dec 2026, not deployed by this change): The Trust page now says what is kept of a winner: participant data is auto-deleted within 24 hours after the game, except a winner's joining details, which are kept for 365 days with the prize record. The AI assistant can show the payment page address with the amount to pay for a published game that is not yet paid. The organizer opens it and pays; the AI never pays. The legal and Trust pages now say they were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal.

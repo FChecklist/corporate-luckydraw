@@ -4,6 +4,14 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.18 - 29 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-S4SWEEP.
+
+- Internal housekeeping of the counters that limit repeated requests.
+- The counters that limit repeated requests from one network start again once when this release goes out.
+- The go-live checklist says what is current and what is unverified.
+
 ## 1.7.17 - 29 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-S4QUEUE.
