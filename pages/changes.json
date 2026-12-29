@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.7.19",
+    "date": "29 Dec 2026",
+    "changes": [
+      "Page and speed measurements now respect Global Privacy Control and Do Not Track."
+    ]
+  },
+  {
     "version": "1.7.18",
     "date": "29 Dec 2026",
     "changes": [
