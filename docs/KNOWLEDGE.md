@@ -2,6 +2,8 @@
 
 **1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
 
+**Version 1.7.15** (29 Dec 2026, not deployed by this change): Below the Register button the page now says that no mobile number or e-mail address is taken or kept for taking part (in an Email ID game: no mobile number), and that what is typed is deleted within 24 hours after the game. No price, key, payment, mode or TEST_MODE change. No D1 migration. REG-S1321.
+
 **Version 1.7.14** (29 Dec 2026, not deployed by this change): The small mark at the top of pages is easier to read on dark backgrounds. The pricing pages no longer mark one size as "Most chosen". The game report PDF shows the rupee sign.
 
 Before that: **Version 1.7.13** (28 Dec 2026, not deployed by this change; Rules row on the game page; clearer waiting list; invoice tax line wording).

@@ -70,6 +70,7 @@
         <div id="k4"></div>
         ${S.err ? `<div class="zbanner bad" role="alert" style="margin-top:12px">${esc(S.err)}</div>` : ""}
         <button class="zbtn" id="go" type="submit" data-needs="K4" style="min-height:48px">Register</button>
+        <p class="zsmall" id="nocontact">${email ? "No mobile number is taken or kept for taking part." : "No mobile number or e-mail address is taken or kept for taking part."} What is typed is deleted within 24 hours after the game, except that a winner's details are kept 365 days in the winners' record.</p>
         <p class="zsmall">${PRIVACY}</p></form>`;
     }
     return h + rulesRow() + footer();

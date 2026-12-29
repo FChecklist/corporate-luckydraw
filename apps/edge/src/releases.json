@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.7.15",
+    "date": "2026-12-29",
+    "time": "06:02",
+    "commit": "unverified",
+    "title": "A line about what is not asked for",
+    "changes": [
+      "Below the Register button the page now says that no mobile number or e-mail address is taken or kept for taking part (in an Email ID game: no mobile number), and that what is typed is deleted within 24 hours after the game."
+    ]
+  },
+  {
     "version": "1.7.14",
     "date": "2026-12-29",
     "time": "00:20",
