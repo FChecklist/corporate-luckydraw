@@ -157,3 +157,9 @@ describe("no page of this game has a login, a payment or a chat of its own (owne
   });
 });
 
+
+test("REG-S1321: the line below the Register button says what is not asked for, and is true for an Email ID game too", () => {
+  const z = readFileSync(join(import.meta.dir, "../public/z.js"), "utf8");
+  expect(z).toContain('email ? "No mobile number is taken or kept for taking part." : "No mobile number or e-mail address is taken or kept for taking part."');
+  expect(z).toContain("What is typed is deleted within 24 hours after the game");
+});
