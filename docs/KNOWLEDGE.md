@@ -2,7 +2,7 @@
 
 **1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
 
-**Version 1.7.20** (29 Dec 2026, not deployed by this change): Narrower access to participant details for guests who invite, for Co-hosts and for Help desk helpers. The status of a ticket is now told only to the phone that holds the ticket.
+**Version 1.7.20** (29 Dec 2026, not deployed by this change): Narrower access to participant details.
 
 **Version 1.7.19** (29 Dec 2026, not deployed by this change): Page and speed measurements now respect Global Privacy Control and Do Not Track.
 

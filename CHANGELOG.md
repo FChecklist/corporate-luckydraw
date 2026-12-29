@@ -8,8 +8,7 @@ Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-S4GUEST.
 
-- Narrower access to participant details for guests who invite, for Co-hosts and for Help desk helpers.
-- The status of a ticket is now told only to the phone that holds the ticket.
+- Narrower access to participant details.
 
 ## 1.7.19 - 29 Dec 2026
 
