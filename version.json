@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.17",
+  "version": "1.7.18",
   "date": "2026-12-29",
-  "releasedAtIST": "2026-12-29T10:23:00+05:30",
-  "title": "Legal hold, record age limit, help on the AI link and the claim rule",
+  "releasedAtIST": "2026-12-29T15:32:00+05:30",
+  "title": "Housekeeping and reliability",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
