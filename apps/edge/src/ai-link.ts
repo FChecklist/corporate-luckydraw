@@ -68,7 +68,7 @@ const HOST_ENDPOINTS: Endpoint[] = [
 ];
 
 export const AI_CANNOT: { what: string; ask: string }[] = [
-  { what: "Pay for anything. Payment is always a human act in the console.", ask: "Give the organizer payUrl (from the summary) and say the exact local time they must pay before; they pay themselves." },
+  { what: "Pay for anything. Payment is always a human act in the console.", ask: "For a published game still waiting for payment, show the organizer payUrl and the amount (payAmount) from the summary and say the exact local time they must pay before; they open it and pay themselves." },
   { what: "Publish. The organizer confirms their own e-mail and mobile number first.", ask: "When everything is ready, call POST {api}/z/{id}/publish and give the organizer the consoleUrl it returns; they press Publish." },
   { what: "Delete participant data.", ask: "POST {api}/z/{id}/control/request with {action: erase}; the organizer confirms in their console (they are also e-mailed)." },
   { what: "Pause, resume or stop a running game. Pause and Resume are for the Organizer or a Host; only their own browser can sign that.", ask: "POST {api}/z/{id}/control/request with {action: pause|resume|stop}; tell them to approve it in their console now." },
