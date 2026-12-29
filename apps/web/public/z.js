@@ -137,10 +137,10 @@
     try {
       I = await api("GET", `/api/z/${EID}/info`);
       D = I.draw || null;
-      if (D && D.drawMs && (Date.now() + (S.skew || 0) >= D.drawMs || D.drawing) && !D.drawn && (!D.paused || D.drawing)) { const r = await api("GET", `/api/z/${EID}/draw${S.pid ? "?pid=" + encodeURIComponent(S.pid) : ""}`); D = r.draw; }
-      else if (D && D.drawn && S.pid) { const r = await api("GET", `/api/z/${EID}/draw?pid=${encodeURIComponent(S.pid)}`); D = r.draw; }
+      if (D && D.drawMs && (Date.now() + (S.skew || 0) >= D.drawMs || D.drawing) && !D.drawn && (!D.paused || D.drawing)) { const r = await api("GET", `/api/z/${EID}/draw${S.pid ? "?pid=" + encodeURIComponent(S.pid) + "&device=" + encodeURIComponent(device()) : ""}`); D = r.draw; }
+      else if (D && D.drawn && S.pid) { const r = await api("GET", `/api/z/${EID}/draw?pid=${encodeURIComponent(S.pid)}&device=${encodeURIComponent(device())}`); D = r.draw; }
       S.err = S.err && !I ? S.err : S.err;
-      if (S.pid && I && I.invites && I.invites.on && !(D && D.drawn)) { try { S.fam = await api("GET", `/api/z/${EID}/invites?pid=${encodeURIComponent(S.pid)}`); } catch (e) { S.fam = null; } }
+      if (S.pid && I && I.invites && I.invites.on && !(D && D.drawn)) { try { S.fam = await api("GET", `/api/z/${EID}/invites?pid=${encodeURIComponent(S.pid)}&device=${encodeURIComponent(device())}`); } catch (e) { S.fam = null; } }
       if (D) { // one short word at the big moments, only when this page saw the change happen
         if (S.wasPaused === false && D.paused) rx("hang_on");
         if (S.wasDrawn === false && D.drawn) { if (window.CBFunnel) CBFunnel.report("game_completed"); rx("ta_da"); if (D.mine) setTimeout(() => rx("champion", 1), 2700); }
