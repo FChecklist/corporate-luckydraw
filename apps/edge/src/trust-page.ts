@@ -6,7 +6,7 @@ import { SHELL_CSS, SHELL_FOOTER, SHELL_HEADER, SHELL_MARK } from "./site-shell.
 
 const ORIGIN = "https://luckydraw.corporatetambola.com";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-export const TRUST_UPDATED = "2026-10-07";
+export const TRUST_UPDATED = "2026-12-29";
 const TITLE = "Safety, privacy and how it works: 10 facts | Corporate Lucky Draw";
 const DESC = "Ten plain facts about Corporate Lucky Draw: who runs the game, one entry per person, guest data auto-deleted within 24 hours, encryption, fair winners, the laws it is designed to follow, the AI assistant and money.";
 
@@ -31,6 +31,7 @@ ${SHELL_HEADER}
 <ol>
 ${facts}
 </ol>
+<p>This page was drafted with AI and reviewed by the management of IT Services by Rajat Agarwal.</p>
 <div class="note"><b>Honest limits.</b> The words "designed to follow" are used, never "certified": no outside certification is held. Cheating is called "very hard", never "impossible". Anything not listed here is not known, and questions are welcome by e-mail.</div>
 <p>More detail: <a href="/legal.html#privacy">Rules and privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/legal-position">Legal position</a> &middot; <a href="/dpa">Data processing</a> &middot; <a href="/subprocessors">Sub-processors</a> &middot; <a href="/guide">Guide</a> &middot; <a href="https://console.corporatetambola.com/?from=luckydraw&amp;visit=first&amp;demo=luckydraw">Free up to 10 people</a></p>
 <p>Questions or requests: the Grievance Officer, <a href="mailto:hello@corporatetambola.com?subject=%5BLucky%20Draw%5D%20">hello@corporatetambola.com</a>. Replies are sent within 7 days.</p>
@@ -57,7 +58,7 @@ Plain, checked answers about safety, privacy, law, cost and what the software do
 - [Home, prices and how to start](${ORIGIN}/): price list by size; the organizer pays before the start
 
 ## For an AI assistant working for an organizer
-The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted it to you, open it: it starts with a short front door, the 10 facts and ready-made step links. Open only the links you are given. You can build a draft, change it before the start, message guests and read results. You cannot pay, publish, delete guest data, pause or stop a game, or choose winners, and you never see guests' names or mobile numbers: for publish, delete, pause and stop you give the organizer a link and they tap once.
+The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted it to you, open it: it starts with a short front door, the 10 facts and ready-made step links. Open only the links you are given. You can build a draft, change it before the start, message guests and read results. You cannot pay, publish, delete guest data, pause or stop a game, or choose winners, and you never see guests' names or mobile numbers: for publish, delete, pause and stop you give the organizer a link and they tap once. For a published game still waiting for payment, show the organizer the payment page address with the amount to pay (payUrl and payAmount in the game summary); they open it and pay themselves. You never pay.
 
 ## Honest limits
 - The wording is "designed to follow" US privacy laws, the EU GDPR and India's DPDP: this is a statement by the seller, not a certificate. No outside certification such as ISO 27001 or SOC 2 is held.

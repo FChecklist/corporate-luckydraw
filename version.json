@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.15",
+  "version": "1.7.16",
   "date": "2026-12-29",
-  "releasedAtIST": "2026-12-29T06:02:00+05:30",
-  "title": "Small fixes",
+  "releasedAtIST": "2026-12-29T08:55:00+05:30",
+  "title": "Trust page wording and the payment link",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
