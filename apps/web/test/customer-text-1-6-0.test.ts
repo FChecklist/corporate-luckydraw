@@ -66,7 +66,7 @@ const HOUSIE = "Corporate Housie (Tambola)";                         // the only
 
 /** The words that must not be in text a person is shown. Returns what was found ("we", "erase", ...). */
 export function badWords(text: string): string[] {
-  let t = text.split(APPROVED).join(" ").split(FREE_OK).join(" ").split(HOUSIE).join(" ");
+  let t = text.split("Housie and Bingo: you must press Claim to win. Only a claim pressed in time is considered. A completed pattern that nobody claims has no winner. Lucky Draw: no claim is needed. The software draws the winners.").join(" ") /* the owner's claim rule, word for word (29 Dec 2026) */.split(APPROVED).join(" ").split(FREE_OK).join(" ").split(HOUSIE).join(" ");
   // names that are not wording: API action names, a form value and the US as a place
   t = t.replace(/(action: ?['"]?|\|)erase\b['"]?/g, " ").replace(/value="erasure"/g, " ");
   const found: string[] = [];
