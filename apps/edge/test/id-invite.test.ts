@@ -161,7 +161,7 @@ describe("family invite: one listed person may invite 4 more", () => {
     for (const w of list.filter((x) => !x.overLimit)) expect((await call(NEW_T, "POST", `/api/z/IDI-1/waiting/${w.id}`, { decision: "admit" }, m)).status).toBe(200);
     const under = raw.query("SELECT COUNT(*) AS c FROM person WHERE eid='IDI-1' AND inviter=?").get("s:" + seat) as any;
     expect(under.c).toBeLessThanOrEqual(4);
-    const info = await j(await call(NEW_T, "GET", `/api/z/IDI-1/invites?pid=${me.pid}`)); expect(info.per).toBe(4); expect(info.canInvite).toBe(true);
+    const info = await j(await call(NEW_T, "GET", `/api/z/IDI-1/invites?pid=${me.pid}&device=${dev(1)}`)); expect(info.per).toBe(4); expect(info.canInvite).toBe(true);
   });
 });
 
