@@ -127,7 +127,7 @@ describe("eraseRoles runs in the game's own erase step (erasePersonal)", () => {
     await world("W32-3");
     await erasePersonal(env, "W32-3", T + 3600_000, "organizer");
     expect(count("SELECT COUNT(*) c FROM game_role")).toBe(0);
-    expect(count("SELECT COUNT(*) c FROM life WHERE eid='W32-3' AND purged_ms IS NOT NULL")).toBe(1);
+    expect(count("SELECT COUNT(*) c FROM life WHERE eid='W32-3' AND purged_ms IS NOT NULL")).toBe(0); // the game is not over, so the automatic deletion still runs for later registrations
   });
 });
 
