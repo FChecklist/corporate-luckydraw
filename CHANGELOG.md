@@ -4,6 +4,10 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## Unreleased - 30 Dec 2026 (optional human check; no version bump until deployed)
+
+- Adds an optional Cloudflare Turnstile human check to sign-up, sign-in code and Refer and earn requests (`TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`). With no settings added the site behaves as before. Players joining or playing are not affected.
+
 ## 1.7.20 - 29 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-S4GUEST.
