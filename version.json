@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.20",
-  "date": "2026-12-29",
-  "releasedAtIST": "2026-12-29T22:18:00+05:30",
-  "title": "Narrower access to participant details",
+  "version": "1.7.21",
+  "date": "2026-12-30",
+  "releasedAtIST": "2026-12-30T09:50:00+05:30",
+  "title": "Deleting participant data",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"

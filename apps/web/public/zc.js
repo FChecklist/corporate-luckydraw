@@ -365,6 +365,7 @@
     const short = want > got ? `<div class="zc-alert" role="status"><h3>${d.drawn ? "Some prizes were not awarded" : "Not every prize can be awarded yet"}</h3><p>${d.drawn ? `Entries: ${got}. Winners chosen: ${want}. Prizes not awarded: ${want - got}.` : `You chose ${want} winners and ${got} ${got === 1 ? "person has" : "people have"} registered. One entry can win one prize, so ${want - got} ${want - got === 1 ? "prize" : "prizes"} would not be awarded.`}</p></div>` : "";
     let h = `<div class="zc-block"><h3>${esc(s.name || s.id)}</h3><p>${esc(s.participants)} registered${s.limit ? " of " + Number(s.limit).toLocaleString("en-IN") : ""}. ${d.drawn ? "The draw is done." : d.closed ? "Registration is closed." : "Registration is open."}</p><p class="zc-small">Start time: ${esc(fmt(s.startMs))} · ${d.mode === "manual" ? "you start the game: you or a Host press Start" : "the game starts by itself"}</p></div>`;
     h += short;
+    if (isOrg() && (S.reqs || []).length) h += `<div class="zc-alert" id="aireq"><h3>Your AI assistant is asking</h3><p>Delete all participant data${S.reqs[0].note ? ": " + esc(S.reqs[0].note) : ""}. Nothing is deleted yet.</p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="reqok" style="min-height:44px">Confirm: delete all participant data</button><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="reqno" style="min-height:44px">Dismiss</button></div></div>`;
     if (s.status && /NOT PAID|payment due/.test(s.status)) h += `<div class="zc-alert"><h3>Pay in your console</h3><p>The game starts only after you have paid. Open your console to pay for this game.</p><a class="zc-btn" href="${CONSOLE}/" style="min-height:48px">Pay in your console</a></div>`;
     h += `<div class="zc-block"><h3>Share this link</h3><p><code style="word-break:break-all">${esc(link)}</code></p><button class="zc-btn zc-btn-s" id="copy" style="min-height:44px">Copy link</button>${d.drawn ? "" : `<p class="zc-small">Your invitees open this link and enter their ID.</p>`}</div>`;
     if (s.whoCanJoin === "list" && S.pp && canSeeList()) h += `<div class="zc-block"><h3>Your ID list</h3><p class="zc-small">${INVITE.p3}</p>${peopleBlock()}<p class="zc-small">${INVITE.p4} A winner's ID is kept for 365 days.</p></div>`;
@@ -378,6 +379,7 @@
     if (canRun() && !d.drawn && !d.drawing) h += `<div class="zc-block"><h3>Change of phone</h3><p class="zc-small">A card plays on one phone only. If someone lost or changed their phone, enter their ID or mobile number (or # and their card number), then press Move to this phone: the next phone they join with keeps their card.</p><label class="zc-sr" for="ubph">Their ID, mobile number or card number</label><input id="ubph" class="zc-in" autocomplete="off" placeholder="ID, mobile or #12" value="${esc(S.ub || "")}"><button type="button" class="zc-btn zc-btn-s" id="unbind" style="min-height:44px">Move to this phone</button></div>`;
     if (d.drawn) h += `<div class="zc-block"><h3>Result</h3>${(d.result || []).map((w) => `<div class="zrow"><span><b>${esc(w.place)}</b> ${esc(w.who)}</span><i>${esc(w.prize)}</i></div>`).join("")}<p class="zc-small">${esc(d.entries)} entries. Beacon round ${esc(d.round)}. ${esc(d.fairness)}</p></div>`;
     if (isOrg() && !/draft/.test(s.status || "")) h += `<div class="zc-block"><h3>Report</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="newreport" style="min-height:44px">New report link</button>${S.reportUrl ? `<p class="zc-small"><code style="word-break:break-all">${esc(S.reportUrl)}</code></p>` : ""}<p class="zc-small">The report link works for 19 hours after the draw. A new link stops the old one.</p></div>`;
+    if (isOrg() && !/draft/.test(s.status || "")) h += `<div class="zc-block" id="erasebox"><h3>Participant data</h3><p class="zc-small">Open the report and save the PDF before you delete: the report link stops working.</p><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="erase" style="min-height:44px">Delete all participant data</button></div>`;
     h += `<div class="zc-block"><h3>Next</h3><button class="zc-btn zc-btn-s zc-btn-alt" id="cloneme" style="min-height:44px">New draw like this one</button><p class="zc-small">Copies the settings: number of winners, prizes, automatic or manual. Co-hosts the old draw still holds get new links; they are deleted about 20 hours after a draw. Never the people, the time or the result.</p><a class="zc-small" href="/zc.html">Your draws</a></div>`;
     return h;
   }
@@ -406,6 +408,9 @@
     on("demo", startDemo);
     document.querySelectorAll("[data-clone]").forEach((b) => (b.onclick = () => cloneGame(b.dataset.clone)));
     on("cloneme", () => cloneGame(eid));
+    on("erase", () => eraseAll(false));
+    on("reqok", () => eraseAll(true));
+    on("reqno", async () => { try { await api("POST", `/api/z/${eid}/control/request/clear`, {}); S.reqs = []; } catch (e) { S.err = e.message; } paint(); });
     on("signout", () => { window.CTK.signOut(); location.href = "/zc.html"; });
     { const box = $("ubph"); if (box) box.oninput = () => { S.ub = box.value; }; }
     on("unbind", async () => { // REG-S1320: "#12" is a card number, a long run of digits is a mobile number, anything else is the person's ID
@@ -460,6 +465,18 @@
   async function startDemo() {
     try { S.busy = true; const id = rid(), t = Date.now() + 3600000; await api("POST", "/api/z", { id, demo: true, startRound: roundOf(t), callSeconds: 12, cap: 10, name: "Lucky Draw", verify: "id", idKind: "emp", whoCanJoin: "list" }); await api("POST", `/api/z/${id}/drawset`, { winners: 1, prizes: [], mode: "manual" }); location.href = "/zc.html?e=" + id; } catch (e) { fail(e); }
   }
+  /* Deletes every participant's data, only after a plain confirmation. The server refuses while the game is being played or while the report e-mail is still to be sent. */
+  async function eraseAll(fromRequest) {
+    if (!window.confirm("Delete all participant data now? This cannot be undone." + (S.sum && S.sum.draw && S.sum.draw.drawn ? " The winners record stays." : " The draw has not been made: everyone who has registered loses their entry.") + " The report link stops working.")) return;
+    S.err = ""; S.note = "";
+    try {
+      const r = await api("POST", `/api/z/${eid}/erase`, {});
+      S.note = r.erased === 1 ? "1 participant deleted." : r.erased + " participants deleted.";
+      if (fromRequest) { await api("POST", `/api/z/${eid}/control/request/clear`, {}); S.reqs = []; }
+      await load();
+    } catch (e) { S.err = e.message; }
+    paint();
+  }
   async function control(action) {
     S.err = ""; S.ctlErr = "";
     try {
@@ -499,6 +516,8 @@
         else if (isOrg()) S.hkKey = (await TBControl.hostWaiting(eid, au)) || "";
       }
     } catch (e) { /* the pause buttons still say what is missing */ }
+    S.reqs = []; // what the AI assistant has asked for and the Organizer has not answered yet (deletion only)
+    if (isOrg() && S.sum.status !== "draft") { try { S.reqs = ((await api("GET", `/api/z/${eid}/control/request`)).requests || []).filter((x) => x.action === "erase"); } catch (e) { /* asked again at the next refresh */ } }
     if (S.sum.startPending) { S.f.day = ""; S.f.time = ""; S.step = 3; }
     if (S.sum.whoCanJoin === "list") { S.f.who = S.f.who || "list"; await loadPeople(); } else if (S.f.who === "list") await loadPeople(); else S.pp = null;
   }

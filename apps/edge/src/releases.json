@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.7.21",
+    "date": "2026-12-30",
+    "time": "09:50",
+    "commit": "unverified",
+    "title": "Deleting participant data",
+    "changes": [
+      "The organizer's page has a button to delete all participant data, and shows a delete request from an AI assistant.",
+      "A finished game's report e-mail is sent before its participant data can be deleted by hand.",
+      "The e-mail that says participant data was deleted is sent again if it does not go the first time."
+    ]
+  },
+  {
     "version": "1.7.20",
     "date": "2026-12-29",
     "time": "22:18",
