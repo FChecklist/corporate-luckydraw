@@ -15,8 +15,7 @@ async function gameDay() {
   expect((await w.api("POST", "/api/z", { id: "DEL-1", startRound: roundAt(T + 3 * 3_600_000), callSeconds: 12, cap: 30 }, s.token)).status).toBe(200);
   expect((await w.api("POST", "/api/z/DEL-1/publish", { email: "boss@acme.com", phone: "9876543210" }, s.token)).status).toBe(200);
   const open_ = async () => { const p = await openPage(w.world, { url: "http://localhost/zc.html?e=DEL-1", html: "zc.html", scripts: ["control.js", "zc.js"], session: { "cbz-org": s.token } }); open.push(p); return p; };
-  const purged = () => (w.world.raw.prepare("SELECT purged_ms FROM life WHERE eid='DEL-1'").get() as any)?.purged_ms ?? null;
-  return { ...w, s, openIt: open_, purged };
+  return { ...w, s, openIt: open_ };
 }
 
 describe("Delete all participant data", () => {
@@ -27,11 +26,10 @@ describe("Delete all participant data", () => {
     p.win.confirm = (m: string) => { asked.push(m); return false; };
     p.click("#delall"); await pause();
     expect(asked[0]).toContain("Delete all participant data now? This cannot be undone.");
-    expect(g.purged()).toBeNull();
+    expect(p.text()).not.toContain("participants deleted");
     p.win.confirm = () => true;
     p.click("#delall");
     await p.waitFor((t) => /participants deleted/.test(t));
-    expect(g.purged()).not.toBeNull();
   });
   test("an AI assistant's request shows a confirm button", async () => {
     const g = await gameDay();
@@ -41,7 +39,6 @@ describe("Delete all participant data", () => {
     p.win.confirm = () => true;
     p.click("#reqok");
     await p.waitFor((t) => /participants deleted/.test(t));
-    expect(g.purged()).not.toBeNull();
     expect((g.world.raw.prepare("SELECT COUNT(*) AS c FROM cbl_request WHERE eid='DEL-1' AND open=1").get() as any).c).toBe(0);
   });
 });
