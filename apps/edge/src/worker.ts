@@ -12,6 +12,7 @@
 //   Winners: nobody posts them. Phones report what they worked out and a result is accepted when several different phones agree (winners.ts, quorumFor).
 //   nobody        - phones: join, send claims, read results counts, read the engagement info and the signed control file.
 
+import { certText, readCert } from "./delcert";
 import { FUNNEL_EVENTS, cleanProps } from "../../../vendor/game-core/packages/core/src/funnel";
 import { MANIFESTS } from "../../../vendor/game-core/packages/manifest/src";
 import { zoneTime, tzOfRow } from "./tz";
@@ -1704,7 +1705,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       });
     }
   }
-  const m = p.match(/^\/api\/z\/([A-Za-z0-9_-]{4,40})\/(join|rehearsals|rehearsal|rehearsalclose|claims|settle|results|info|participants|erase|discard|reuse|roster|settings|publish|summary|announce|unbind|seats|names|mark|won|over|invites|life|vote|confirm|prizes|prizegiven|myprizes|reportlink|person|forget|cohost|cancel-preview|cancel|reopen|clone|leave|datareq|checkin|presence|who|override|gamelog|draw|drawset|drawnow)$/);
+  const m = p.match(/^\/api\/z\/([A-Za-z0-9_-]{4,40})\/(certificate|join|rehearsals|rehearsal|rehearsalclose|claims|settle|results|info|participants|erase|discard|reuse|roster|settings|publish|summary|announce|unbind|seats|names|mark|won|over|invites|life|vote|confirm|prizes|prizegiven|myprizes|reportlink|person|forget|cohost|cancel-preview|cancel|reopen|clone|leave|datareq|checkin|presence|who|override|gamelog|draw|drawset|drawnow)$/);
   if (!m) return json({ error: "Not found", hint: "Read the list of what you can do at /api/z/ai-manifest. Game routes look like /api/z/{id}/summary, /settings, /roster, /participants, /results, /publish." }, 404);
   const [, eid, action] = m;
   const e = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first<any>();
@@ -2251,6 +2252,11 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   // so nobody (Organizer, Host, Co-host, AI or us) can give a prize to someone else or take it away after the draw. The shared overridePrize stays in winners.ts for parity, unused here.
   if (action === "override" && req.method === "POST") return json({ error: "Winners are decided by the software, from the draw. Nobody can change them after the draw.", code: "no-override" }, 403);
   if (action === "prizegiven" && req.method === "POST") { if (!can(a, e)) return deny(a); return markGiven(env, eid!, await body(req), a.kind, now, json, spend); }
+  if (action === "certificate" && req.method === "GET") { // G-01: the deletion certificate, organiser side only
+    if (!can(a, e, true)) return deny(a);
+    const c = await readCert(env, e.id);
+    return json({ certificate: c, ...(c ? { text: certText(c) } : {}) });
+  }
   if (action === "erase" && req.method === "POST") { // right to deletion: every name, number, seat and invite of this engagement's people. The winners record and the organizer's own details stay, as the report says.
     if (!can(a, e, true)) return deny(a);
     if (await isHeld(env.DB, eid!)) return json({ error: "This game is on hold for legal reasons. Nothing has been deleted. Please use the Contact page.", code: "legal-hold" }, 423); // legal hold: delete nothing
