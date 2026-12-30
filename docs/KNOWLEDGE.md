@@ -2,6 +2,8 @@
 
 **1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
 
+**Version 1.7.21** (30 Dec 2026, not deployed by this change): The organizer's page has a button to delete all participant data, and shows a delete request from an AI assistant. A finished game's report e-mail is sent before its participant data can be deleted by hand. The e-mail that says participant data was deleted is sent again if it does not go the first time. See `apps/edge/src/deletion.ts`.
+
 **Version 1.7.20** (29 Dec 2026, not deployed by this change): Narrower access to participant details.
 
 **Version 1.7.19** (29 Dec 2026, not deployed by this change): Page and speed measurements now respect Global Privacy Control and Do Not Track.
