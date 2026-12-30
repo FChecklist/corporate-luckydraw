@@ -25,11 +25,11 @@ describe("Delete all participant data", () => {
     await p.waitFor((t) => /Delete all participant data/.test(t));
     const asked: string[] = [];
     p.win.confirm = (m: string) => { asked.push(m); return false; };
-    p.click("#erase"); await pause();
+    p.click("#delall"); await pause();
     expect(asked[0]).toContain("Delete all participant data now? This cannot be undone.");
     expect(g.purged()).toBeNull();
     p.win.confirm = () => true;
-    p.click("#erase");
+    p.click("#delall");
     await p.waitFor((t) => /participants deleted/.test(t));
     expect(g.purged()).not.toBeNull();
   });
