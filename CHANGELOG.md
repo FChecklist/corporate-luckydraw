@@ -4,6 +4,13 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.24 - 31 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261231-REL2.
+
+- The scheduled draw now picks only games that are paid for, so others cannot take the places of draws that are due.
+- Removed old checkout code that was no longer used.
+
 ## 1.7.23 - 31 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261231-REL2.
