@@ -37,7 +37,12 @@
     try { r = await fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret }, body: body === undefined ? undefined : JSON.stringify(body) }); }
     catch (e) { throw Object.assign(new Error("The service could not be reached. Check your internet and try again."), { status: 0 }); }
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401 && secret) S.expired = true; // step 12: an ended sign-in is said plainly, with one button
+    // step 12: an ended sign-in is said plainly, with one button. The server answers 403 both for an ended key and for
+    // "your role may not do this", so on a 403 we ask whoami: only when that is refused too has the sign-in ended.
+    if (r.status === 401 && secret) S.expired = true;
+    if (r.status === 403 && secret && !j.code && path !== "/api/whoami") {
+      try { const w = await fetch(BASE + "/api/whoami", { headers: { "x-organizer": secret } }); if (w.status === 401 || w.status === 403) S.expired = true; } catch (e) { /* offline: say what the server said */ }
+    }
     if (!r.ok) { const err = Object.assign(new Error(j.error || "Something went wrong. Please try again."), { status: r.status, code: j.code, body: j }); if (window.CTG && method !== "GET") { try { CTG.wrap(err, { what: method + " " + path.split("?")[0].replace(/\/[A-Za-z0-9_-]{6,}(?=\/|$)/g, "/...") }); } catch (e2) { /* the guide is a help */ } } throw err; }
     return j;
   };
@@ -53,7 +58,7 @@
   const chip = (on, attr, label) => `<button type="button" class="zc-chip${on ? " on" : ""}" ${attr} aria-pressed="${on ? "true" : "false"}" style="min-height:44px">${label}</button>`;
   const bar = () => `<header class="zc-bar"><span class="zc-brand"><img src="/icon-192.png" alt="" width="36" height="36"> <b class="zc-name"><i>Corporate</i> <span>Lucky Draw</span></b></span>${S.who ? `<span class="zc-pill zc-pill-role">${esc(({ organizer: "Organizer", host: "Host", cohost: "Co-host" })[roleOf()])}</span>` : ""}</header>`;
   const isDemo = () => !!(S.sum && (S.sum.demo || /^Demo: /.test(S.sum.name || "")));
-  const frame = (inner) => `<div class="zc-frame">${bar()}<div class="zc-main">${isDemo() ? `<div class="zc-alert" role="status"><p><b>Demo.</b> Up to 10 people. No payment. Everything is deleted within 24 hours.</p></div>` : ""}${S.note ? `<div class="zc-alert" role="status"><p>${esc(S.note)}</p></div>` : ""}${S.expired ? `<div class="zc-alert zc-alert-bad" role="alert" id="expired"><p><b>Your sign-in has run out.</b> Sign in again to carry on.</p><button type="button" class="zc-btn" id="again" style="min-height:48px">Sign in again</button></div>` : ""}${S.err ? `<div class="zc-alert zc-alert-bad" role="alert"><p>${esc(S.err)}</p></div>` : ""}${inner}<p class="zc-small">${PRIVACY}</p></div></div>`;
+  const frame = (inner) => `<div class="zc-frame">${bar()}<div class="zc-main">${isDemo() ? `<div class="zc-alert" role="status"><p><b>Demo.</b> Up to 10 people. No payment. Everything is deleted within 24 hours.</p></div>` : ""}${S.note ? `<div class="zc-alert" role="status"><p>${esc(S.note)}</p></div>` : ""}${S.expired ? `<div class="zc-alert zc-alert-bad" role="alert" id="expired"><p><b>Your sign-in has run out.</b> Sign in again to carry on.</p><button type="button" class="zc-btn" id="again" style="min-height:48px">Sign in again</button></div>` : ""}${S.err && !S.expired ? `<div class="zc-alert zc-alert-bad" role="alert"><p>${esc(S.err)}</p></div>` : ""}${inner}<p class="zc-small">${PRIVACY}</p></div></div>`;
   const fail = (e) => { S.err = e && e.message ? e.message : "Something went wrong. Please try again."; S.busy = false; if (eid && !S.sum) load().then(paint, paint); else paint(); };
   /** A Save or Publish was refused: the question it is about gets the maroon mark and the line, its step opens, and the page goes to it. */
   const failSave = (e) => {
@@ -539,13 +544,13 @@
     paint();
     if (!secret) return;
     try { S.who = await api("GET", "/api/whoami"); }
-    catch (e) { if (e.status === 401 || e.status === 403) { secret = ""; ss.set("cbz-org", ""); S.expired = false; if (e.status === 401) S.note = "Your sign-in has run out. Please sign in again."; } else S.err = e.message; return paint(); }
+    catch (e) { if (e.status === 401 || e.status === 403) { secret = ""; ss.set("cbz-org", ""); S.expired = false; S.note = "Your sign-in has run out. Please sign in again."; } else S.err = e.message; return paint(); }
     try { S.demoOn = !!(await api("GET", "/api/game-manifest")).demo; } catch (e) { S.demoOn = false; }
     if (q.get("demo") === "1" && !S.demoOn) S.note = "The demo is not switched on yet." + (eid ? "" : " You can still make a draw for up to 10 people.");
     try { if (!eid) { S.list = (await api("GET", "/api/history")).engagements || []; if (q.get("new") === "1" || q.get("demo") === "1") { S.f = formFromSum({}); if (q.get("demo") === "1") S.f.cap = 10; else S.quick = true; } } else await load(); } catch (e) { S.err = e.message; }
     if (q.get("demo") === "1" && !eid && S.demoOn && !S.err) await startDemo(); // asked for a free game: it is made here (the demo button is only on the list screen, which this address does not show)
     paint();
-    setInterval(async () => { if (eid && S.sum && S.sum.status !== "draft" && !document.hidden && !S.busy && !document.querySelector("[aria-busy]")) { try { await load(); paint(); } catch (e) { /* next time */ } } }, 15000);
+    setInterval(async () => { if (eid && S.sum && S.sum.status !== "draft" && !document.hidden && !S.busy && !document.querySelector("[aria-busy]")) { try { await load(); paint(); } catch (e) { if (S.expired) paint(); /* otherwise next time */ } } }, 15000);
   }
 
 if (window.CBFunnel) CBFunnel.report("viewed");
