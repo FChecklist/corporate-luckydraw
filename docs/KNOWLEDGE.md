@@ -2,6 +2,8 @@
 
 **1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
 
+**Version 1.7.23** (31 Dec 2026, not deployed by this change): A mobile number that begins with Brazil's area code 55 is now kept whole, and a country code typed without + is not added twice where numbers are short, as in Singapore.
+
 **Version 1.7.22** (31 Dec 2026, not deployed by this change): The mobile-number boxes now have a list of country codes before the number. On the organizer's page, an expired sign-in now shows one button to sign in again, and a busy button says Working and cannot be pressed twice. The organizer's page says the mobile number is required to publish. One winner and one entry are now written in the singular.
 
 **Version 1.7.21** (30 Dec 2026, not deployed by this change): The organizer's page has a button to delete all participant data, and shows a delete request from an AI assistant. A finished game's report e-mail is sent before its participant data can be deleted by hand. The e-mail that says participant data was deleted is sent again if it does not go the first time. See `apps/edge/src/deletion.ts`.
