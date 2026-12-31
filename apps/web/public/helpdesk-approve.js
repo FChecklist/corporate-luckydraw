@@ -28,12 +28,12 @@
     shell(`<div class="zcard zform"><h2>${esc(info.helperName)} asks you to publish this game</h2>${summaryCard()}
       <p class="zsmall">The game does not begin until it is paid for. Only you publish and pay.</p>
       <label for="em">Confirm your e-mail</label><input id="em" type="email" autocomplete="email" value="${esc(form.email)}" placeholder="your e-mail">
-      <label for="ph">Confirm your mobile number</label><input id="ph" inputmode="tel" autocomplete="tel" value="${esc(form.phone)}" placeholder="98765 43210"><p>Outside India, start with + and the country code.</p>
+      <label for="ph">Confirm your mobile number</label><input id="ph" inputmode="tel" autocomplete="tel" value="${esc(form.phone)}" placeholder="98765 43210"><p>Choose your country code, then type the number.</p>
       ${C ? C.html("K1") : ""}${msg ? `<div class="zbanner bad" role="alert">${esc(msg)}</div>` : ""}
       <button class="zbtn" id="pub"${C ? ' data-needs="K1"' : ""}>Publish</button></div>`);
     if (C) C.wire(app, "K1", {});
     document.getElementById("pub").onclick = async (ev) => {
-      const b = ev.target; form = { email: document.getElementById("em").value.trim(), phone: document.getElementById("ph").value.trim() };
+      const b = ev.target; form = { email: document.getElementById("em").value.trim(), phone: window.PhoneField ? PhoneField.value(document.getElementById("ph")) : document.getElementById("ph").value.trim() };
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email)) { msg = "Please enter a valid e-mail."; return view(); }
       if (form.phone.replace(/\D/g, "").length < 8) { msg = "Please enter your mobile number."; return view(); }
       b.disabled = true; msg = "";

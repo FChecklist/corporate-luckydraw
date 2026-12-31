@@ -93,7 +93,7 @@
   }
   function prizeForm(m) {
     if (S.prizeDone) return `<div class="zbanner ok">Thank you. Your details are saved for the prize hand-over.</div>`;
-    return `<form class="zcard zform" id="pz"><h2>Where should the prize go?</h2><label for="pn">Your name</label><input id="pn" name="name" maxlength="60" autocomplete="name" value="${esc(S.pname || "")}"><label for="pp">Mobile number (optional)</label><input id="pp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"><p class="zsmall">Outside India, start with + and the country code.</p>${S.perr ? `<div class="zbanner bad" role="alert">${esc(S.perr)}</div>` : ""}<button class="zbtn" type="submit">Save details</button><p class="zsmall">Winners' details are kept for 365 days so the prize can be handed over. Everyone else's are deleted within 24 hours.</p></form>`;
+    return `<form class="zcard zform" id="pz"><h2>Where should the prize go?</h2><label for="pn">Your name</label><input id="pn" name="name" maxlength="60" autocomplete="name" value="${esc(S.pname || "")}"><label for="pp">Mobile number (optional)</label><input id="pp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"><p class="zsmall">Choose your country code, then type the number.</p>${S.perr ? `<div class="zbanner bad" role="alert">${esc(S.perr)}</div>` : ""}<button class="zbtn" type="submit">Save details</button><p class="zsmall">Winners' details are kept for 365 days so the prize can be handed over. Everyone else's are deleted within 24 hours.</p></form>`;
   }
 
   function paint() {
@@ -125,7 +125,7 @@
     const won = document.getElementById("won"); if (won) won.onclick = () => { S.won = !S.won; paint(); };
     const pz = document.getElementById("pz");
     if (pz) pz.onsubmit = async (ev) => {
-      ev.preventDefault(); const name = document.getElementById("pn").value.trim(), phone = document.getElementById("pp").value.trim();
+      ev.preventDefault(); const name = document.getElementById("pn").value.trim(), phone = window.PhoneField ? PhoneField.value(document.getElementById("pp")) : document.getElementById("pp").value.trim();
       S.pname = name;
       try { await api("POST", `/api/z/${EID}/confirm`, { pid: S.pid, device: device(), name, ...(phone ? { phone } : {}) }); S.prizeDone = true; S.perr = ""; } catch (e) { S.perr = e.message; }
       paint();
