@@ -55,3 +55,11 @@ test("the co-host mobile box has the country list too", () => {
   const w = page('<input id="f-cp">');
   expect(list(w)).toBeTruthy();
 });
+
+test("Brazil area code 55 is kept, and a typed country code 55 is still not added twice", () => {
+  const w = page('<input id="ph">');
+  const v = (typed: string) => { list(w).value = "BR"; box(w).value = typed; return w.PhoneField.value(box(w)); };
+  expect(v("55 91234 5678")).toBe("+55 55 91234 5678");
+  expect(v("55 55 91234 5678")).toBe("+55 55912345678");
+  expect(v("11 91234 5678")).toBe("+55 11 91234 5678");
+});
