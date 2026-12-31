@@ -15,7 +15,7 @@ async function organizer() {
   return { ...w, token: s.token as string };
 }
 async function page(w: { env: any; now: number }, url: string, key: string) {
-  const p = await openPage(w, { url: "http://localhost" + url, html: "zc.html", scripts: ["zgame.js", "control.js", "zc.js"], session: { "cbz-org": key, "cbz-email": "boss@acme.com" } });
+  const p = await openPage(w, { url: "http://localhost" + url, html: "zc.html", scripts: ["control.js", "zc.js"], session: { "cbz-org": key, "cbz-email": "boss@acme.com" } });
   open.push(p); return p;
 }
 
