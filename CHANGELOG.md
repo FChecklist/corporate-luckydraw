@@ -4,6 +4,15 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.22 - 31 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261231-REL1.
+
+- The mobile-number boxes now have a list of country codes before the number.
+- On the organizer's page, an expired sign-in now shows one button to sign in again, and a busy button says Working and cannot be pressed twice.
+- The organizer's page says the mobile number is required to publish.
+- One winner and one entry are now written in the singular.
+
 ## 1.7.21 - 30 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261230-S4ERASE.
