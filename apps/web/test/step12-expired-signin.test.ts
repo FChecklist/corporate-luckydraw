@@ -14,8 +14,8 @@ async function organizer() {
   await w.api("POST", "/api/z", { id: "EXP-1", startRound: roundAt(T) + 1200, callSeconds: 12, cap: 100 }, s.aiKey);
   return { ...w, token: s.token as string };
 }
-async function page(w: { env: any; now: number }, url: string, key: string) {
-  const p = await openPage(w, { url: "http://localhost" + url, html: "zc.html", scripts: ["control.js", "zc.js"], session: { "cbz-org": key, "cbz-email": "boss@acme.com" } });
+async function page(w: any, url: string, key: string) {
+  const p = await openPage(w.world, { url: "http://localhost" + url, html: "zc.html", scripts: ["control.js", "zc.js"], session: { "cbz-org": key, "cbz-email": "boss@acme.com" } });
   open.push(p); return p;
 }
 
