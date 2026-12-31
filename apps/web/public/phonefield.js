@@ -30,7 +30,8 @@
     var c = find(sel.value) || find("IN"), digits = typed.replace(/\D/g, "");
     // the country code typed without "+" (91 and ten digits, or the chosen country's code on a long number) is not added again
     if (digits.length === 12 && /^91[6-9]/.test(digits)) return "+91 " + digits.slice(2);
-    if (digits.length >= 11 && digits.indexOf(c.dial) === 0) return "+" + c.dial + " " + digits.slice(c.dial.length);
+    // only when what is left is still a whole number for that country (same rule as Housie): Singapore is 65 and 8 digits; Brazil has area code 55
+    if (digits.length >= 10 && digits.indexOf(c.dial) === 0 && digits.length - c.dial.length >= ({ 1: 10, 91: 10, 55: 10, 52: 10, 49: 10, 7: 10, 44: 10, 86: 11, 39: 9 }[c.dial] || 7)) return "+" + c.dial + " " + digits.slice(c.dial.length);
     var n = c.dial === "39" ? typed : typed.replace(/^0/, "");
     // a number that is too short is sent as typed, so the added code cannot make it long enough to be accepted
     if (n.replace(/\D/g, "").length < (c.dial === "91" || c.dial === "1" ? 10 : 7)) return typed;
