@@ -224,9 +224,9 @@ async function mailResult(env: Env & PiiEnv & PayEnv, e: any, d: DrawRow, result
   } catch { /* the result stands; mail is retried by the outbox where it was queued */ }
 }
 
-/** Draws that are due and that nobody has looked at: the scheduled job (every minute) calls this. Automatic draws whose time has come, manual draws that were started and wait for their beacon round, and drawn games whose tail (winner record, prizes, e-mails) is still owed. Bounded: 10 draws per call. */
+/** Draws that are due and that nobody has looked at: the scheduled job (every minute) calls this. Automatic draws whose time has come, manual draws that were started and wait for their beacon round, and drawn games whose tail (winner record, prizes, e-mails) is still owed. Bounded: 10 draws per call. A game that is not paid for can never be drawn, so it is not picked and cannot take one of the 10 places (audit LKD-13). */
 export async function drawTick(env: Env & PiiEnv & PayEnv, now: number, timing: (e: any) => Promise<{ drawRound: number; paused: boolean; stopped?: boolean }>, deps: DrawDeps = {}): Promise<number> {
-  const rows = (await env.DB.prepare("SELECT e.* FROM draw d JOIN engagement e ON e.id=d.eid WHERE ((d.drawn_ms IS NULL AND e.cancelled_ms IS NULL AND ((d.mode='auto' AND e.start_round < ?) OR d.freeze_ms IS NOT NULL)) OR (d.drawn_ms IS NOT NULL AND EXISTS (SELECT 1 FROM kv WHERE k='drawpend/' || d.eid))) ORDER BY e.start_round LIMIT 10").bind(roundAt(now)).all<any>()).results ?? [];
+  const rows = (await env.DB.prepare("SELECT e.* FROM draw d JOIN engagement e ON e.id=d.eid WHERE ((d.drawn_ms IS NULL AND e.cancelled_ms IS NULL AND e.pack IS NOT 0 AND ((d.mode='auto' AND e.start_round < ?) OR d.freeze_ms IS NOT NULL)) OR (d.drawn_ms IS NOT NULL AND EXISTS (SELECT 1 FROM kv WHERE k='drawpend/' || d.eid))) ORDER BY e.start_round LIMIT 10").bind(roundAt(now)).all<any>()).results ?? [];
   let n = 0;
   for (const e of rows) { const r = await runDraw(env, e, now, await timing(e), "auto", deps); if (r.ok && !r.already && !r.pending) n++; }
   return n;

@@ -449,7 +449,7 @@ export async function writeCharge(env: Env, req: Request, now: number, route: ke
     await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+? AS TEXT)").bind(k, String(n), n).run();
   } catch { /* a counter that cannot be written never blocks a person */ }
 }
-/** Reads, then counts. The read and the write are two separate statements, so two requests racing for the last place can both pass: the cap is a soft limit, which is enough for a daily abuse guard. true = refuse (over the allowance; nothing is counted); false = counted and let through. */
+/** No route calls this: each route checks with writeOverFull and calls writeCharge only after the request passed its own checks (audit LKD-10). Kept because the write-cap tests use it. */
 export async function writeOverLimit(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
   if (await writeOverFull(env, req, now, route, floor)) return true;
   await writeCharge(env, req, now, route);
@@ -1184,7 +1184,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const code = typeof b?.code === "string" ? b.code.replace(/\D/g, "") : "";
     if (!email || code.length !== 6) return json({ error: "Enter the 6-digit code." }, 400);
     const eh = await sha("email|" + email);
-    if (TEST_LOGINS.has(email) && code === TEST_LOGIN_CODE && runnerOk(env, req)) { // TEST mode only (WP-17): in LIVE the fixed code is just a wrong code
+    if (TEST_LOGINS.has(email) && code === TEST_LOGIN_CODE && runnerOk(env, req)) { // the fixed code works only for the owner's test programs (runner key). Without the key it is just a wrong code. This line does not look at TEST mode (audit LKD-17).
       { // a per-network daily limit and the write budget apply, like every other public write
         const tk = `tlg/${day(now)}/${(await netHash(env, "ip", (req.headers.get("cf-connecting-ip") ?? "local") + "|" + email)).slice(0, 16)}`; // per network and per account: one account cannot lock out another
         const tu = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(tk).first<{ v: string }>())?.v ?? 0);
