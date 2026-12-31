@@ -2,7 +2,15 @@
 // so those tests need a payment that was made before the removal. This writes the payment row the old checkout wrote, and for a confirmation runs the Worker's own `fulfil`.
 // It answers no product route: apps/edge/test/wo26-no-own-checkout.test.ts proves with the REAL Worker that these addresses are gone.
 import { createHash, createHmac } from "node:crypto";
-import { createOrder, toMinor } from "../../../packages/billing/src";
+import { toMinor, type RazorpayConfig } from "../../../packages/billing/src";
+
+/** TEST ONLY: the order call the old checkout made (production code no longer has it), so that the webhook for money paid before the removal stays tested. */
+async function createOrder(c: RazorpayConfig, o: { amountMinor: number; currency: string; receipt: string; notes: Record<string, string> }): Promise<{ id: string }> {
+  const r = await fetch(`${c.baseUrl ?? "https://api.razorpay.com/v1"}/orders`, { method: "POST", headers: { authorization: "Basic " + Buffer.from(`${c.keyId}:${c.keySecret}`).toString("base64"), "content-type": "application/json" }, body: JSON.stringify({ amount: o.amountMinor, currency: o.currency, receipt: o.receipt.slice(0, 40), notes: o.notes }) });
+  const data: any = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data?.error?.description ?? `Razorpay refused the order (${r.status})`);
+  return data;
+}
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { accountEmail } from "../src/emailkey";
 import { helperRefFor } from "../src/helpdesk";
