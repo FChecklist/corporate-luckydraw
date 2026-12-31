@@ -47,7 +47,7 @@
     if (!d.rehearsal && d.prizes.some(Boolean)) h += prizeList(d);
     h += `</div>`;
     if (d.paused && !d.drawing) h += `<div class="zbanner warn">Paused. The draw waits until the organizer or host resumes it.</div>`;
-    if (d.drawing) h += `<div class="zbanner info" role="status">The game has been started. The list of entries is now closed. The winners appear in a few seconds.</div>`;
+    if (d.drawing) h += `<div class="zbanner info" role="status">The game has been started. The list of entries is now closed. ${d.winners === 1 ? "The winner appears" : "The winners appear"} in a few seconds.</div>`;
     if (d.drawn) return h + resultView(d);
     if (S.pid) {
       h += `<div class="zbanner ok">You are in the draw.</div>`;
