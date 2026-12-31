@@ -323,7 +323,7 @@
     if (S.step === 3 && v("f-day") !== null) { f.day = v("f-day"); f.time = v("f-time"); }
     if (S.step === 4 && v("f-winners") !== null) { { const r = v("f-winners").trim(); f.winners = /^\d+$/.test(r) ? Number(r) : r; } readPrizes(); }
     if (S.step === 5 && v("f-bn") !== null) { f.brandName = v("f-bn").trim(); f.message = v("f-msg").trim(); }
-    if (S.step === 6 && v("f-email") !== null) { f.email = v("f-email").trim(); f.phone = v("f-phone").trim(); }
+    if (S.step === 6 && v("f-email") !== null) { f.email = v("f-email").trim(); f.phone = window.PhoneField && $("f-phone") ? PhoneField.value($("f-phone")) : v("f-phone").trim(); }
   }
   async function save() { // every step saves what it holds; the first save makes the draft
     const f = S.f, startMs = new Date(`${f.day}T${f.time}`).getTime();

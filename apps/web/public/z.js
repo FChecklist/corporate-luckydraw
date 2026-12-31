@@ -125,7 +125,7 @@
     const won = document.getElementById("won"); if (won) won.onclick = () => { S.won = !S.won; paint(); };
     const pz = document.getElementById("pz");
     if (pz) pz.onsubmit = async (ev) => {
-      ev.preventDefault(); const name = document.getElementById("pn").value.trim(), phone = document.getElementById("pp").value.trim();
+      ev.preventDefault(); const name = document.getElementById("pn").value.trim(), phone = window.PhoneField ? PhoneField.value(document.getElementById("pp")) : document.getElementById("pp").value.trim();
       S.pname = name;
       try { await api("POST", `/api/z/${EID}/confirm`, { pid: S.pid, device: device(), name, ...(phone ? { phone } : {}) }); S.prizeDone = true; S.perr = ""; } catch (e) { S.perr = e.message; }
       paint();
