@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.24",
+    "date": "31 Dec 2026",
+    "changes": [
+      "The scheduled draw now picks only games that are paid for, so others cannot take the places of draws that are due.",
+      "Removed old checkout code that was no longer used."
+    ]
+  },
+  {
     "version": "1.7.23",
     "date": "31 Dec 2026",
     "changes": [
