@@ -10,7 +10,7 @@ test("the publish step runs with the country list on the mobile box, and sends t
   const w = newWorld();
   const s = await w.json(await w.api("POST", "/api/start", { email: "boss@acme.com" }));
   await w.api("POST", "/api/z", { id: "PHN-1", startRound: roundAt(T) + 1200, callSeconds: 12, cap: 10 }, s.aiKey);
-  const p = await openPage(w, { url: "http://localhost/zc.html?e=PHN-1", html: "zc.html", scripts: ["control.js", "phonefield.js", "zc.js"], session: { "cbz-org": s.token, "cbz-email": "boss@acme.com" } });
+  const p = await openPage(w.world, { url: "http://localhost/zc.html?e=PHN-1", html: "zc.html", scripts: ["control.js", "phonefield.js", "zc.js"], session: { "cbz-org": s.token, "cbz-email": "boss@acme.com" } });
   open.push(p);
   await p.waitFor((t) => /Name of the draw/.test(t));
   const sent: any[] = [];
