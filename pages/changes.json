@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.7.23",
+    "date": "31 Dec 2026",
+    "changes": [
+      "A mobile number that begins with Brazil's area code 55 is now kept whole, and a country code typed without + is not added twice where numbers are short, as in Singapore."
+    ]
+  },
+  {
     "version": "1.7.22",
     "date": "31 Dec 2026",
     "changes": [

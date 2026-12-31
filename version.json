@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.22",
+  "version": "1.7.23",
   "date": "2026-12-31",
-  "releasedAtIST": "2026-12-31T09:30:00+05:30",
-  "title": "Sign-in, wording and mobile-number fields",
+  "releasedAtIST": "2026-12-31T10:45:00+05:30",
+  "title": "Mobile numbers with a typed country code or area code",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
