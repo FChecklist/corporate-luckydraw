@@ -63,3 +63,13 @@ test("Brazil area code 55 is kept, and a typed country code 55 is still not adde
   expect(v("55 55 91234 5678")).toBe("+55 55912345678");
   expect(v("11 91234 5678")).toBe("+55 11 91234 5678");
 });
+
+test("a code typed without + is not doubled where numbers are short, and a national number that begins like its code still gets it", () => {
+  const w = page('<input id="ph">');
+  const v = (iso: string, typed: string) => { list(w).value = iso; box(w).value = typed; return w.PhoneField.value(box(w)); };
+  expect(v("SG", "6591234567")).toBe("+65 91234567");
+  expect(v("AE", "971501234567")).toBe("+971 501234567");
+  expect(v("SG", "91234567")).toBe("+65 91234567");
+  expect(v("IN", "9123456789")).toBe("+91 9123456789");
+  expect(v("IT", "3931234567")).toBe("+39 3931234567");
+});
