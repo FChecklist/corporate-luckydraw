@@ -40,3 +40,18 @@ test("a saved number, a number typed with +, and an empty box keep working", () 
   box(w).value = "";
   expect(w.PhoneField.value(box(w))).toBe("");
 });
+
+test("a code typed without + is not added twice, and a short number stays short", () => {
+  const w = page('<input id="ph">');
+  const v = (typed: string, iso = "IN") => { list(w).value = iso; box(w).value = typed; return w.PhoneField.value(box(w)); };
+  expect(v("919876543210")).toBe("+91 9876543210");
+  expect(v("919876543210", "GB")).toBe("+91 9876543210");
+  expect(v("447700900123", "GB")).toBe("+44 7700900123");
+  expect(v("987654")).toBe("987654");
+  expect(v("123456", "GB")).toBe("123456");
+});
+
+test("the co-host mobile box has the country list too", () => {
+  const w = page('<input id="f-cp">');
+  expect(list(w)).toBeTruthy();
+});

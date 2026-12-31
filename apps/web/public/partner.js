@@ -28,7 +28,7 @@
   function enrollView() {
     const fromCard = q.get("from") === "card";
     return `<div class="zcard zform"><h2>${fromCard ? "Start earning: get your link" : "Get your link in 20 seconds"}</h2>
-        <label for="ph">Your mobile number</label><input id="ph" inputmode="tel" autocomplete="tel" placeholder="98765 43210" value="${esc(S.f.ph)}"><p class="zsmall">Outside India, start with + and the country code.</p>
+        <label for="ph">Your mobile number</label><input id="ph" inputmode="tel" autocomplete="tel" placeholder="98765 43210" value="${esc(S.f.ph)}"><p class="zsmall">Choose your country code, then type the number.</p>
         <label for="em">Your e-mail (a code is sent to you)</label><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="your e-mail" value="${esc(S.f.em)}">
         <label for="nm">Your name (optional)</label><input id="nm" autocomplete="name" maxlength="60" value="${esc(S.f.nm)}">
         ${CBConsent.html("K2")}
