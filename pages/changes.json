@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.7.22",
+    "date": "31 Dec 2026",
+    "changes": [
+      "The mobile-number boxes now have a list of country codes before the number.",
+      "On the organizer's page, an expired sign-in now shows one button to sign in again, and a busy button says Working and cannot be pressed twice.",
+      "The organizer's page says the mobile number is required to publish.",
+      "One winner and one entry are now written in the singular."
+    ]
+  },
+  {
     "version": "1.7.21",
     "date": "30 Dec 2026",
     "changes": [
