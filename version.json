@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.25",
+  "version": "1.7.26",
   "date": "2027-01-02",
-  "releasedAtIST": "2027-01-02T10:49:00+05:30",
-  "title": "Visitor question and page security",
+  "releasedAtIST": "2027-01-02T11:58:00+05:30",
+  "title": "Price cards on phones",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
