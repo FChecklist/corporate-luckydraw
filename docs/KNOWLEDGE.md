@@ -2,6 +2,8 @@
 
 **1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
 
+**Version 1.7.28** (2 Jan 2027, not deployed by this change): E-mails are sent again, such as the ones saying your game is published, your result and your report. On a phone, the Notify me button no longer covers No, thanks in the navigation data question. It shows after you answer.
+
 **Version 1.7.27** (2 Jan 2027, not deployed by this change): Opening Lucky Draw from the console no longer lands on the home page on the first open.
 
 **Version 1.7.26** (2 Jan 2027, not deployed by this change): Price cards on phones are labelled correctly; the AI text file lists the prices.

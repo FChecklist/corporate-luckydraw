@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.7.28",
+    "date": "2027-01-02",
+    "time": "22:11",
+    "commit": "unverified",
+    "title": "E-mails and Notify me button",
+    "changes": [
+      "E-mails are sent again, such as the ones saying your game is published, your result and your report.",
+      "On a phone, the Notify me button no longer covers No, thanks in the navigation data question. It shows after you answer."
+    ]
+  },
+  {
     "version": "1.7.27",
     "date": "2027-01-02",
     "time": "15:23",
