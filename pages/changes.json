@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.26",
+    "date": "2 Jan 2027",
+    "changes": [
+      "On phones, price cards no longer label the number of participants as US dollars.",
+      "The text file for AI assistants now lists the prices."
+    ]
+  },
+  {
     "version": "1.7.25",
     "date": "2 Jan 2027",
     "changes": [

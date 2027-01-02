@@ -2,6 +2,8 @@
 
 **1.7.13** (29 Dec 2026, not deployed by this change): The game page has a small Rules row at the bottom. The waiting list reads "People asking to join", with Confirm, Not now and Confirm all. Nobody is left out. An invoice now says "GST is not applicable".
 
+**Version 1.7.26** (2 Jan 2027, not deployed by this change): Price cards on phones are labelled correctly; the AI text file lists the prices.
+
 **Version 1.7.25** (2 Jan 2027, not deployed by this change): The public pages ask before navigation data is collected; the bot check script is allowed by the page policy.
 
 **Version 1.7.24** (31 Dec 2026, not deployed by this change): The scheduled draw now picks only games that are paid for, so others cannot take the places of draws that are due. Removed old checkout code that was no longer used.

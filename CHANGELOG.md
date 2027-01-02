@@ -4,6 +4,13 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.26 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL5.
+
+- On phones, price cards no longer label the number of participants as US dollars. (PR 75)
+- The text file for AI assistants now lists the prices. (PR 74)
+
 ## 1.7.25 - 2 Jan 2027
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL1.
