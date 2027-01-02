@@ -84,3 +84,6 @@
 
 /* 44 px tap targets for the shared header (the brand kit file itself is not edited) */
 .ck .ck-nav>a{min-height:44px}.ck .ck-dots button{width:44px;height:44px}
+
+/* The "Notify me" button (pwa.js) waits while the navigation data question (v.js) is open: on a 360 px phone it covered "No, thanks". */
+body:has(#tb-visit-ask) #cb-notify{display:none}
