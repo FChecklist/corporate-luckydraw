@@ -3,7 +3,7 @@ import { withDevice } from "./device";
 import { createHmac } from "node:crypto";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import { sendReportMail, type PayEnv } from "../src/pay";
 import { OWNER_NOTIFY_EMAIL } from "../src/owner-mail";
 import { makeD1 } from "./d1-sqlite";
 
@@ -274,10 +274,21 @@ describe("e-mail through Resend (organizers only)", () => {
     const r = await (await buy({ email: "Boss@Acme.com" })).json() as any;
     expect(sent.filter((m) => !m.to.includes(OWNER_NOTIFY_EMAIL))).toHaveLength(1); // the buyer's mail; the owner gets a separate short note (E9)
     const ownerNote = sent.filter((m) => m.to.includes(OWNER_NOTIFY_EMAIL)); expect(ownerNote).toHaveLength(1); expect(ownerNote[0].text).not.toContain(r.result.organizerKey);
-    expect(sent[0]).toMatchObject({ from: "Corporate Lucky Draw <noreply@corporate-luckydraw.example>", to: ["boss@acme.com"], reply_to: "help@corporate-luckydraw.example", headers: { "Auto-Submitted": "auto-generated" } });
+    expect(sent[0]).toMatchObject({ from: "Corporate Lucky Draw <hello@corporatetambola.com>", to: ["boss@acme.com"], reply_to: "help@corporate-luckydraw.example", headers: { "Auto-Submitted": "auto-generated" } });
     expect(sent[0].auth).toBe("Bearer re_test_dummy");
     expect(sent[0].text).toContain(r.result.organizerKey);
     expect(sent[0].text).toContain("INVOICE");
+  });
+  // 2 Jan 2027: the live site has no MAIL_FROM, and the old fallback address ended in .example, which the mail service refuses: no e-mail left.
+  test("with no MAIL_FROM both mail paths send from the verified corporatetambola.com sender; MAIL_FROM still wins", async () => {
+    env.MAIL_FROM = undefined;
+    await buy();
+    await sendReportMail(env, "boss@acme.com", "Your report", "Report text", []);
+    expect(sent.length).toBeGreaterThan(1);
+    for (const m of sent) expect(m.from).toBe("Corporate Lucky Draw <hello@corporatetambola.com>");
+    env.MAIL_FROM = "Corporate Lucky Draw <team@corporatetambola.com>";
+    await sendReportMail(env, "boss@acme.com", "Your report", "Report text", []);
+    expect(sent.at(-1).from).toBe("Corporate Lucky Draw <team@corporatetambola.com>");
   });
   test("after a successful send no mail body (and so no organizer key) is kept anywhere", async () => {
     const r = await (await buy()).json() as any;

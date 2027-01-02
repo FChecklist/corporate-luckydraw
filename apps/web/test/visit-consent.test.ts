@@ -1,6 +1,6 @@
 // REG-S0521: nothing is stored or sent before OK; Do Not Track is not asked and gets no visitor code.
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Window } from "happy-dom";
 
@@ -30,4 +30,13 @@ test("with Do Not Track nothing is asked and no visitor code is stored", () => {
   expect(win.document.getElementById("tb-visit-ask")).toBeNull();
   expect(win.localStorage.length).toBe(0);
   expect(win.document.cookie).toBe("");
+});
+
+// Phone check, 2 Jan 2027: at 360 px the fixed "Notify me" button (pwa.js) sat over "No, thanks". It is hidden while the question is open.
+test("the Notify me button never covers the question: hidden until it is answered, on every page that has both", () => {
+  const PUB = join(import.meta.dir, "../public"), read = (f: string) => readFileSync(join(PUB, f), "utf8");
+  const pages = readdirSync(PUB).filter((f) => f.endsWith(".html") && read(f).includes('src="/pwa.js"') && read(f).includes('src="/v.js"'));
+  expect(pages.length).toBeGreaterThan(10);
+  for (const f of pages) expect([f, read(f).includes('href="/draw-site.css')]).toEqual([f, true]);
+  expect(read("draw-site.css")).toContain("body:has(#tb-visit-ask) #cb-notify{display:none}");
 });

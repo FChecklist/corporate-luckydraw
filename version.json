@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.27",
+  "version": "1.7.28",
   "date": "2027-01-02",
-  "releasedAtIST": "2027-01-02T15:23:00+05:30",
-  "title": "Console link",
+  "releasedAtIST": "2027-01-02T22:11:00+05:30",
+  "title": "E-mails and Notify me button",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
