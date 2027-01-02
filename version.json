@@ -1,9 +1,9 @@
 {
   "name": "corporate-luckydraw",
-  "version": "1.7.24",
-  "date": "2026-12-31",
-  "releasedAtIST": "2026-12-31T22:03:00+05:30",
-  "title": "Reliability fixes",
+  "version": "1.7.25",
+  "date": "2027-01-02",
+  "releasedAtIST": "2027-01-02T10:49:00+05:30",
+  "title": "Visitor question and page security",
   "changelog": "CHANGELOG.md",
   "knowledge": "docs/KNOWLEDGE.md",
   "releases": "apps/edge/src/releases.json"
