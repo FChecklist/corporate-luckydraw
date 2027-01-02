@@ -6,6 +6,8 @@
   // OWNER RULES v1.1: login is only at home. The console's one-time hand-off lands here (?t=<48 hex>&go=console&e=<game or _new_>&to=<page>): one press redeems it (a mail or link scanner that only opens the page uses up nothing).
   const viaConsole = goWord === "console" && /^[0-9a-f]{48}$/.test(t), consoleEid = q.get("e") || hs.e || "", consoleTo = q.get("to") || hs.to || "", consoleFree = (q.get("free") || hs.free) === "1";
   try { history.replaceState({ t, go: go === "/ai-link.html" ? "ai" : goWord === "console" ? "console" : "", e: consoleEid, to: consoleTo, free: consoleFree ? "1" : "" }, "", location.pathname); } catch {} // the token leaves the address bar at once
+  // The console's link works once. A self-update reload (autoupdate.js) here would lose it ("This link has run out", or the home page), so the update waits: autoupdate.js holds while __ctDirty says so. The next page updates itself.
+  if (viaConsole) window.__ctDirty = () => true;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const draw = (msg) => {
     app.innerHTML = `<div class="zhead"><b>Corporate Lucky Draw</b></div><div class="zcard zform"><h2>${viaConsole ? "Press the button to open your game" : t ? "Press the button to sign in" : "This page needs its link"}</h2>
