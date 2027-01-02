@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.7.27",
+    "date": "2 Jan 2027",
+    "changes": [
+      "Opening Lucky Draw from the console no longer lands on the home page on the first open."
+    ]
+  },
+  {
     "version": "1.7.26",
     "date": "2 Jan 2027",
     "changes": [
