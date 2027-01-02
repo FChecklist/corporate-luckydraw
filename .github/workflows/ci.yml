@@ -32,3 +32,14 @@ jobs:
           node-version: 22
       - run: bun install --frozen-lockfile
       - run: node tools/run-each-file.mjs --jobs 4
+
+  pages-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.4 }
+      - run: bun install --frozen-lockfile
+      - name: pages build (fails on any build error)
+        run: bun run pages:build
