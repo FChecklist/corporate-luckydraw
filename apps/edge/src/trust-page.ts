@@ -2,7 +2,6 @@
 // AI that searches the web all read the same words. tools/make-trust.ts writes the two files; a test regenerates them and fails if they differ, so they cannot drift.
 // The look (styles, header, footer) is the Corporate Games one, taken from site-shell.gen.ts, which apps/web/tools/make_site.py writes.
 import { FACTS } from "./ai-facts";
-import { DEMO_CAP } from "../../../packages/beacon/src/config";
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { SHELL_CSS, SHELL_FOOTER, SHELL_HEADER, SHELL_MARK } from "./site-shell.gen";
 
@@ -63,7 +62,7 @@ Plain, checked answers about safety, privacy, law, cost and what the software do
 - [Home, prices and how to start](${ORIGIN}/): price list by size; the organizer pays before the start
 
 ## Prices
-Priced in rupees (INR) and US dollars. No GST is added. Free up to ${DEMO_CAP} participants. The organizer pays once for each game.
+Priced in rupees (INR) and US dollars. No GST is added. Free up to 10 people. The organizer pays once for each game.
 
 ${priceLines()}
 
