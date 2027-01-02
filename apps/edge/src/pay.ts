@@ -95,7 +95,7 @@ export async function sendReportMail(env: PayEnv, to: string, subject: string, t
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env.MAIL_FROM ?? "Corporate Lucky Draw <noreply@corporate-luckydraw.example>", to: [to], subject, text, html, attachments: attachments.map((a) => ({ filename: a.filename, content: toB64(a.content) })), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
+      body: JSON.stringify({ from: env.MAIL_FROM ?? "Corporate Lucky Draw <hello@corporatetambola.com>", to: [to], subject, text, html, attachments: attachments.map((a) => ({ filename: a.filename, content: toB64(a.content) })), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
     });
     return r.ok;
   } catch { return false; }
@@ -104,7 +104,7 @@ async function resendSend(env: PayEnv, to: string, subject: string, text: string
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env.MAIL_FROM ?? "Corporate Lucky Draw <noreply@corporate-luckydraw.example>", to: [to], subject, text, ...(html ? { html } : {}), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
+      body: JSON.stringify({ from: env.MAIL_FROM ?? "Corporate Lucky Draw <hello@corporatetambola.com>", to: [to], subject, text, ...(html ? { html } : {}), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
     });
     return r.ok;
   } catch { return false; }
