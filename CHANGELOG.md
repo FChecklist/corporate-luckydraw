@@ -4,6 +4,14 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.25 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL1.
+
+- The public pages ask once, with OK or No, thanks, before navigation data is collected. Nothing is recorded before OK.
+- Price cards are easy to read in dark mode.
+- The hosting company's automatic bot check is no longer blocked by the page security rules.
+
 ## 1.7.24 - 31 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261231-REL2.
