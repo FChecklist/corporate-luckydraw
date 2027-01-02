@@ -4,6 +4,12 @@ The newest release is first. A status line inside an entry (merged, deployed, a 
 Older releases (1.0.0 to 1.4.0) are listed in `apps/edge/src/releases.json`.
 
 
+## 1.7.27 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL10.
+
+- Opening Lucky Draw from the console no longer lands on the home page on the first open. (PR 77)
+
 ## 1.7.26 - 2 Jan 2027
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL5.
