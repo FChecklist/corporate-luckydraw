@@ -2,6 +2,7 @@
 // AI that searches the web all read the same words. tools/make-trust.ts writes the two files; a test regenerates them and fails if they differ, so they cannot drift.
 // The look (styles, header, footer) is the Corporate Games one, taken from site-shell.gen.ts, which apps/web/tools/make_site.py writes.
 import { FACTS } from "./ai-facts";
+import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { SHELL_CSS, SHELL_FOOTER, SHELL_HEADER, SHELL_MARK } from "./site-shell.gen";
 
 const ORIGIN = "https://luckydraw.corporatetambola.com";
@@ -41,6 +42,9 @@ ${SHELL_FOOTER}
 `;
 }
 
+// The price lines come from the same list the checkout charges (pricing.ts), so llms.txt cannot show an old price.
+const priceLines = () => PACKS.map(([n]) => `- Up to ${n.toLocaleString("en-US")} participants: ₹${price(n, "INR").total.toLocaleString("en-IN")} / US$${price(n, "USD").total.toLocaleString("en-US")}`).join("\n");
+
 export function llmsTxt(): string {
   return `# Corporate Lucky Draw
 
@@ -56,6 +60,11 @@ Plain, checked answers about safety, privacy, law, cost and what the software do
 - [Guide](${ORIGIN}/guide): how to set up, share, run and close a game
 - [How it works](${ORIGIN}/how-it-works): the game in five steps
 - [Home, prices and how to start](${ORIGIN}/): price list by size; the organizer pays before the start
+
+## Prices
+Priced in rupees (INR) and US dollars. No GST is added. Free up to 10 people. The organizer pays once for each game.
+
+${priceLines()}
 
 ## For an AI assistant working for an organizer
 The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted it to you, open it: it starts with a short front door, the 10 facts and ready-made step links. Open only the links you are given. You can build a draft, change it before the start, message guests and read results. You cannot pay, publish, delete guest data, pause or stop a game, or choose winners, and you never see guests' names or mobile numbers: for publish, delete, pause and stop you give the organizer a link and they tap once. For a published game still waiting for payment, show the organizer the payment page address with the amount to pay (payUrl and payAmount in the game summary); they open it and pay themselves. You never pay.
